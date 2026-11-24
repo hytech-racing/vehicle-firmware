@@ -123,20 +123,18 @@ void initialize_all_interfaces()
     // handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_auxillary_can_receive);
 
     /* VCR Sensor Range Check */
-    const auto& adc = ADCInterfaceInstance::instance();
-
     // Get the latest sensor readings
     const float rear_left_load_cell_reading =
-        adc.get_RL_load_cell().conversion;
+        ADCInterfaceInstance::instance().get_RL_load_cell().conversion;
 
     const float rear_right_load_cell_reading =
-        adc.get_RR_load_cell().conversion;
+        ADCInterfaceInstance::instance().get_RR_load_cell().conversion;
 
     const float rear_left_suspension_pot_reading =
-        adc.get_RL_sus_pot().conversion;
+        ADCInterfaceInstance::instance().get_RL_sus_pot().conversion;
 
     const float rear_right_suspension_pot_reading =
-        adc.get_RR_sus_pot().conversion;
+        ADCInterfaceInstance::instance().get_RR_sus_pot().conversion;
 
     // Check each reading against its limits
     const bool rear_left_load_cell_ok = sensor_range_check(

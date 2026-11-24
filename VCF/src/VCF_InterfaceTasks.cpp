@@ -111,26 +111,24 @@ void initializeAllInterfaces()
     VCFEthernetInterfaceInstance::instance().initEthernetDevice();
 
     /* VCF Sensor Range Check */
-    auto& adc = ADCInterfaceInstance::instance();
-
     // Get the latest sensor readings
     const float front_left_load_cell_reading =
-        adc.getFLLoadcell().conversion;
+        ADCInterfaceInstance::instance().getFLLoadcell().conversion;
 
     const float front_right_load_cell_reading =
-        adc.getFRLoadcell().conversion;
+        ADCInterfaceInstance::instance().getFRLoadcell().conversion;
 
     const float front_left_suspension_pot_reading =
-        adc.getFLSuspot().conversion;
+        ADCInterfaceInstance::instance().getFLSuspot().conversion;
 
     const float front_right_suspension_pot_reading =
-        adc.getFRSuspot().conversion;
+        ADCInterfaceInstance::instance().getFRSuspot().conversion;
 
     const float front_brake_pressure_reading =
-        adc.getBrakePressureFront().conversion;
+        ADCInterfaceInstance::instance().getBrakePressureFront().conversion;
 
     const float rear_brake_pressure_reading =
-        adc.getBrakePressureRear().conversion;
+        ADCInterfaceInstance::instance().getBrakePressureRear().conversion;
 
     // Check each reading against its limits
     const bool front_left_load_cell_ok = sensor_range_check(
