@@ -6,7 +6,9 @@
 
 void initializeAllInterfaces()
 {
+#if RDC_DEBUG_PRINT
     Serial.begin(RDCConstants::SERIAL_BAUDRATE);
+#endif
     DrivebrainInterfaceInstance::create();
     FDCInterfaceInstance::create(sys_time::hal_millis(), RDCConstants::EBS_HEARTBEAT_TIMEOUT_MS);
     RSSInterfaceInstance::create(RDCConstants::RSS_NODE_ID);
@@ -199,6 +201,7 @@ HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_
     return HT_TASK::TaskResponse::YIELD;
 }
 
+#if RDC_DEBUG_PRINT
 HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     auto& adc = ADCInterfaceInstance::instance();
@@ -366,3 +369,4 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
 
     return HT_TASK::TaskResponse::YIELD;
 }
+#endif
