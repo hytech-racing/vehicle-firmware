@@ -32,7 +32,7 @@ void initializeAllInterfaces()
     ADCInterfaceInstance::instance().init(sys_time::hal_millis());
 
     /* Charger Interface */
-    ChargerInterface(ACUInterfaceInstance::instance());
+    ChargerInterfaceInstance::create();
 
     /* Display Interface */
     DisplayInterfaceInstance::create(
@@ -53,6 +53,12 @@ void initializeAllInterfaces()
             CCUInterfaces::ENC_SWITCH_PIN,
             CCUInterfaces::ENC_A_PIN,
             CCUInterfaces::ENC_B_PIN,
+        },
+        EncoderModeConfig_s{
+            .value = CCUSystems::DEFAULT_TARGET_PACK_VOLTAGE,
+            .min_value = CCUConstants::MIN_PACK_VOLTAGE,
+            .max_value = CCUConstants::MAX_PACK_VOLTAGE,
+            .step = CCUSystems::CV_TARGET_ENCODER_STEP_VOLTAGE,
         });
     RotaryEncoderInterfaceInstance::instance().init();
 
@@ -88,9 +94,10 @@ HT_TASK::TaskResponse readEncoderTask(const unsigned long& sysMicros, const HT_T
 {
     RotaryEncoderInterfaceInstance::instance().tick(sys_time::hal_millis());
 
+    // Pressing the encoder switches between adjusting the current scalar and the CV target voltage
     if (RotaryEncoderInterfaceInstance::instance().isSwitchPressed())
     {
-        RotaryEncoderInterfaceInstance::instance().setValue(0);
+        RotaryEncoderInterfaceInstance::instance().cycleMode();
     }
 
     return HT_TASK::TaskResponse::YIELD;
@@ -106,7 +113,11 @@ HT_TASK::TaskResponse enqueueACUCANDataTask(const unsigned long& sysMicros, cons
 
 HT_TASK::TaskResponse enqueueChargerCANdataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    ChargerInterfaceInstance::instance().enqueueChargingCANMsg(ACUInterfaceInstance::instance(), MainChargeSystemInstance::instance().get_charge_current());
+    const auto& charge_system = MainChargeSystemInstance::instance();
+    ChargerInterfaceInstance::instance().enqueueChargingCANMsg(
+        charge_system.getTargetPackVoltage(),
+        charge_system.getChargeCurrent(),
+        charge_system.isChargingEnabled());
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -213,7 +224,7 @@ HT_TASK::TaskResponse debug_prints(const unsigned long& sysMicros, const HT_TASK
     Serial.print("Charger Current    : ");
     Serial.println(charger_data.output_current_low);
     Serial.print("Calc Charge Current: ");
-    Serial.println(MainChargeSystemInstance::instance().get_charge_current());
+    Serial.println(MainChargeSystemInstance::instance().getChargeCurrent());
     Serial.println();
 
 
