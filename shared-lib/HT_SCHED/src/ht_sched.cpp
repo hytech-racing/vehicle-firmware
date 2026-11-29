@@ -13,10 +13,10 @@ namespace HT_SCHED
     // Add a task to the scheduler's list
     // Give the task an ID
     // Return true upon success
-    // Return false when the scheduling queue is full. (increase kMaxTasks if this happens)
+    // Return false when the scheduling queue is full. (increase HT_SCHED_MAX_TASKS if this happens)
     bool Scheduler::schedule(HT_TASK::Task& task)
     {
-        if (_numTasks >= kMaxTasks)
+        if (_numTasks >= HT_SCHED_MAX_TASKS)
         {
             return false;
         }
@@ -166,17 +166,17 @@ namespace HT_SCHED
         return HT_TASK::TaskResponse::YIELD;
     }
 
-    const float& Scheduler::getPeriodicUtilization() const noexcept
+    const float& Scheduler::getPeriodicUtilization() const
     {
         return periodicUtilization;
     }
 
-    const float& Scheduler::getIdleUtilization() const noexcept
+    const float& Scheduler::getIdleUtilization() const
     {
         return idleUtilization;
     }
 
-    const float& Scheduler::getSchedulerUtilization() const noexcept
+    const float& Scheduler::getSchedulerUtilization() const
     {
         return schedulerUtilization;
     }
