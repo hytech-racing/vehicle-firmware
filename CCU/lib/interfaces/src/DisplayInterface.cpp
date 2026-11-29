@@ -46,12 +46,63 @@ void DisplayInterface::displayData(unsigned long current_millis, bool is_120_swi
             (ACUInterfaceInstance::instance().getLatestData().max_cell_temp + ACUInterfaceInstance::instance().getLatestData().min_cell_temp) / 2,
             3);
         _display.print("Current Scalar: ");
-        _display.print(RotaryEncoderInterfaceInstance::instance().getValue());
+        _display.print(RotaryEncoderInterfaceInstance::instance().getModeValue(EncoderMode_e::CURRENT_SCALAR));
         _display.println("%");
         _display.print("EM current (A): ");
         _display.println(EnergyMeterInterfaceInstance::instance().getLatestEMData().current_amps, 3);
         _display.print("State of Charge (%): ");
         _display.println(ACUInterfaceInstance::instance().getLatestData().SoC, 2);
+
+        break;
+    }
+    case DisplayView_e::VIEW_CCCV:
+    {
+        const auto& encoder = RotaryEncoderInterfaceInstance::instance();
+        const auto& charge_system = MainChargeSystemInstance::instance();
+        auto& charger = ChargerInterfaceInstance::instance();
+
+        const char* charge_stage = "CC";
+        if (charge_system.isChargeComplete())
+        {
+            charge_stage = "COMPLETE";
+        }
+        else if (!charge_system.isChargingEnabled())
+        {
+            charge_stage = "DISABLED";
+        }
+        else if (charge_system.isInCV())
+        {
+            charge_stage = "CV";
+        }
+
+        _display.setTextSize(2);
+        _display.print("MODE: ");
+        _display.println(encoder.getModeName());
+        _display.println();
+
+        _display.print(encoder.getMode() == EncoderMode_e::CV_TARGET ? "> " : "  ");
+        _display.print("CV Target (V): ");
+        _display.println(encoder.getModeValue(EncoderMode_e::CV_TARGET), 1);
+        _display.print(encoder.getMode() == EncoderMode_e::CURRENT_SCALAR ? "> " : "  ");
+        _display.print("Scalar: ");
+        _display.print(encoder.getModeValue(EncoderMode_e::CURRENT_SCALAR), 0);
+        _display.println("%");
+        _display.println();
+
+        _display.print("Charge Stage: ");
+        _display.println(charge_stage);
+        _display.print("Charging Enabled: ");
+        _display.println(charge_system.isChargingEnabled() ? "YES" : "NO");
+        _display.print("Pack Volts: ");
+        _display.println(ACUInterfaceInstance::instance().getLatestData().pack_voltage, 2);
+        _display.print("Sent Target (V): ");
+        _display.println(charge_system.getTargetPackVoltage(), 1);
+        _display.print("CC Limit (A): ");
+        _display.println(charge_system.getChargeCurrent(), 2);
+        _display.print("Chg Out (A): ");
+        _display.println(charger.getOutputCurrentA(), 2);
+        _display.print("Chg Out (V): ");
+        _display.println(charger.getDCOutputVoltageV(), 2);
 
         break;
     }

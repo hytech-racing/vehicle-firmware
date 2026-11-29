@@ -14,6 +14,7 @@
 #include "ButtonInterface.hpp"
 #include "ChargerStateMachine.hpp"
 #include "EMInterface.hpp"
+#include "MainChargeSystem.hpp"
 #include "RotaryEncoderInterface.hpp"
 
 using pin = uint8_t;
@@ -29,6 +30,7 @@ namespace default_display_params
 enum DisplayView_e
 {
     VIEW_CHARGE_STATUS = 0,
+    VIEW_CCCV,
     VIEW_CHARGER,
     VIEW_VOLTAGE,
     VIEW_BOARD_TEMPERATURE,

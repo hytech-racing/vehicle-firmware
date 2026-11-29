@@ -48,6 +48,27 @@ namespace default_encoder_params
     constexpr int TRANSITIONS_PER_DETENT = 4;
 } // namespace default_encoder_params
 
+/**
+ * @brief What the encoder is currently adjusting. Pressing the encoder switch cycles through these.
+ */
+enum class EncoderMode_e : uint8_t
+{
+    CURRENT_SCALAR = 0, // CC current scalar, percent
+    CV_TARGET,          // CV target pack voltage, volts
+    NUM_MODES
+};
+
+/**
+ * @brief Value, limits, and step for one encoder mode. Saved/restored when switching modes.
+ */
+struct EncoderModeConfig_s
+{
+    float value;
+    float min_value;
+    float max_value;
+    float step;
+};
+
 struct RotaryEncoderPinout_s
 {
     pin enc_switch_pin;
@@ -74,9 +95,11 @@ struct RotaryEncoderState_s
 class RotaryEncoderInterface
 {
   public:
-    RotaryEncoderInterface(RotaryEncoderPinout_s pinout, RotaryEncoderState_s state = RotaryEncoderState_s{})
-        : _pinout(pinout), _state(state), _enc_switch_button(pinout.enc_switch_pin)
+    RotaryEncoderInterface(RotaryEncoderPinout_s pinout, EncoderModeConfig_s cv_target_config, RotaryEncoderState_s state = RotaryEncoderState_s{})
+        : _pinout(pinout), _state(state), _enc_switch_button(pinout.enc_switch_pin), _mode(EncoderMode_e::CURRENT_SCALAR)
     {
+        _mode_configs[static_cast<size_t>(EncoderMode_e::CURRENT_SCALAR)] = {state.encoder_value, state.min_value, state.max_value, state.step};
+        _mode_configs[static_cast<size_t>(EncoderMode_e::CV_TARGET)] = cv_target_config;
     }
 
     void init();
@@ -102,10 +125,29 @@ class RotaryEncoderInterface
 
     bool isSwitchHeld();
 
+    /**
+     * @brief Saves the active mode's value and switches to the next mode, loading its value, limits, and step
+     */
+    void cycleMode();
+
+    EncoderMode_e getMode() const { return _mode; }
+
+    /**
+     * @brief Short display name for the active mode
+     */
+    const char* getModeName() const;
+
+    /**
+     * @brief Value for a specific mode: the live encoder value if that mode is active, otherwise its saved value
+     */
+    float getModeValue(EncoderMode_e mode) const;
+
   private:
     RotaryEncoderPinout_s _pinout;
     RotaryEncoderState_s _state;
     ButtonInterface _enc_switch_button;
+    EncoderMode_e _mode;
+    EncoderModeConfig_s _mode_configs[static_cast<size_t>(EncoderMode_e::NUM_MODES)];
 
     // This implementation supports one active encoder instance.
     // That is fine for your current use case.
