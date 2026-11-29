@@ -92,12 +92,23 @@ HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_
 
 HT_TASK::TaskResponse readEncoderTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    RotaryEncoderInterfaceInstance::instance().tick(sys_time::hal_millis());
+    auto& encoder = RotaryEncoderInterfaceInstance::instance();
+    encoder.tick(sys_time::hal_millis());
 
     // Pressing the encoder switches between adjusting the current scalar and the CV target voltage
-    if (RotaryEncoderInterfaceInstance::instance().isSwitchPressed())
+    bool is_switch_pressed = encoder.isSwitchPressed();
+
+    if (ChargerStateMachineInstance::instance().isCharging())
     {
-        RotaryEncoderInterfaceInstance::instance().cycleMode();
+        // CV target is locked while charging, so force the encoder back to the current scalar
+        if (encoder.getMode() == EncoderMode_e::CV_TARGET)
+        {
+            encoder.cycleMode();
+        }
+    }
+    else if (is_switch_pressed)
+    {
+        encoder.cycleMode();
     }
 
     return HT_TASK::TaskResponse::YIELD;

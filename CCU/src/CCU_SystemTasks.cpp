@@ -87,7 +87,12 @@ HT_TASK::TaskResponse tickStateMachineTask(const unsigned long& sysMicros, const
 HT_TASK::TaskResponse calculateChargeCurrentTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     const auto& encoder = RotaryEncoderInterfaceInstance::instance();
-    MainChargeSystemInstance::instance().setTargetPackVoltage(encoder.getModeValue(EncoderMode_e::CV_TARGET));
+
+    // CV target can only be changed when not charging
+    if (!ChargerStateMachineInstance::instance().isCharging())
+    {
+        MainChargeSystemInstance::instance().setTargetPackVoltage(encoder.getModeValue(EncoderMode_e::CV_TARGET));
+    }
 
     MainChargeSystemInstance::instance().calculateChargeCurrent(
         CCUConstants::MAX_PACK_VOLTAGE,
