@@ -1,11 +1,13 @@
 #include "ht_sched.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <utility>
 
 namespace HT_SCHED
 {
-    void Scheduler::setTimingFunction(std::function<std::uint32_t()> microsFunction)
+    void Scheduler::setTimingFunction(std::function<uint32_t()> microsFunction)
     {
         _microsFunction = std::move(microsFunction);
     }
@@ -13,34 +15,31 @@ namespace HT_SCHED
     // Add a task to the scheduler's list
     // Give the task an ID
     // Return true upon success
-    // Return false when the scheduling queue is full. (increase HT_SCHED_MAX_TASKS if this happens)
+    // Return false when the scheduling queue is full. (increase MAX_TASKS if this happens)
     bool Scheduler::schedule(HT_TASK::Task& task)
     {
-        if (_numTasks >= HT_SCHED_MAX_TASKS)
+        if (_numTasks >= MAX_TASKS)
         {
             return false;
         }
 
         // place the task at the back of the queue (last execution in a scheduling cycle)
-        std::size_t i = _numTasks;
+        uint32_t i = _numTasks;
         _taskQueue[i] = &task;
         // start from the back and shift forward until priority ordering is satisfied
         // idle tasks are always lower priority than interval tasks
         // promote if either:
         // 1. tasks are the same type and priority of shifting task is higher
         // 2. shifting task is interval ask and compared task is idle
-        while ((i > 0) &&
-               (((task._taskInfo.priority < _taskQueue[i - 1]->_taskInfo.priority) &&
-                 (task._taskInfo.isIntervalFunction == _taskQueue[i - 1]->_taskInfo.isIntervalFunction)) ||
-                ((_taskQueue[i - 1]->_taskInfo.isIntervalFunction == false) &&
-                 (task._taskInfo.isIntervalFunction == true))))
+        while ((i > 0)
+               && (((task._taskInfo.priority < _taskQueue[i - 1]->_taskInfo.priority)
+                    && (task._taskInfo.isIntervalFunction == _taskQueue[i - 1]->_taskInfo.isIntervalFunction))
+                   || ((_taskQueue[i - 1]->_taskInfo.isIntervalFunction == false) && (task._taskInfo.isIntervalFunction == true))))
         {
-            HT_TASK::Task* temp = _taskQueue[i];
-            _taskQueue[i] = _taskQueue[i - 1];
-            _taskQueue[i - 1] = temp;
+            std::swap(_taskQueue[i], _taskQueue[i - 1]);
             --i;
         }
-        task._taskInfo.id = static_cast<unsigned int>(++_numTasks);
+        task._taskInfo.id = ++_numTasks;
         return true;
     }
 
@@ -52,12 +51,12 @@ namespace HT_SCHED
         }
 
         // get the time
-        const std::uint32_t nowMicros = _microsFunction();
-        std::uint32_t cycleExecTimer = 0;
+        const uint32_t nowMicros = _microsFunction();
+        uint32_t cycleExecTimer = 0;
         // used to find the timing of the nearest interval function
-        _timeOfNextExec = std::numeric_limits<std::uint32_t>::max();
+        _timeOfNextExec = std::numeric_limits<uint32_t>::max();
 
-        for (std::size_t i = 0; i < _numTasks; ++i)
+        for (uint32_t i = 0; i < _numTasks; ++i)
         {
             HT_TASK::Task* task = _taskQueue[i];
             auto& info = task->_taskInfo;
@@ -67,9 +66,7 @@ namespace HT_SCHED
             case HT_TASK::TaskState::UNINITIALIZED:
             {
                 const HT_TASK::TaskResponse result = task->_setup(nowMicros, info);
-                info.state = (result == HT_TASK::TaskResponse::EXIT)
-                                 ? HT_TASK::TaskState::KILLED
-                                 : HT_TASK::TaskState::RUNNING;
+                info.state = (result == HT_TASK::TaskResponse::EXIT) ? HT_TASK::TaskState::KILLED : HT_TASK::TaskState::RUNNING;
 
                 info.nextExecutionMicros = nowMicros;
                 info.lastExecutionMicros = nowMicros;
@@ -83,20 +80,16 @@ namespace HT_SCHED
                     _timeOfNextExec = std::min(info.nextExecutionMicros, _timeOfNextExec);
                 }
 
-                const bool intervalDue =
-                    info.isIntervalFunction &&
-                    (static_cast<std::int32_t>(nowMicros - info.nextExecutionMicros) >= 0);
+                const bool intervalDue = info.isIntervalFunction && (static_cast<int32_t>(nowMicros - info.nextExecutionMicros) >= 0);
 
-                const bool idleCanRun =
-                    !info.isIntervalFunction &&
-                    ((info.filteredExecutionDurationMicros + _microsFunction()) < _timeOfNextExec);
+                const bool idleCanRun = !info.isIntervalFunction && ((info.filteredExecutionDurationMicros + _microsFunction()) < _timeOfNextExec);
 
                 if (intervalDue || idleCanRun)
                 {
-                    const std::uint32_t t0 = _microsFunction();
+                    const uint32_t t0 = _microsFunction();
                     const HT_TASK::TaskResponse result = task->_loop(nowMicros, info);
-                    const std::uint32_t t1 = _microsFunction();
-                    const std::uint32_t dt = t1 - t0;
+                    const uint32_t t1 = _microsFunction();
+                    const uint32_t dt = t1 - t0;
 
                     if (result == HT_TASK::TaskResponse::EXIT)
                     {
@@ -114,7 +107,7 @@ namespace HT_SCHED
                     }
 
                     info.lastExecutionMicros = t1;
-                    info.filteredExecutionDurationMicros = static_cast<std::uint32_t>((static_cast<float>(dt) * 0.5f) + (static_cast<float>(info.filteredExecutionDurationMicros) * 0.5f));
+                    info.filteredExecutionDurationMicros = (dt / 2) + (info.filteredExecutionDurationMicros / 2);
                     ++info.executions;
                     cycleExecTimer += dt;
                 }
@@ -126,11 +119,11 @@ namespace HT_SCHED
             }
         }
         // track time in the scheduler
-        const std::uint32_t endMicros = _microsFunction();
+        const uint32_t endMicros = _microsFunction();
         _schedulerExecTimer += (endMicros - nowMicros) - cycleExecTimer;
     }
 
-    HT_TASK::TaskResponse Scheduler::initSchedMon(const std::uint32_t& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+    HT_TASK::TaskResponse Scheduler::initSchedMon(const uint32_t& sysMicros, const HT_TASK::TaskInfo& taskInfo)
     {
         (void)sysMicros;
         (void)taskInfo;
@@ -140,11 +133,11 @@ namespace HT_SCHED
         return HT_TASK::TaskResponse::YIELD;
     }
 
-    HT_TASK::TaskResponse Scheduler::schedMon(const std::uint32_t& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+    HT_TASK::TaskResponse Scheduler::schedMon(const uint32_t& sysMicros, const HT_TASK::TaskInfo& taskInfo)
     {
         (void)sysMicros;
         (void)taskInfo;
-        const std::uint32_t totalTime = _intervalExecTimer + _idleExecTimer + _schedulerExecTimer;
+        const uint32_t totalTime = _intervalExecTimer + _idleExecTimer + _schedulerExecTimer;
         if (totalTime > 0)
         {
             const float invTotal = 1.0f / static_cast<float>(totalTime);

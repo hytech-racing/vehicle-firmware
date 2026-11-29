@@ -1,5 +1,5 @@
-#ifndef __HT_SCHED__
-#define __HT_SCHED__
+#ifndef HT_SCHED_HPP
+#define HT_SCHED_HPP
 
 #include "ht_task.hpp"
 
@@ -10,7 +10,7 @@
 
 namespace HT_SCHED
 {
-    inline constexpr uint32_t HT_SCHED_MAX_TASKS = 32;
+    inline constexpr uint32_t MAX_TASKS = 32;
     class Scheduler
     {
       public:
@@ -41,7 +41,7 @@ namespace HT_SCHED
 
       private:
         Scheduler() = default;
-        std::array<HT_TASK::Task*, HT_SCHED_MAX_TASKS> _taskQueue{}; // ordered list of task object pointers
+        std::array<HT_TASK::Task*, MAX_TASKS> _taskQueue{}; // ordered list of task object pointers
         uint32_t _numTasks{0};
         std::function<uint32_t()> _microsFunction{};
         uint32_t _timeOfNextExec{std::numeric_limits<uint32_t>::max()}; // time at which the next scheduled function must trigger
@@ -56,4 +56,4 @@ namespace HT_SCHED
     };
 } // namespace HT_SCHED
 
-#endif // __HT_SCHED__
+#endif // HT_SCHED_HPP

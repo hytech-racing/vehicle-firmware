@@ -1,5 +1,5 @@
-#ifndef __HT_TASK__
-#define __HT_TASK__
+#ifndef HT_TASK_HPP
+#define HT_TASK_HPP
 
 #include <algorithm>
 #include <cstdint>
@@ -93,4 +93,4 @@ namespace HT_TASK
             : Task(DUMMY_FUNCTION, DUMMY_FUNCTION, 0) {}
     };
 } // namespace HT_TASK
-#endif // __HT_TASK__
+#endif // HT_TASK_HPP
