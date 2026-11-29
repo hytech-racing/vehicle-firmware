@@ -71,8 +71,8 @@ void initializeAllInterfaces()
     ADCInterfaceInstance::instance().initADC0();
     ADCInterfaceInstance::instance().initADC1();
 
-    /* Brake Rotor Temp Interface */
-    BrakeRotorTempInterfaceInstance::create();
+    /* IR Temp Interface */
+    VCFIRTempInterfaceInstance::create();
 
     /* Dashboard Interface */
     DashboardGPIOs_s dashboard_gpios = {
@@ -98,7 +98,7 @@ void initializeAllInterfaces()
     /* CAN Interfaces */
     CANInterfacesInstance::create(
         ACUInterfaceInstance::instance(),
-        BrakeRotorTempInterfaceInstance::instance(),
+        VCFIRTempInterfaceInstance::instance(),
         DashboardInterfaceInstance::instance(),
         VCRInterfaceInstance::instance());
 
@@ -193,6 +193,13 @@ HT_TASK::TaskResponse enqueueDashboardCANDataTask(const unsigned long& sysMicros
     return HT_TASK::TaskResponse::YIELD;
 }
 
+HT_TASK::TaskResponse enqueueFirmwareVersionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    VCF_FW_VERSION_t msg_out = FirmwareVersionCAN::makeFirmwareVersionMsg<VCF_FW_VERSION_t>();
+    CAN_util::enqueue_msg(&msg_out, &Pack_VCF_FW_VERSION_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
 HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     FRONT_SUSPENSION_t msg_out;
@@ -235,7 +242,7 @@ HT_TASK::TaskResponse sendAllETHDataTask(const unsigned long& sysMicros, const H
         DashboardInterfaceInstance::instance(),
         PedalsSystemInstance::instance(),
         SteeringSystemInstance::instance(),
-        BrakeRotorTempInterfaceInstance::instance());
+        VCFIRTempInterfaceInstance::instance());
     VCFEthernetInterfaceInstance::instance().handleSendVCFETHData(msg);
     return HT_TASK::TaskResponse::YIELD;
 }

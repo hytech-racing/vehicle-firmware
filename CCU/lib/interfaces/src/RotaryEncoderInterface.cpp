@@ -88,6 +88,53 @@ bool RotaryEncoderInterface::isSwitchHeld()
     return _enc_switch_button.isHeld();
 }
 
+void RotaryEncoderInterface::cycleMode()
+{
+    noInterrupts();
+
+    _mode_configs[static_cast<size_t>(_mode)].value = _state.encoder_value;
+
+    _mode = static_cast<EncoderMode_e>((static_cast<size_t>(_mode) + 1) % static_cast<size_t>(EncoderMode_e::NUM_MODES));
+
+    const EncoderModeConfig_s& next = _mode_configs[static_cast<size_t>(_mode)];
+    _state.min_value = next.min_value;
+    _state.max_value = next.max_value;
+    _state.step = next.step;
+    _state.encoder_value = _clamp(next.value);
+    _state.transition_accumulator = 0;
+
+    interrupts();
+}
+
+const char* RotaryEncoderInterface::getModeName() const
+{
+    switch (_mode)
+    {
+    case EncoderMode_e::CURRENT_SCALAR:
+    {
+        return "CURRENT SCALAR";
+    }
+    case EncoderMode_e::CV_TARGET:
+    {
+        return "CV TARGET";
+    }
+    default:
+    {
+        return "UNKNOWN";
+    }
+    }
+}
+
+float RotaryEncoderInterface::getModeValue(EncoderMode_e mode) const
+{
+    if (mode == _mode)
+    {
+        return getValue();
+    }
+
+    return _mode_configs[static_cast<size_t>(mode)].value;
+}
+
 void RotaryEncoderInterface::_ISRHandler()
 {
     if (_active_instance != nullptr)
