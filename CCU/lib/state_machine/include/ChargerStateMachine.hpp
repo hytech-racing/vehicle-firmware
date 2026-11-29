@@ -65,6 +65,11 @@ class ChargerStateMachine
     ChargerState_e getState() { return _current_state; }
 
     /**
+     * @return true if the CCU is actively charging (CHARGING_120 or CHARGING_240)
+     */
+    bool isCharging() { return (_current_state == ChargerState_e::CHARGING_120) || (_current_state == ChargerState_e::CHARGING_240); }
+
+    /**
      * @return string for printing out the state
      */
     const char* getStateName();
