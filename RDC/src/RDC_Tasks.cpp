@@ -252,6 +252,38 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
         break;
     }
 
+    const auto vehicle_state = DrivebrainInterfaceInstance::instance().getVehicleState();
+    const char* vehicle_state_name = "UNKNOWN";
+    switch (vehicle_state)
+    {
+    case VehicleState_e::TRACTIVE_SYSTEM_NOT_ACTIVE:
+        vehicle_state_name = "TRACTIVE_SYSTEM_NOT_ACTIVE";
+        break;
+    case VehicleState_e::TRACTIVE_SYSTEM_ACTIVE:
+        vehicle_state_name = "TRACTIVE_SYSTEM_ACTIVE";
+        break;
+    case VehicleState_e::WANTING_READY_TO_DRIVE:
+        vehicle_state_name = "WANTING_READY_TO_DRIVE";
+        break;
+    case VehicleState_e::READY_TO_DRIVE:
+        vehicle_state_name = "READY_TO_DRIVE";
+        break;
+    case VehicleState_e::WANTING_RECALIBRATE_PEDALS:
+        vehicle_state_name = "WANTING_RECALIBRATE_PEDALS";
+        break;
+    case VehicleState_e::RECALIBRATING_PEDALS:
+        vehicle_state_name = "RECALIBRATING_PEDALS";
+        break;
+    case VehicleState_e::WANTING_RECALIBRATE_STEERING:
+        vehicle_state_name = "WANTING_RECALIBRATE_STEERING";
+        break;
+    case VehicleState_e::RECALIBRATING_STEERING:
+        vehicle_state_name = "RECALIBRATING_STEERING";
+        break;
+    default:
+        break;
+    }
+
     const auto& fdc = FDCInterfaceInstance::instance();
     const auto ebs = fdc.getEbsData();
     const auto brakes = fdc.getBrakeData();
@@ -266,7 +298,10 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     Serial.print(state_name);
 
     Serial.print(" vehicle=");
-    Serial.print(static_cast<unsigned>(DrivebrainInterfaceInstance::instance().getVehicleState()));
+    Serial.print(static_cast<unsigned>(vehicle_state));
+
+    Serial.print(" vehicle_state=");
+    Serial.print(vehicle_state_name);
 
     Serial.print(" mission=");
     Serial.print(static_cast<unsigned>(fdc.getDriverlessMision()));
