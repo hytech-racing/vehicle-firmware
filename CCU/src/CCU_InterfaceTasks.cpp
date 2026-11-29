@@ -53,6 +53,12 @@ void initializeAllInterfaces()
             CCUInterfaces::ENC_SWITCH_PIN,
             CCUInterfaces::ENC_A_PIN,
             CCUInterfaces::ENC_B_PIN,
+        },
+        EncoderModeConfig_s{
+            .value = CCUSystems::DEFAULT_TARGET_PACK_VOLTAGE,
+            .min_value = CCUConstants::MIN_PACK_VOLTAGE,
+            .max_value = CCUConstants::MAX_PACK_VOLTAGE,
+            .step = CCUSystems::CV_TARGET_ENCODER_STEP_VOLTAGE,
         });
     RotaryEncoderInterfaceInstance::instance().init();
 
@@ -88,9 +94,10 @@ HT_TASK::TaskResponse readEncoderTask(const unsigned long& sysMicros, const HT_T
 {
     RotaryEncoderInterfaceInstance::instance().tick(sys_time::hal_millis());
 
+    // Pressing the encoder switches between adjusting the current scalar and the CV target voltage
     if (RotaryEncoderInterfaceInstance::instance().isSwitchPressed())
     {
-        RotaryEncoderInterfaceInstance::instance().setValue(0);
+        RotaryEncoderInterfaceInstance::instance().cycleMode();
     }
 
     return HT_TASK::TaskResponse::YIELD;

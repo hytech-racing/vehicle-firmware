@@ -38,6 +38,7 @@ struct ChargeSystemData_s
     float target_pack_voltage;       // CV setpoint sent to the charger
     bool is_charging_enabled;        // false -> charger is commanded to stop
     bool is_charge_complete;         // latched once CV termination criteria are met
+    bool is_in_cv;                   // pack is within the CV detect band of the target voltage
     ChargerState_e current_charger_state;
 };
 
@@ -104,6 +105,8 @@ class MainChargeSystem
         _charge_data.target_pack_voltage = cccv_params.target_pack_voltage;
         _charge_data.is_charging_enabled = false;
         _charge_data.is_charge_complete = false;
+        _charge_data.is_in_cv = false;
+        _requested_target_pack_voltage = cccv_params.target_pack_voltage;
     }
 
     /**
@@ -132,6 +135,16 @@ class MainChargeSystem
      * @brief CV setpoint (pack volts) to send to the charger
      */
     float getTargetPackVoltage() const { return _charge_data.target_pack_voltage; }
+
+    /**
+     * @brief Set the requested CV setpoint (pack volts). Still clamped to the hard pack limit in calculateChargeCurrent()
+     */
+    void setTargetPackVoltage(float target_pack_voltage) { _requested_target_pack_voltage = target_pack_voltage; }
+
+    /**
+     * @brief Whether the pack is within the CV detect band of the target voltage
+     */
+    bool isInCV() const { return _charge_data.is_in_cv; }
 
     /**
      * @brief Whether the charger should be commanded to charge (false -> stop)
@@ -178,6 +191,11 @@ class MainChargeSystem
     unsigned long _termination_start_millis = 0;
     bool _is_termination_timing = false;
 
+    /**
+     * @brief CV setpoint requested at runtime (e.g. from the encoder), before clamping to the hard pack limit
+     */
+    float _requested_target_pack_voltage = 0.0F;
+
     const ChargeSystemParams_s _charge_system_parameters = {};
     ChargeSystemData_s _charge_data;
 
@@ -199,7 +217,7 @@ class MainChargeSystem
     /**
      * @brief Latches charge complete once the pack is in CV and output current has stayed below the termination current long enough
      */
-    void _checkChargeComplete(float total_pack_voltage, float charger_output_current_A, unsigned long curr_millis);
+    void _checkChargeComplete(float charger_output_current_A, unsigned long curr_millis);
 
     /**
      * @brief Sets current to 0 and disables charging

@@ -25,7 +25,8 @@ void MainChargeSystem::calculateChargeCurrent(
     auto current_state = ChargerStateMachineInstance::instance().getState();
 
     // CV setpoint never exceeds the hard pack limit
-    _charge_data.target_pack_voltage = std::min(_charge_system_parameters.cccv_params.target_pack_voltage, max_pack_voltage);
+    _charge_data.target_pack_voltage = std::min(_requested_target_pack_voltage, max_pack_voltage);
+    _charge_data.is_in_cv = total_pack_voltage >= (_charge_data.target_pack_voltage - _charge_system_parameters.cccv_params.cv_detect_band_voltage);
 
     // Check safety conditions first
     if (!_isSafetyConditionsValid() || is_charger_faulted)
@@ -45,7 +46,7 @@ void MainChargeSystem::calculateChargeCurrent(
     }
 
     // CV termination: stop once current has tapered off at the target voltage
-    _checkChargeComplete(total_pack_voltage, charger_output_current_A, curr_millis);
+    _checkChargeComplete(charger_output_current_A, curr_millis);
 
     if (_charge_data.is_charge_complete)
     {
@@ -61,14 +62,13 @@ void MainChargeSystem::calculateChargeCurrent(
     _charge_data.is_charging_enabled = _charge_data.calculated_charge_current > 0.0F;
 }
 
-void MainChargeSystem::_checkChargeComplete(float total_pack_voltage, float charger_output_current_A, unsigned long curr_millis)
+void MainChargeSystem::_checkChargeComplete(float charger_output_current_A, unsigned long curr_millis)
 {
     const auto& cccv_params = _charge_system_parameters.cccv_params;
 
-    bool is_in_cv = total_pack_voltage >= (_charge_data.target_pack_voltage - cccv_params.cv_detect_band_voltage);
     bool is_current_below_termination = charger_output_current_A < cccv_params.termination_current_amp;
 
-    if (!(is_in_cv && is_current_below_termination))
+    if (!(_charge_data.is_in_cv && is_current_below_termination))
     {
         _is_termination_timing = false;
         return;
