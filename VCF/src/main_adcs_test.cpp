@@ -11,7 +11,6 @@ void setup()
 
     // create the ADC instance
     ADCInterfaceInstance::create(
-        ADCPinout_s{VCFInterfaces::ADC0_CS, VCFInterfaces::ADC1_CS},
         ADCChannels_s{
             VCFInterfaces::PEDAL_REF_2V5_CHANNEL,
             VCFInterfaces::STEERING_1_CHANNEL,
@@ -63,13 +62,21 @@ void setup()
             VCFInterfaces::FL_SUS_POT_OFFSET,
             VCFInterfaces::BRAKE_PRESSURE_FRONT_OFFSET,
             VCFInterfaces::BRAKE_PRESSURE_REAR_OFFSET});
+
+    // attach the DMA completion callbacks (required before the first tick)
+    ADCInterfaceInstance::instance().initADC0();
+    ADCInterfaceInstance::instance().initADC1();
 }
 
 void loop()
 {
+    // DMA ADCs read one channel per tick, so tick every loop and only print every DELAY ms.
+    // Each tick returns early while the shared SPI bus is busy.
+    ADCInterfaceInstance::instance().tickADC0();
+    ADCInterfaceInstance::instance().tickADC1();
+
     if (millis() - DELAY > last)
     {
-        ADCInterfaceInstance::instance().tickADC0();
         Serial.print("\n===== ADC 0 =====\n");
         Serial.printf("2V5 Pedal Reference Raw:  %d\n", ADCInterfaceInstance::instance().getPedalReference().raw);
         Serial.printf("Steering 1 (CW) Raw:      %d\n", ADCInterfaceInstance::instance().getSteeringDegreesCW().raw);
@@ -79,7 +86,6 @@ void loop()
         Serial.printf("Brake 1 Raw:              %d\n", ADCInterfaceInstance::instance().getBrake1().raw);
         Serial.printf("Brake 2 Raw:              %d\n", ADCInterfaceInstance::instance().getBrake2().raw);
 
-        ADCInterfaceInstance::instance().tickADC1();
         Serial.printf("\n===== ADC 1 =====\n");
         Serial.printf("SHDN H Raw:                %d\n", ADCInterfaceInstance::instance().getShutdownH().raw);
         Serial.printf("SHDN D Raw:                %d\n", ADCInterfaceInstance::instance().getShutdownD().raw);
