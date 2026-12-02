@@ -21,6 +21,7 @@ HT_TASK::Task debugPrints(HT_TASK::DUMMY_FUNCTION, &debugPrintsTask, PDBConstant
 
 void setup()
 {
+    hwCheck();
     MPU_Config();
 
     analogReadResolution(PDBInterfaces::ANALOG_READ_RESOLUTION);

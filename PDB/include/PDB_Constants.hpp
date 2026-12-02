@@ -46,6 +46,11 @@ namespace PDBConstants
 
     /* CAN Constants */
     const uint32_t RAUX_CAN_BAUDRATE = 500000;
+
+    /* HW ID Window Constants */
+    // must be 10 bits before ADC switches to 16 bits
+    constexpr uint16_t HW_ID_WIN_LOW_BOUND = 651;  // 651 = counts at 10 bit for 2.1 V
+    constexpr uint16_t HW_ID_WIN_HIGH_BOUND = 713; // 713 = counts at 10 bit for 2.3 V
 } // namespace PDBConstants
 
 #endif

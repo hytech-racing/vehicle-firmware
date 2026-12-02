@@ -18,10 +18,15 @@
 #include "TempSensorInterface.hpp"
 #include "VCRInterface.hpp"
 
+/**
+ * @brief Checks the MCU ID voltage and never returns on a mismatch
+ * @note Must be called first in setup(), before the ADC is switched to 16-bit, because it reads at 10-bit
+ */
+void hwCheck();
 
 /**
  * @brief Sets every MCU pin to a known state at boot: all enable outputs LOW (everything off), status lines as inputs.
- * @note Replaces CubeMX's MX_GPIO_Init(). Call first in setup(), before any interface uses its pins.
+ * @note Replaces CubeMX's MX_GPIO_Init(). Called right after HW ID check, before any interface uses its pins.
  */
 void initializeAllPins();
 

@@ -1,5 +1,16 @@
 #include "PDB_InterfaceTasks.hpp"
 
+void hwCheck()
+{
+    uint16_t hw_id = analogRead(PDBPins::MCU_ID);
+    if (hw_id < PDBConstants::HW_ID_WIN_LOW_BOUND || hw_id > PDBConstants::HW_ID_WIN_HIGH_BOUND)
+    {
+        while (true)
+        {
+            // the loop is empty on purpose so the board halts silently and nothing else gets initialized
+        }
+    }
+}
 
 void initializeAllPins()
 {
