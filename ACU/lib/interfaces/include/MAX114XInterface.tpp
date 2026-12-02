@@ -1,17 +1,8 @@
-/**
- * Code was based off of this data sheet: https://www.analog.com/media/en/technical-documentation/data-sheets/MAX1146-MAX1149.pdf
- * Page 14: Control byte format
- * Page 15: channel codes
- */
-
 #include "MAX114XInterface.hpp"
 
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
 MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::MAX114XInterface(const int spiPinCS,
-                                                                            const int spiPinSDI,
-                                                                            const int spiPinSDO,
-                                                                            const int spiPinCLK,
                                                                             const int adc_not_shdn_pin,
                                                                             const int spiSpeed,
                                                                             const float scales[MAX114X_ADC_NUM_CHANNELS],
@@ -19,9 +10,6 @@ MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::MAX114XInterface(con
                                                                             const std::array<CHANNEL_TYPE_e, MAX114X_ADC_NUM_CHANNELS / 2>& channelTypes
 ) : _channelTypes(channelTypes),
     _spiPinCS(spiPinCS),
-    _spiPinSDI(spiPinSDI),
-    _spiPinSDO(spiPinSDO),
-    _spiPinCLK(spiPinCLK),
     _adc_not_shdn_pin(adc_not_shdn_pin),
     _spiSpeed(spiSpeed),
     _currentChannel(0)
@@ -178,8 +166,9 @@ void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_sample()
         }
     }
 
-    /* Page 14 of datasheet
-    * Create command byte to send to ADC
+    /**
+     * Page 14 of datasheet
+     * Create command byte to send to ADC
     */
     command =   (0x01 << 7) |                                                   // start bit
                 ((selNum & 0x7) << 4) |                                         // channel number

@@ -14,11 +14,12 @@ namespace ACUInterfaces
     const uint8_t ANALOG_READ_RESOLUTION = 12;
     const uint32_t SERIAL_BAUDRATE = 115200;
 
-    constexpr pin ADC0_NOT_SHDN_PIN = 9;
-    constexpr pin ADC0_CS_PIN = 10;
-    constexpr pin ADC0_MOSI_PIN = 11;
-    constexpr pin ADC0_MISO_PIN = 12;
-    constexpr pin ADC0_CLK_PIN = 13;
+    // MAX114X
+    constexpr pin SPI0_NOT_SHDN_PIN = 9;
+    constexpr pin SPI0_CS_PIN = 10;
+    constexpr pin SPI0_MOSI_PIN = 11;
+    constexpr pin SPI0_MISO_PIN = 12;
+    constexpr pin SPI0_CLK_PIN = 13;
     constexpr uint32_t ADC0_SPEED = 1000000; // 1 MHz
 
     /* ADC Versions*/
@@ -50,6 +51,20 @@ namespace ACUInterfaces
     const float TS_OUT_FILTERED_OFFSET = 0;
     const float PACK_OUT_FILTERED_OFFSET = 0;
 
+    constexpr const size_t SWITCH_DELAY_MCU = 2;
+    constexpr const size_t PRECHARGE_HW_SENSE_PIN = 3;
+    constexpr const size_t HV_VOLTS_OK_SENSE_PIN = 4;
+    constexpr const size_t PACK_UV_OK_SENSE_PIN = 5;
+    constexpr const size_t BSPD_SIG_MISSING_SENSE_PIN = 6;
+    constexpr const size_t TS_UNDER_95_SENSE_PIN = 7;
+    constexpr const size_t PRECHARGE_SENSE_PIN = 8;
+
+    constexpr const size_t TS_UNDER_90_SENSE_PIN = 28;
+    constexpr const size_t MAIN_AIR_PLUS_SENSE_PIN = 29;
+
+
+
+    // old
     constexpr const size_t TEENSY_OK_PIN = 3;       // > Needs to stay HIGH while wd_kick_pin flips to keep BMS_OK high
     constexpr const size_t WD_KICK_PIN = 4;         // > Needs to flip at 100 Hz to keep BMS_OK high
     constexpr const size_t SW_NOT_OK_PIN = 5;       // should be HIGH by default, and then set LOW after traversing state machine
@@ -68,7 +83,7 @@ namespace ACUInterfaces
 
     constexpr const size_t SPI1_MOSI_PIN = 26;
     constexpr const size_t SPI1_SCK_PIN = 27;
-    constexpr const size_t SPI1_MISO_PIN = 39;
+    constexpr const size_t SPI1_MISO_PIN = 1;
 
     constexpr const size_t SCALED_24V_PIN = 41;
 
@@ -96,11 +111,12 @@ namespace ACUSystems
     constexpr const celsius BALANCE_ENABLE_TEMP_THRESH_C = 35.0;
     constexpr const volt TS_ISOLATION_VOLTAGE = 100;
 } // namespace ACUSystems
+
 namespace ACUConstants
 {
-    constexpr size_t NUM_CELLS = 126;
-    constexpr size_t NUM_CHIPS = 12;
-    constexpr size_t NUM_CELL_TEMPS = 48;
+    constexpr size_t NUM_CELLS = 140;
+    constexpr size_t NUM_CHIPS = 10;
+    constexpr size_t NUM_CELL_TEMPS = 70;
     constexpr size_t NUM_CHIP_SELECTS = 2;
 
     const float VALID_SHDN_OUT_MIN_VOLTAGE_THRESHOLD = 12.0F;

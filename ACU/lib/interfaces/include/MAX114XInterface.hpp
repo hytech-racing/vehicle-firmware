@@ -1,5 +1,26 @@
-#ifndef MAX114XINTERFACE_H
-#define MAX114XINTERFACE_H
+#ifndef MAX114X_INTERFACE_HPP
+#define MAX114X_INTERFACE_HPP
+
+/**
+ * MAX1146-MAX1149 14-bit SPI ADC driver
+ *
+ * Channels are measured either single-ended (relative to COM) or as a differential pair.
+ *
+ * COM (Common Input, pin 9):
+ *  - Shared shared reference ("negative") input for all single-ended channels.
+ *  - COM is not used in differential mode
+ *  - COM is wired to GND, thus all readings are just voltage relative to ground.
+ *
+ * SSTRB (Serial Strobe output, pin 16):
+ *  A status pin that tells the host where the conversion is.
+ *  - External clock mode (what we use): after the last bit of the control byte, SSTRB pulses high for two SCLK
+ *    periods, then the 14 result bits are sent from the ADC to teensy on the next 14 SCLK falling edges.
+ *  - This driver uses external clock mode, where the conversion timing is fixed by teensy SCLK, so it
+ *    never needs to read SSTRB.=
+ *
+ * !SHDN (Active-Low Shudtdown Input, pin 10):
+ *   - Active-low shutdown input. Must be held HIGH for the ADC to run.
+ */
 
 /* External Includes */
 #include "AnalogSensorsInterface.h"
@@ -7,20 +28,18 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <array>
-#include <stdexcept>
-
-using namespace std;
 
 
 /**
- * Enum representing the different channel configurations in MAX114X ADCs (SINGLE, DIFFERENTIAL, or INV_DIFFERENTIAL)
+ * @brief Enum representing the different channel configurations in MAX114X ADCs
+ * @note Channel Pairs: (CH0/CH1, CH2/CH3, CH4/CH5, CH6/CH7)
  */
 enum class CHANNEL_TYPE_e
 {
-    SINGLE,           ///< single channel
-    DIFFERENTIAL,     ///< +- differential pair
-    INV_DIFFERENTIAL, ///< -+ differential pair
-    NOT_USED,
+    SINGLE,           // both channels of the pair are single-ended, measured against COM
+    DIFFERENTIAL,     // +- differential pair: even channel +, odd channel -
+    INV_DIFFERENTIAL, // -+ differential pair: even channel -, odd channel +
+    NOT_USED,         // pair is skipped by _sample(), not a datasheet mode
 };
 
 /**
@@ -44,9 +63,6 @@ class MAX114XInterface : public AnalogMultiSensor<MAX114X_ADC_NUM_CHANNELS>
      */
     MAX114XInterface(
         int spiPinCS,
-        const int spiPinSDI,
-        const int spiPinSDO,
-        const int spiPinCLK,
         const int adc_not_shdn_pin,
         const int spiSpeed,
         const float scales[MAX114X_ADC_NUM_CHANNELS],
@@ -55,7 +71,7 @@ class MAX114XInterface : public AnalogMultiSensor<MAX114X_ADC_NUM_CHANNELS>
 
     /* Functions */
     /**
-     * initialize pins particularly CS and ADC_!SHDN
+     * @brief Initialize pins particularly CS and ADC_!SHDN
      */
     void init();
 
@@ -84,9 +100,6 @@ class MAX114XInterface : public AnalogMultiSensor<MAX114X_ADC_NUM_CHANNELS>
     const std::array<CHANNEL_TYPE_e, MAX114X_ADC_NUM_CHANNELS / 2> _channelTypes;
 
     const int _spiPinCS;
-    const int _spiPinSDI;
-    const int _spiPinSDO;
-    const int _spiPinCLK;
     const int _adc_not_shdn_pin;
     const int _spiSpeed;
     int _currentChannel;
@@ -96,8 +109,8 @@ class MAX114XInterface : public AnalogMultiSensor<MAX114X_ADC_NUM_CHANNELS>
     EventResponder _spi_event;
 #endif
 
-    array<uint8_t, buffer_size> _tx_buf;
-    array<uint8_t, buffer_size> _rx_buf;
+    std::array<uint8_t, buffer_size> _tx_buf;
+    std::array<uint8_t, buffer_size> _rx_buf;
 
     /**
      * The select bits for single-ended channels are all over the place and do not follow a logical mapping.

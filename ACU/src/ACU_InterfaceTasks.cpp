@@ -102,11 +102,8 @@ void initialize_all_interfaces()
             ACUInterfaces::PACK_OUT_FILTERED_PIN,
             ACUInterfaces::BSPD_CURRENT_PIN,
             ACUInterfaces::SCALED_24V_PIN,
-            ACUInterfaces::ADC0_CS_PIN,
-            ACUInterfaces::ADC0_MOSI_PIN,
-            ACUInterfaces::ADC0_MISO_PIN,
-            ACUInterfaces::ADC0_CLK_PIN,
-            ACUInterfaces::ADC0_NOT_SHDN_PIN},
+            ACUInterfaces::SPI0_CS_PIN,
+            ACUInterfaces::SPI0_NOT_SHDN_PIN},
         ADCChannels_s{
             ACUInterfaces::ISO_PACK_N_CHANNEL,
             ACUInterfaces::ISO_PACK_P_CHANNEL,
