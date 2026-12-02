@@ -24,33 +24,35 @@ namespace ACUInterfaces
 
     /* ADC Versions*/
     /* Channels on ADC */
-    constexpr int ISO_PACK_N_CHANNEL = 0;
-    constexpr int ISO_PACK_P_CHANNEL = 1;
+    constexpr int TS_CHECK_OUT_FILTERED_CHANNEL = 0;
+    constexpr int TS_VOLTAGE_SENSE_CHANNEL = 1;
     constexpr int PACK_VOLTAGE_SENSE_CHANNEL = 2;
-    constexpr int SHUNT_CURRENT_OUT_CHANNEL = 3;
+    constexpr int CURRENT_SHUNT_OUT_CHANNEL = 3;
     constexpr int SHUNT_CURRENT_P_CHANNEL = 4;
     constexpr int SHUNT_CURRENT_N_CHANNEL = 5;
     constexpr int TS_OUT_FILTERED_CHANNEL = 6;
     constexpr int PACK_OUT_FILTERED_CHANNEL = 7;
 
     /* SCALE/OFFSETS on ADC */
-    const float ISO_PACK_N_SCALE = 0.0656553030302;
-    const float ISO_PACK_P_SCALE = 0.0656553030302;
+    /// TODO: check these again
+    const float TS_CHECK_OUT_FILTERED_SCALE = 0.0656553030302;
+    const float TS_VOLTAGE_SENSE_SCALE = 0.0656553030302;
     const float PACK_VOLTAGE_SENSE_SCALE = 0.0410345643939;
-    const float SHUNT_CURRENT_OUT_SCALE = 0.03125;
+    const float CURRENT_SHUNT_OUT_SCALE = 0.03125;
     const float SHUNT_CURRENT_P_SCALE = 0.00025;
     const float SHUNT_CURRENT_N_SCALE = 0.00025;
     const float TS_OUT_FILTERED_SCALE = 0.0547254764211;
     const float PACK_OUT_FILTERED_SCALE = 0.0547254764211;
-    const float ISO_PACK_N_OFFSET = 0;
-    const float ISO_PACK_P_OFFSET = 0;
+    const float TS_CHECK_OUT_FILTERED_OFFSET = 0;
+    const float TS_VOLTAGE_SENSE_OFFSET = 0;
     const float PACK_VOLTAGE_SENSE_OFFSET = 0;
-    const float SHUNT_CURRENT_OUT_OFFSET = -250;
+    const float CURRENT_SHUNT_OUT_OFFSET = -250;
     const float SHUNT_CURRENT_P_OFFSET = 0;
     const float SHUNT_CURRENT_N_OFFSET = 0;
     const float TS_OUT_FILTERED_OFFSET = 0;
     const float PACK_OUT_FILTERED_OFFSET = 0;
 
+    // all pins here for now, will move to right area after
     constexpr const size_t SWITCH_DELAY_MCU = 2;
     constexpr const size_t PRECHARGE_HW_SENSE_PIN = 3;
     constexpr const size_t HV_VOLTS_OK_SENSE_PIN = 4;
@@ -61,38 +63,32 @@ namespace ACUInterfaces
 
     constexpr const size_t TS_UNDER_90_SENSE_PIN = 28;
     constexpr const size_t MAIN_AIR_PLUS_SENSE_PIN = 29;
+    constexpr const size_t LAMP_CHECK_PIN = 32;
+    constexpr const size_t WELD_CHECK_DRIVER_PIN = 37;
+    constexpr const size_t IMD_OK_SENSE_PIN = 36;
+    constexpr const size_t BMS_OK_3V3_PIN = 35;
+    constexpr const size_t SOFTWARE_OK_PIN;
+    constexpr const size_t WATCHDOG_IN_PIN = 33;
 
+    constexpr const size_t MCU_ID_SENSE_PIN = 21;
+    constexpr const size_t SHDN_V_SENSE_PIN = 20;
+    constexpr const size_t SHDN_T_SENSE_PIN = 19;
+    constexpr const size_t ADC_SSTRB_PIN = 18;
+    constexpr const size_t MAIN_24V_SENSE_PIN = 16;
+    constexpr const size_t BSPD_CURRENT_HIGH_SENSE_PIN = 15;
+    constexpr const size_t NOT_FAULTED_STATE_PIN = 41;
+    constexpr const size_t BSPD_REFERENCE_SENSE_PIN = 40;
+    constexpr const size_t BSPD_CURRENT_SENSE_PIN = 39;
+    constexpr const size_t SWITCH_FAULT_PIN = 25;
+    constexpr const size_t PRECHARGE_DELAY_OUT_SENSE_PIN = 24;
 
-
-    // old
-    constexpr const size_t TEENSY_OK_PIN = 3;       // > Needs to stay HIGH while wd_kick_pin flips to keep BMS_OK high
-    constexpr const size_t WD_KICK_PIN = 4;         // > Needs to flip at 100 Hz to keep BMS_OK high
-    constexpr const size_t SW_NOT_OK_PIN = 5;       // should be HIGH by default, and then set LOW after traversing state machine
-    constexpr const size_t N_FAULTED_STATE_PIN = 6; // > Input to Safety Light, true when teensy is not in FAULT state
-
-    constexpr const size_t BSPD_CURRENT_PIN = 15;
-    constexpr const size_t SHDN_OUT_PIN = 16;       // < READ from SHDN hardware, can leave FAULT state if goes to HIGH to signify car startup
-    constexpr const size_t PRECHARGE_PIN = 17;      // READ from PRECHARGE
-    constexpr const size_t HV_PLUS_OUT_OK_PIN = 19; // READ from HV OUT OK
-    constexpr const size_t MAIN_OK_PIN = 20;
-    constexpr const size_t MAIN_UNDER_THRESH_PIN = 21;
-    constexpr const size_t PRECHARGE_THRESH_PIN = 22;
-    constexpr const size_t IMD_OK_PIN = 23; // < READ from IMD hardware, go to FAULT state if HIGH
-    constexpr const size_t PACK_OUT_FILTERED_PIN = 24;
-    constexpr const size_t TS_OUT_FILTERED_PIN = 25;
-
-    constexpr const size_t SPI1_MOSI_PIN = 26;
-    constexpr const size_t SPI1_SCK_PIN = 27;
-    constexpr const size_t SPI1_MISO_PIN = 1;
-
-    constexpr const size_t SCALED_24V_PIN = 41;
-
-    constexpr const float SHUTDOWN_CONV_FACTOR = 0.1155F;  // voltage divider -> 4.7k / (4.7k + 36k)
-    constexpr const float PRECHARGE_CONV_FACTOR = 0.6623F; // voltage divider -> 10k / (5.1k + 10k)
+    /* Analog conversion factors (just the resistor dividers) */
+    constexpr const float SHUTDOWN_CONV_FACTOR = 0.106699751861;        // voltage divider -> 4.3k / (4.3k + 36k)
+    constexpr const float GLV_CONV_FACTOR = 0.106699751861;             // voltage divider -> 4.3k / (4.3k + 36k)
+    constexpr const float PRECHARGE_CONV_FACTOR = 0.6623F;              // voltage divider -> 10k / (5.1k + 10k)
+    constexpr const float BSPD_CURRENT_CONV_FACTOR = 0.641025641026;    // voltage divider -> 10k / (5.6k + 10 K)
     constexpr const float PACK_AND_TS_OUT_CONV_FACTOR = 0.00482F;
     constexpr const float SHDN_OUT_CONV_FACTOR = 0.11545F;
-    constexpr const float BSPD_CURRENT_CONV_FACTOR = 0.5118F;
-    constexpr const float GLV_CONV_FACTOR = 0.11545F;
     constexpr const float STD_5V_3V3_CONVERSION_FACTOR = 0.641F;
 
     constexpr const float BIT_RESOLUTION = 4096.0F;

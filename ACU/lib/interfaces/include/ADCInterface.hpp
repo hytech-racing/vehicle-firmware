@@ -1,5 +1,5 @@
-#ifndef ADCINTERFACE_H
-#define ADCINTERFACE_H
+#ifndef ADC_INTERFACE_HPP
+#define ADC_INTERFACE_HPP
 
 /* ETL Library */
 #include "etl/singleton.h"
@@ -18,6 +18,10 @@ namespace adc_default_parameters
     constexpr float TEENSY41_MAX_DIGITAL_READ_VOLTAGE_THRESH = 2.8F;
     constexpr float SHUTDOWN_VOLTAGE_DIGITAL_THRESHOLD = 12.0F;
 
+    /**
+     * iso175C-32-SS: OKHS enabling time t_start <= 5 s with fast start (default power-on profile), 10 s = 2x margin.
+     * IMD_OK is forced true during this window so boot doesn't latch an IMD fault.
+     */
     constexpr uint16_t IMD_STARTUP_TIME = 10000;
 
     constexpr uint8_t MAX114X_VERSION = 8;
@@ -26,19 +30,26 @@ namespace adc_default_parameters
 
 struct ADCPinout_s
 {
-    pin teensy_imd_ok_pin;
-    pin teensy_precharge_pin;
-    pin teensy_shdn_out_pin;
+    pin teensy_mcu_id_sense_pin;
+    pin teensy_24V_sense_pin;
+    pin teensy_shdn_t_sense_pin;
+    pin teensy_shdn_v_sense_pin;
+    pin teensy_imd_ok_sense_pin;
 
-    pin teensy_hv_plus_out_ok_pin;
-    pin teensy_main_ok_pin;
-    pin teensy_main_under_thresh_pin;
-    pin teensy_precharge_under_thresh_pin;
+    pin teensy_ts_under_90_sense_pin;
+    pin teensy_ts_under_95_sense_pin;
+    pin teensy_pack_uv_ok_sense_pin;
+    pin teensy_hv_volts_ok_sense_pin;
 
-    pin teensy_ts_out_filtered_pin;
-    pin teensy_pack_out_filtered_pin;
-    pin teensy_bspd_current_pin;
-    pin teensy_scaled_24V_pin;
+    pin teensy_bspd_current_sense_pin;
+    pin teensy_bspd_reference_sense_pin;
+    pin teensy_bspd_current_high_sense_pin;
+    pin teensy_bspd_signal_missing_sense_pin;
+
+    pin teensy_main_air_plus_sense_pin;
+    pin teensy_precharge_sense_pin;
+    pin teensy_precharge_hw_sense_pin;
+    pin teensy_precharge_delay_out_sense_pin;
 
     // MAX114X
     pin spiPinCS;
@@ -47,14 +58,14 @@ struct ADCPinout_s
 
 struct ADCChannels_s
 {
-    int iso_pack_n_channel;
-    int iso_pack_p_channel;
-    int pack_voltage_sense_channel;
-    int shunt_current_out_channel;
-    int shunt_current_p_channel;
-    int shunt_current_n_channel;
-    int ts_out_filtered_channel;
-    int pack_out_filtered_channel;
+    int ts_check_out_filtered;      // TS+
+    int ts_voltage_sense;
+    int pack_voltage_sense;
+    int current_shunt_out;
+    int shunt_current_p;
+    int shunt_current_n;
+    int ts_out_filtered_channel;    // TS+
+    int pack_out_filtered_channel;  // Pack+
 };
 
 struct ADCConfigs_s
@@ -84,10 +95,10 @@ struct ADCThresholds_s
 
 struct ADCScales_s
 {
-    float iso_pack_n_scale;
-    float iso_pack_p_scale;
+    float ts_check_out_filtered_scale;
+    float ts_voltage_sense_scale;
     float pack_voltage_sense_scale;
-    float shunt_current_out_scale;
+    float current_shunt_out_scale;
     float shunt_current_p_scale;
     float shunt_current_n_scale;
     float ts_out_filtered_scale;
@@ -96,10 +107,10 @@ struct ADCScales_s
 
 struct ADCOffsets_s
 {
-    float iso_pack_n_offset;
-    float iso_pack_p_offset;
+    float ts_check_out_filtered_offset;
+    float ts_voltage_sense_offset;
     float pack_voltage_sense_offset;
-    float shunt_current_out_offset;
+    float current_shunt_out_offset;
     float shunt_current_p_offset;
     float shunt_current_n_offset;
     float ts_out_filtered_offset;
@@ -169,14 +180,14 @@ class ADCInterface
               spiSpeed,
               bit_resolution},
           _max114x_instance(
-              _adc_parameters.pinout.spiPinCS,
+              SPIParams_s{.spiPinCS = _adc_parameters.pinout.spiPinCS, .spiSpeed = _adc_parameters.spiSpeed, .spiBus = SPI},
+              _max114x_spi_event,
               _adc_parameters.pinout.adc_not_shdn_pin,
-              _adc_parameters.spiSpeed,
               std::array<float, adc_default_parameters::NUM_MAX1148_CHANNELS>{
-                  _adc_parameters.scales.iso_pack_n_scale,
-                  _adc_parameters.scales.iso_pack_p_scale,
+                  _adc_parameters.scales.ts_check_out_filtered_scale,
+                  _adc_parameters.scales.ts_voltage_sense_scale,
                   _adc_parameters.scales.pack_voltage_sense_scale,
-                  _adc_parameters.scales.shunt_current_out_scale,
+                  _adc_parameters.scales.current_shunt_out_scale,
                   _adc_parameters.scales.shunt_current_p_scale,
                   _adc_parameters.scales.shunt_current_n_scale,
                   _adc_parameters.scales.ts_out_filtered_scale,
@@ -184,10 +195,10 @@ class ADCInterface
               }
                   .data(),
               std::array<float, adc_default_parameters::NUM_MAX1148_CHANNELS>{
-                  _adc_parameters.offsets.iso_pack_n_offset,
-                  _adc_parameters.offsets.iso_pack_p_offset,
+                  _adc_parameters.offsets.ts_check_out_filtered_offset,
+                  _adc_parameters.offsets.ts_voltage_sense_offset,
                   _adc_parameters.offsets.pack_voltage_sense_offset,
-                  _adc_parameters.offsets.shunt_current_out_offset,
+                  _adc_parameters.offsets.current_shunt_out_offset,
                   _adc_parameters.offsets.shunt_current_p_offset,
                   _adc_parameters.offsets.shunt_current_n_offset,
                   _adc_parameters.offsets.ts_out_filtered_offset,
@@ -212,94 +223,96 @@ class ADCInterface
     void tick();
 
     /**
+     * @return the voltage of the MCU ID pin.
+     */
+    volt readMCUID();
+
+    /**
+     * @return the voltage of GLV, nominal 24V
+     */
+    volt readGLV();
+
+    /**
+     * @return the voltage of SHDN T.
+     */
+    volt readShdnT();
+
+    /**
+     * @return the voltage of SHDN V.
+     */
+    volt readShdnV();
+
+    /// TODO: Add a isShdnT and isShdnV high method, check against some threshold probably. 23V?
+
+    /**
      * @return the state of the IMD, HIGH = NO FAULT
      */
-    bool read_imd_ok(uint32_t curr_millis);
+    bool isIMDOk(uint32_t curr_millis);
 
     /**
-     * @return the state of SHDN_OUT, HIGH = CAR was LATCHED
+     * @return the output of the TS+_OUT and 90% of PACK+_OUT comparator.
      */
-    bool read_shdn_out();
+    bool isTSUnder90PercentPack();
 
     /**
-     * @return the voltage of SHDN_OUT
+     * @return the output of the TS+_OUT and 95% of PACK+_OUT comparator.
      */
-    volt read_shdn_voltage();
+    bool isTSUnder95PercentPack();
 
     /**
+     * @return the output of the PACK+_OUT comparator and 3.473V comparator. HIGH = No undervoltage.
+     * @note UV trips at 3.473 volts -> ~70% of nominal pack voltage.
+     */
+    bool isPackUVOk();
+
+    /**
+     * @return the output of the PACK_UV and PACK_OV logic AND gate. HIGH = No undervoltage or overvoltage.
+     * @note OV trips at 4.9757 volts -> ~79% of nominal pack voltage.
+     */
+    bool isPackVoltageOk();
+
+    /**
+     * @return the voltage of BSPD_CURR_P from TSB.
+     */
+    volt readBspdCurrentSense();
+
+    /**
+     * @return the voltage of BSPD_CURR_N from TSB.
+     */
+    volt readBspdReferenceSense();
+
+    /**
+     * @return the voltage/output of the comparator between 1.65V and output of diff amp between BSPD_CURR +/-.
+     */
+    volt readBspdCurrentHighSense();
+
+    /**
+     * @return the output of a logic OR gate. HIGH = OOR fault/signal is missing.
+     * @note Input to the logic gate checks OOR for both current and reference.
+     */
+    bool isBspdSignalMissing();
+
+    /**
+     * uh this might be named wrong
+     */
+    bool isMainAIRClosed();
+
+     /**
      * @return the state of PRECHARGE, HIGH = precharge relay is closed
+     * @note Output of the last precharge logic gate.
      */
-    bool read_precharge_out();
+    bool isPrechargeRelayClosed();
 
     /**
-     * @return the voltage of PRECHARGE
+     * @return the state of
+     * @note Output of the
      */
-    volt read_precharge_voltage();
+    bool readPrechargeHW();
 
     /**
-     * @return HV+ out ok voltage -- output of AND gate that compares if the PACK_OUT voltage is within range
+     *
      */
-    volt read_hv_plus_out_ok_voltage();
-
-    /**
-     * @return main ok voltage -- output of AND gate that checks MAIN_CHECK_OK and PACK_REF_UV_OK
-     */
-    volt read_main_ok_voltage();
-
-    /**
-     * @return main under threshold voltage -- dynamic voltage that is the output 0.9 Pack and TS_OUT hysteresis
-     */
-    volt read_main_under_threshold_voltage();
-
-    /**
-     * @return precharge under threshold voltage -- dynamic voltage that is output of 0.95 Pack and TS_OUT hysteresis
-     */
-    volt read_precharge_under_threshold_voltage();
-
-    /**
-     * @return voltage values of filtered TS OUT
-     */
-    volt read_ts_out_filtered();
-
-    /**
-     * @return voltage values of filtered PACK OUT
-     */
-    volt read_pack_out_filtered();
-
-    /**
-     * @return the current of BSPD
-     */
-    volt read_bspd_current();
-
-    /**
-     * @return voltage value of GLV, nominal 24V
-     */
-    volt read_global_lv_value();
-
-    /**
-     * @return shdn out voltage
-     */
-    volt read_shdn_out_voltage();
-
-    /**
-     * @return ISO Pack Differential
-     */
-    float read_iso_pack();
-
-    /**
-     * @return pack voltage sense
-     */
-    float read_pack_voltage_sense();
-
-    /**
-     * @return shunt current single channel
-     */
-    float read_shunt_current();
-
-    /**
-     * @return shunt current differential channels
-     */
-    float read_differential_shunt_current();
+    volt readPrechargeDelayOutSense();
 
     /**
      * @return ADC parameters
@@ -313,6 +326,13 @@ class ADCInterface
 
   private:
     const ADCInterfaceParams_s _adc_parameters = {};
+
+    /**
+     * @brief DMA completion event for the MAX114X. Declared before _max114x_instance so it is
+     *        constructed first, since the MAX114X holds a reference to it.
+     */
+    EventResponder _max114x_spi_event;
+
     MAX114XInterface<adc_default_parameters::NUM_MAX1148_CHANNELS, adc_default_parameters::MAX114X_VERSION> _max114x_instance;
 
     /**

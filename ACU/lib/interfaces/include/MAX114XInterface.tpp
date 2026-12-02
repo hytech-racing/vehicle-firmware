@@ -2,16 +2,15 @@
 
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
-MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::MAX114XInterface(const int spiPinCS,
+MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::MAX114XInterface(SPIParams_s spiParams,
+                                                                            EventResponder& eventResponder,
                                                                             const int adc_not_shdn_pin,
-                                                                            const int spiSpeed,
                                                                             const float scales[MAX114X_ADC_NUM_CHANNELS],
                                                                             const float offsets[MAX114X_ADC_NUM_CHANNELS],
                                                                             const std::array<CHANNEL_TYPE_e, MAX114X_ADC_NUM_CHANNELS / 2>& channelTypes
-) : _channelTypes(channelTypes),
-    _spiPinCS(spiPinCS),
+) : SPIDMAInterface<buffer_size>(spiParams, eventResponder),
+    _channelTypes(channelTypes),
     _adc_not_shdn_pin(adc_not_shdn_pin),
-    _spiSpeed(spiSpeed),
     _currentChannel(0)
 {
     /* Constructs an AnalogChannel object for each channel of the ADC and sets scales and offsets*/
@@ -27,50 +26,45 @@ MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::MAX114XInterface(con
         "Invalid MAX114X version number"
     );
 
-    // Page 15 of datasheet
-    /* Assigns single mode selection codes to an array depending on version*/
+    // Channel select codes, page 15 of datasheet
     switch (MAX114xVersion)
     {
         case 6:
         case 7:
+        {
             _single_end_channel_to_select_map = {0, 4, 1, 5};
+            _differential_pair_to_select_map = {0, 1};
             break;
+        }
         case 8:
         case 9:
+        {
             _single_end_channel_to_select_map = {0, 4, 1, 5, 2, 6, 3, 7};
+            _differential_pair_to_select_map = {0, 1, 2, 3};
             break;
+        }
         default:
+        {
             break;
+        }
     }
 }
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
 void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::init()
 {
-    pinMode(_spiPinCS, OUTPUT);
-    digitalWrite(_spiPinCS, HIGH);
+    // Sets CS to OUTPUT and attaches the DMA completion callback
+    this->initDMA();
+    digitalWrite(_spiParams.spiPinCS, HIGH);
+
     pinMode(_adc_not_shdn_pin, OUTPUT);
     digitalWrite(_adc_not_shdn_pin, HIGH);
-
-    _dma_busy = false;
-
-#ifdef ARDUINO
-    _spi_event.setContext(this);
-    _spi_event.attachImmediate([](EventResponderRef ref)
-    {
-        SPI1.endTransaction();
-        static_cast<MAX114XInterface*>(ref.getContext())->_dma_callback();
-    });
-#endif
-
-    _tx_buf.fill(0);
-    _rx_buf.fill(0);
 }
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
 void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::tick()
 {
-    if (_dma_busy)
+    if (this->isBusBusy())
     {
         return;
     }
@@ -79,18 +73,21 @@ void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::tick()
 }
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
-void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_dma_callback()
+void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::transferComplete()
 {
-    digitalWrite(_spiPinCS, HIGH);
-    SPI.endTransaction();
+    // CS high, end the transaction on this device's bus, release the bus
+    SPIDMAInterface<buffer_size>::transferComplete();
 
     // First two bits of b1 are filler
-    uint8_t b1 = _rx_buf[1];
-    uint8_t b2 = _rx_buf[2];
+    uint8_t b1 = _rxBuffer[1];
+    uint8_t b2 = _rxBuffer[2];
 
     uint16_t value = ((b1 & 0x3F) << 8) | (b2 & 0xFF);
 
-    /* Stores return bytes (14 bit ADC conversion) in lastSample member of analog channel class corresponding to the channel. FOR DIFFERENTIAL: data for the pair is stored in the lower of the two channels. Ex: 1 & 2 are a differential pair, the object for channel 1 holds the return value. */
+    /**
+     * Stores return bytes (14 bit ADC conversion) in lastSample member of analog channel class corresponding to the channel.
+     * FOR DIFFERENTIAL: data for the pair is stored in the lower of the two channels.
+     */
     MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_channels[_currentChannel].lastSample = value;
 
     // Increments channel ID if the pair is differential or inverse differential
@@ -102,19 +99,17 @@ void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_dma_callback()
     }
     _currentChannel++;
 
-    _dma_busy = false;
-
-    this -> _convert();
+    this->_convert();
 }
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
-uint16_t MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::get_last_sample_raw(int index) const
+uint16_t MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::getLastSampleRaw(int index) const
 {
     return static_cast<uint16_t>(this->data.conversions[index].raw);
 }
 
 template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
-float MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::get_last_sample_converted(int index) const
+float MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::getLastSampleConverted(int index) const
 {
     return this->data.conversions[index].conversion;
 }
@@ -123,7 +118,7 @@ template <int MAX114X_ADC_NUM_CHANNELS, int MAX114xVersion>
 void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_sample()
 {
     uint8_t command;
-    uint8_t selNum;
+    uint8_t selectNumber;
 
     // Resets loop after last channel is reached
     if (_currentChannel == MAX114X_ADC_NUM_CHANNELS)
@@ -131,9 +126,10 @@ void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_sample()
         _currentChannel = 0;
     }
 
-    /* Creates variable corresponding to the current channels channelType (Single, Differential, Inverse Differential) using the array input by the user.
-    * The index is divided by 2 since there is one channelType enum corresponding to each pair of channels
-    */
+    /**
+     * Creates variable corresponding to the current channels channelType (Single, Differential, Inverse Differential) using the
+     * array input by the user. The index is divided by 2 since there is one channelType enum corresponding to each pair of channels
+     */
     CHANNEL_TYPE_e channelType = _channelTypes[_currentChannel / 2];
 
     switch (channelType)
@@ -141,62 +137,41 @@ void MAX114XInterface<MAX114X_ADC_NUM_CHANNELS, MAX114xVersion>::_sample()
         case CHANNEL_TYPE_e::SINGLE:
         {
             // The channel selection bits for single mode follows this array
-            selNum = (_single_end_channel_to_select_map[_currentChannel]);
+            selectNumber = (_single_end_channel_to_select_map[_currentChannel]);
             break;
         }
         case CHANNEL_TYPE_e::DIFFERENTIAL:
         {
-            // The channel selection bits for differential mode is the channel number halved and then truncated
-            // The channelId is post-incremented so the sample() function does not send the same command byte for the other channel in the differential pair
-            selNum = (_currentChannel / 2);
+            // Pair code for even channel +, odd channel -
+            selectNumber = _differential_pair_to_select_map[_currentChannel / 2];
             break;
         }
         case CHANNEL_TYPE_e::INV_DIFFERENTIAL:
         {
-            // The channel selection bits for inversed differential mode is the channel number halved, truncated, and with a 1 in the MSB
-            // The channelId is post-incremented so the sample() function does not send the same command byte for the other channel in the differential pair
-            selNum = ((_currentChannel / 2) | 0b100);
+            // Same pair code with SEL2 set: even channel -, odd channel +
+            selectNumber = _differential_pair_to_select_map[_currentChannel / 2] | DIFFERENTIAL_INVERT_BIT;
             break;
         }
         case CHANNEL_TYPE_e::NOT_USED:
         {
-            // assumes that the channels not being used is in pairs - works for acu rev 10 application
+            /// @warning assumes that the channels not being used is in pairs
             _currentChannel += 2;
             return;
         }
     }
 
-    /**
-     * Page 14 of datasheet
-     * Create command byte to send to ADC
-    */
+    // Create command byte to send to ADC (pg 14)
     command =   (0x01 << 7) |                                                   // start bit
-                ((selNum & 0x7) << 4) |                                         // channel number
+                ((selectNumber & 0x7) << 4) |                                   // channel number
                 ((channelType == CHANNEL_TYPE_e::SINGLE ? 0x01 : 0x00) << 3) |  // single(1) or differential(0)
                 (0x01 << 2) |                                                   // unipolar or !bipolar
                 (0x01 << 1) |                                                   // external clock mode
                 (0x01);                                                         // ^
 
-    SPI.beginTransaction(SPISettings(_spiSpeed, MSBFIRST, SPI_MODE0));
+    // Bytes 1-2 stay 0 so the ADC can clock out the result without seeing a new start bit
+    _txBuffer.fill(0);
+    _txBuffer[0] = command;
 
-    digitalWrite(_spiPinCS, LOW);
-
-    _tx_buf[0] = command;
-    _rx_buf.fill(0);
-
-#ifdef ARDUINO
-    // Real hardware: async DMA transfer via EventResponder.
-    SPI.transfer(_tx_buf.data(), _rx_buf.data(), buffer_size, _spi_event);
-    _dma_busy = true;
-#else
-    // Native/test builds: ArduinoFake's SPI.transfer only supports an
-    // in-place buffer overload (input and output share one buffer), not
-    // separate tx/rx buffers with a size argument. Copy tx into rx first,
-    // then transfer in-place, and call the completion handler immediately
-    // since there's no real async/interrupt mechanism on native.
-    _rx_buf = _tx_buf;
-    SPI.transfer(_rx_buf.data(), buffer_size);
-    _dma_busy = false;
-    _dma_callback();
-#endif
+    // Begins the transaction, pulls CS low and starts the non-blocking DMA transfer
+    this->transfer();
 }
