@@ -121,9 +121,11 @@ void initialize_all_interfaces()
     handle_CAN_setup(VCRCANInterfaceInstance::instance().INVERTER_CAN, VCRConstants::INVERTER_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_inverter_can_receive);
     handle_CAN_setup(VCRCANInterfaceInstance::instance().TELEM_CAN, VCRConstants::TELEM_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_telem_can_receive);
     // handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_auxillary_can_receive);
+}
 
-    /* VCR Sensor Range Check */
-    // Get the latest sensor readings
+void read_and_send_startup_sensor_range_checks()
+{
+    /* Get the latest sensor readings */
     const float rear_left_load_cell_reading =
         ADCInterfaceInstance::instance().get_RL_load_cell().conversion;
 
@@ -136,26 +138,31 @@ void initialize_all_interfaces()
     const float rear_right_suspension_pot_reading =
         ADCInterfaceInstance::instance().get_RR_sus_pot().conversion;
 
-    // Check each reading against its limits
-    const bool rear_left_load_cell_ok = sensor_range_check(
+    /* Populate the startup-check CAN message */
+    VCR_STARTUP_CHECKS_t msg_out{};
+
+    msg_out.startup_rl_load_cell_ok = sensor_range_check(
         rear_left_load_cell_reading,
         VCRStartupSensorChecks::REAR_LEFT_LOAD_CELL_MIN,
         VCRStartupSensorChecks::REAR_LEFT_LOAD_CELL_MAX);
 
-    const bool rear_right_load_cell_ok = sensor_range_check(
+    msg_out.startup_rr_load_cell_ok = sensor_range_check(
         rear_right_load_cell_reading,
         VCRStartupSensorChecks::REAR_RIGHT_LOAD_CELL_MIN,
         VCRStartupSensorChecks::REAR_RIGHT_LOAD_CELL_MAX);
 
-    const bool rear_left_suspension_pot_ok = sensor_range_check(
+    msg_out.startup_rl_sus_pot_ok = sensor_range_check(
         rear_left_suspension_pot_reading,
         VCRStartupSensorChecks::REAR_LEFT_SUSPENSION_POT_MIN,
         VCRStartupSensorChecks::REAR_LEFT_SUSPENSION_POT_MAX);
 
-    const bool rear_right_suspension_pot_ok = sensor_range_check(
+    msg_out.startup_rr_sus_pot_ok = sensor_range_check(
         rear_right_suspension_pot_reading,
         VCRStartupSensorChecks::REAR_RIGHT_SUSPENSION_POT_MIN,
         VCRStartupSensorChecks::REAR_RIGHT_SUSPENSION_POT_MAX);
+
+    /* Pack and queue the CAN message */
+    CAN_util::enqueue_msg(&msg_out, &Pack_VCR_STARTUP_CHECKS_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
 }
 
 HT_TASK::TaskResponse run_read_adc0_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
