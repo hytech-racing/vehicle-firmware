@@ -111,6 +111,64 @@ void initializeAllInterfaces()
     VCFEthernetInterfaceInstance::instance().initEthernetDevice();
 }
 
+void read_and_send_startup_sensor_range_checks()
+{
+    /* Get the latest sensor readings */
+    const float front_left_load_cell_reading =
+        ADCInterfaceInstance::instance().getFLLoadcell().conversion;
+
+    const float front_right_load_cell_reading =
+        ADCInterfaceInstance::instance().getFRLoadcell().conversion;
+
+    const float front_left_suspension_pot_reading =
+        ADCInterfaceInstance::instance().getFLSuspot().conversion;
+
+    const float front_right_suspension_pot_reading =
+        ADCInterfaceInstance::instance().getFRSuspot().conversion;
+
+    const float front_brake_pressure_reading =
+        ADCInterfaceInstance::instance().getBrakePressureFront().conversion;
+
+    const float rear_brake_pressure_reading =
+        ADCInterfaceInstance::instance().getBrakePressureRear().conversion;
+
+    /* Populate the startup-check CAN message */
+    VCF_STARTUP_CHECKS_t msg_out{};
+
+    msg_out.startup_fl_load_cell_ok = sensor_range_check(
+        front_left_load_cell_reading,
+        VCFStartupSensorChecks::FRONT_LEFT_LOAD_CELL_MIN,
+        VCFStartupSensorChecks::FRONT_LEFT_LOAD_CELL_MAX);
+
+    msg_out.startup_fr_load_cell_ok = sensor_range_check(
+        front_right_load_cell_reading,
+        VCFStartupSensorChecks::FRONT_RIGHT_LOAD_CELL_MIN,
+        VCFStartupSensorChecks::FRONT_RIGHT_LOAD_CELL_MAX);
+
+    msg_out.startup_fl_sus_pot_ok = sensor_range_check(
+        front_left_suspension_pot_reading,
+        VCFStartupSensorChecks::FRONT_LEFT_SUSPENSION_POT_MIN,
+        VCFStartupSensorChecks::FRONT_LEFT_SUSPENSION_POT_MAX);
+
+    msg_out.startup_fr_sus_pot_ok = sensor_range_check(
+        front_right_suspension_pot_reading,
+        VCFStartupSensorChecks::FRONT_RIGHT_SUSPENSION_POT_MIN,
+        VCFStartupSensorChecks::FRONT_RIGHT_SUSPENSION_POT_MAX);
+
+    msg_out.startup_front_brake_pressure_ok = sensor_range_check(
+        front_brake_pressure_reading,
+        VCFStartupSensorChecks::FRONT_BRAKE_PRESSURE_MIN,
+        VCFStartupSensorChecks::FRONT_BRAKE_PRESSURE_MAX);
+
+    msg_out.startup_rear_brake_pressure_ok = sensor_range_check(
+        rear_brake_pressure_reading,
+        VCFStartupSensorChecks::REAR_BRAKE_PRESSURE_MIN,
+        VCFStartupSensorChecks::REAR_BRAKE_PRESSURE_MAX);
+
+    /* Pack and queue the CAN message */
+    CAN_util::enqueue_msg(&msg_out, &Pack_VCF_STARTUP_CHECKS_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+}
+
 HT_TASK::TaskResponse readADC0Task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     // Updates all eight channels.
