@@ -1,5 +1,9 @@
-#ifndef EMINTERFACE_H
-#define EMINTERFACE_H
+#ifndef EM_INTERFACE_HPP
+#define EM_INTERFACE_HPP
+
+/**
+ * @note NOT USED BY ACU FOR HT11. This file is kept for reference.
+ */
 
 /* ETL Library */
 #include <etl/singleton.h>

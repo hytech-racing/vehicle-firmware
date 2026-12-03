@@ -49,7 +49,8 @@ enum CANInterfaceType_e
     FAUX,
     RAUX,
     TELEM,
-    INVERTER
+    INVERTER,
+    DV
 };
 
 /**

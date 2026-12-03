@@ -12,7 +12,7 @@
 
 /* Local Interface Includes */
 #include "CCUInterface.hpp"
-#include "EMInterface.hpp"
+#include "IMDInterface.hpp"
 
 /* Globally accessible types */
 constexpr size_t CAN_MSG_SIZE = sizeof(CAN_message_t);
@@ -28,13 +28,13 @@ using FlexCAN_t = FlexCAN_T4<CAN_DEV, RX_SIZE_256, TX_SIZE_16>;
  */
 struct CANInterfaces_s
 {
-    explicit CANInterfaces_s(CCUInterface& ccu_int, EMInterface& em_int)
-        : ccu_interface(ccu_int), em_interface(em_int)
+    explicit CANInterfaces_s(CCUInterface& ccu_int, IMDInterface& imd_int)
+        : ccu_interface(ccu_int), imd_interface(imd_int)
     {
     }
 
     CCUInterface& ccu_interface;
-    EMInterface& em_interface;
+    IMDInterface& imd_interface;
 };
 using CANInterfacesInstance = etl::singleton<CANInterfaces_s>;
 
@@ -52,8 +52,10 @@ struct ACUCANInterface_s
     CANRXBuffer_t ccu_can_rx_buffer;
     CANTXBuffer_t ccu_can_tx_buffer;
 
-    FlexCAN_t<CAN3> EM_CAN;
-    CANRXBuffer_t em_can_rx_buffer;
+    /* DV_CAN: iso175 IMD (SAE J1939, 29-bit IDs) */
+    FlexCAN_t<CAN1> DV_CAN;
+    CANRXBuffer_t dv_can_rx_buffer;
+    CANTXBuffer_t dv_can_tx_buffer;
 
     etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, uint32_t, CANInterfaceType_e)> can_recv_switch;
 };
@@ -63,7 +65,7 @@ namespace ACUCANInterfaceImpl
 {
     void on_ccu_can_receive(const CAN_message_t& msg);
 
-    void on_em_can_receive(const CAN_message_t& msg);
+    void on_dv_can_receive(const CAN_message_t& msg);
 
     /**
      * @brief Routes a decoded message to the appropriate interface based on CANID

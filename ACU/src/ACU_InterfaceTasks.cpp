@@ -166,9 +166,6 @@ void initialize_all_interfaces()
     /* VCR Interface */
     VCRInterfaceInstance::create(sys_time::hal_millis());
 
-    /* EM Interface */
-    EMInterfaceInstance::create(sys_time::hal_millis());
-
     /* Datalogger */
     // DataLoggingInterfaceInstance::create();
     // DataLoggingInterfaceInstance::instance().init();
@@ -182,14 +179,17 @@ void initialize_all_interfaces()
     // SoHPersistenceInterfaceInstance::instance().save(historical_ah_throughput, sys_time::hal_millis(), true);
 
     /* CAN Interfaces Construct */
-    CANInterfacesInstance::create(CCUInterfaceInstance::instance(), EMInterfaceInstance::instance());
+    /* IMD Interface (iso175 over DV_CAN) */
+    IMDInterfaceInstance::create();
+
+    CANInterfacesInstance::create(CCUInterfaceInstance::instance(), IMDInterfaceInstance::instance());
 
     ACUCANInterfaceInstance::create(
         etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<ACUCANInterfaceImpl::acu_recv_switch>());
 
 
     handle_CAN_setup(ACUCANInterfaceInstance::instance().CCU_CAN, ACUConstants::VEH_CAN_BAUDRATE, &ACUCANInterfaceImpl::on_ccu_can_receive);
-    handle_CAN_setup(ACUCANInterfaceInstance::instance().EM_CAN, ACUConstants::EM_CAN_BAUDRATE, &ACUCANInterfaceImpl::on_em_can_receive);
+    handle_CAN_setup(ACUCANInterfaceInstance::instance().DV_CAN, ACUConstants::DV_CAN_BAUDRATE, &ACUCANInterfaceImpl::on_dv_can_receive);
 }
 
 HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
@@ -277,6 +277,7 @@ HT_TASK::TaskResponse handle_send_all_CAN_data(const unsigned long& sysMicros, c
 {
     CCUInterfaceInstance::instance().set_system_latch_state(sys_time::hal_millis(), ADCInterfaceInstance::instance().read_shdn_out());
     ACUCANInterfaceImpl::send_all_CAN_msgs(ACUCANInterfaceInstance::instance().ccu_can_tx_buffer, &ACUCANInterfaceInstance::instance().CCU_CAN);
+    ACUCANInterfaceImpl::send_all_CAN_msgs(ACUCANInterfaceInstance::instance().dv_can_tx_buffer, &ACUCANInterfaceInstance::instance().DV_CAN);
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -354,11 +355,11 @@ HT_TASK::TaskResponse sample_CAN_data(const unsigned long& sysMicros, const HT_T
         ACUCANInterfaceInstance::instance().can_recv_switch,
         CANInterfaceType_e::CCU);
     process_ring_buffer(
-        ACUCANInterfaceInstance::instance().em_can_rx_buffer,
+        ACUCANInterfaceInstance::instance().dv_can_rx_buffer,
         CANInterfacesInstance::instance(),
         sys_time::hal_millis(),
         ACUCANInterfaceInstance::instance().can_recv_switch,
-        CANInterfaceType_e::EM);
+        CANInterfaceType_e::DV);
     return HT_TASK::TaskResponse::YIELD;
 }
 

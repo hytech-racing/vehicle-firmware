@@ -13,7 +13,6 @@
 #include "BMSDriverGroup.hpp"
 #include "BMSFaultDataManager.hpp"
 #include "CCUInterface.hpp"
-#include "EMInterface.hpp"
 #include "SystemTimeInterface.h"
 #include "WatchdogInterface.hpp"
 

@@ -186,7 +186,7 @@ namespace ACUConstants
 
     /* CAN Constants */
     const uint32_t VEH_CAN_BAUDRATE = 1000000;
-    const uint32_t EM_CAN_BAUDRATE = 500000;
+    const uint32_t DV_CAN_BAUDRATE = 500000; // IMD default (configurable 125k...1M)
 } // namespace ACUConstants
 
 #endif
