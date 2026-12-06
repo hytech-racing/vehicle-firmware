@@ -77,6 +77,14 @@ void CoreRDCCANInterface::sendAllCanMsgs()
         std::array<uint8_t, sizeof(CAN_message_t)> buf;
         _driverless_can_tx_buffer.pop_front(buf.data(), sizeof(CAN_message_t));
         memmove(&msg, buf.data(), sizeof(msg)); // NOLINT
+#if RDC_DEBUG_PRINT
+        const bool accepted = DRIVERLESS_CAN.write(msg) > 0;
+        if (msg.id == DRIVERLESS_STATUS_AND_STARTUP_CANID)
+        {
+            FDCInterfaceInstance::instance().recordControlCanWrite(msg, accepted);
+        }
+#else
         DRIVERLESS_CAN.write(msg);
+#endif
     }
 }

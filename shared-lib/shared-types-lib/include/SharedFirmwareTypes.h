@@ -129,6 +129,8 @@ struct BrakeFluidPressureData_s
 {
     uint16_t brake_fluid_pressure_data_front;
     uint16_t brake_fluid_pressure_data_rear;
+    bool received = false;
+    unsigned long last_recv_millis = 0;
 };
 
 struct FrontLoadCellData_s
@@ -743,6 +745,9 @@ struct EBSData_s
     bool ebs_engaged;
     uint32_t pressure_1;
     uint32_t pressure_2;
+    bool received = false;
+    uint8_t solenoid_mask = 0;
+    unsigned long solenoid_state_since_millis = 0;
 };
 
 // Driverless system states. Values match DRIVERLESS_STATUS_AND_STARTUP.

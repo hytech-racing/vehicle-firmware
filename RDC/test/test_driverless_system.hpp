@@ -196,136 +196,159 @@ TEST(DriverlessSystem, ResetNoTsValuesRestartsWatchdogCheck)
     ASSERT_FDC(1, true, 0);
 }
 
-TEST(DriverlessSystem, StartupTsActiveChecksEachSolenoidInItsOwnWindow)
+void update_solenoid_feedback(uint8_t mask, uint16_t front, uint16_t rear, unsigned long advance_ms)
 {
+    current_millis += advance_ms;
+    if (!ebs_data.received || ebs_data.solenoid_mask != mask)
+    {
+        ebs_data.solenoid_state_since_millis = current_millis;
+    }
+    ebs_data.received = true;
+    ebs_data.solenoid_mask = mask;
+    ebs_data.pressure_last_recv_millis = current_millis;
+    ebs_data.supervisor_ok = supervisor_ok = true;
+    set_brake_pressure(front, rear);
+    brake_data.received = true;
+    brake_data.last_recv_millis = current_millis;
+}
+
+template <typename Tick>
+void hold_command_feedback(Tick tick, uint8_t mask, uint16_t pressure, unsigned long dwell_ms)
+{
+    constexpr unsigned long sample_period_ms = 50;
+    update_solenoid_feedback(mask, pressure, pressure, 1);
+    tick();
+    for (unsigned long elapsed_ms = 0; elapsed_ms < dwell_ms; elapsed_ms += sample_period_ms)
+    {
+        const unsigned long remaining_ms = dwell_ms - elapsed_ms;
+        const unsigned long advance_ms = remaining_ms < sample_period_ms ? remaining_ms : sample_period_ms;
+        update_solenoid_feedback(mask, pressure, pressure, advance_ms);
+        tick();
+    }
+}
+
+TEST(DriverlessSystem, StartupChecksEachSolenoidWithFeedbackAndEndsBothOn)
+{
+    using namespace RDCConstants;
     reset_driverless_inputs();
     DriverlessSystem system = make_driverless_system();
-    const uint16_t at_threshold = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
-
-    // Past the old boot-anchored window. The solenoid timer has to start on this call.
     current_millis = 20000;
-    set_brake_pressure(above, above);
-    // Solenoid 1 has to pass on its own evaluation. High pressure on the first call does not finish the check.
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_EQ(fdc_commands.size(), 1u);
-    ASSERT_FDC(0, true, 1);
+    constexpr uint16_t above = BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
 
-    system.resetTSActiveValues();
-    fdc_commands.clear();
-
-    set_brake_pressure(at_threshold, above);
+    update_solenoid_feedback(SOLENOIDS_BOTH_ON, above, above, 0);
     ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(0, true, 1);
+    ASSERT_FDC(0, true, SOLENOIDS_BOTH_ON);
 
-    set_brake_pressure(above, at_threshold);
-    current_millis += 10;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(1, true, 1);
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, above, SOLENOID_SETTLE_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_1_ON);
 
-    set_brake_pressure(above, above);
-    current_millis += 10;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(2, true, 1);
+    // Fresh brake pressure without the required valve combination cannot pass check 1.
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, above, SOLENOID_MIN_WAIT_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_1_ON);
 
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(3, true, 1);
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOID_1_ON, above, SOLENOID_MIN_WAIT_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 
-    current_millis += 10;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(4, true, 2);
+    // The old combination cannot satisfy the settling phase.
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOID_1_ON, above, SOLENOID_SETTLE_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS - 1;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(5, true, 2);
-    current_millis += 1;
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, above, SOLENOID_SETTLE_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_2_ON);
+
+    bool done = false;
+    hold_command_feedback([&]() { done = system.startupCheckTSActive(); }, SOLENOID_2_ON, above, SOLENOID_MIN_WAIT_MS - 1);
+    ASSERT_FALSE(done);
+    update_solenoid_feedback(SOLENOID_2_ON, above, above, 1);
     ASSERT_TRUE(system.startupCheckTSActive());
-    ASSERT_FDC(6, true, 2);
-    ASSERT_FDC(7, true, 0);
-    ASSERT_EQ(fdc_commands.size(), 8u);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 
-    fdc_commands.clear();
+#if RDC_DEBUG_PRINT
+    const auto status = system.getStartupDiagnostics();
+    ASSERT_EQ(status.phase, SolenoidStartupPhase_e::COMPLETE);
+    ASSERT_EQ(status.check_1.result, SolenoidCheckResult_e::PASS);
+    ASSERT_EQ(status.check_2.result, SolenoidCheckResult_e::PASS);
+    ASSERT_GE(status.check_2.started_ms - status.check_1.ended_ms, SOLENOID_SETTLE_MS);
+#endif
+
+    const auto commands_at_completion = fdc_commands.size();
     ASSERT_TRUE(system.startupCheckTSActive());
-    ASSERT_TRUE(fdc_commands.empty());
+    ASSERT_EQ(fdc_commands.size(), commands_at_completion);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 }
 
-TEST(DriverlessSystem, StartupTsActiveWindowsExpireUntilReset)
+TEST(DriverlessSystem, IncorrectFeedbackTimesOutAndFailureStaysLatched)
 {
+    using namespace RDCConstants;
     reset_driverless_inputs();
     DriverlessSystem system = make_driverless_system();
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
-
-    current_millis = 30000;
-    set_brake_pressure(0, 0);
+    update_solenoid_feedback(SOLENOIDS_BOTH_ON, 0, 0, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(0, true, 1);
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, 0, SOLENOID_SETTLE_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_1_ON);
+    const unsigned long started_at = current_millis;
 
-    current_millis += RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
-    fdc_commands.clear();
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(0, true, 1);
+    while (current_millis - started_at < SINGLE_SOLENOID_VALIDATION_DELAY_MS)
+    {
+        update_solenoid_feedback(SOLENOIDS_BOTH_ON, 500, 500, 50);
+        ASSERT_FALSE(system.startupCheckTSActive());
+    }
+    ASSERT_FDC(fdc_commands.size() - 1, false, SOLENOIDS_OFF);
 
-    current_millis += 1;
-    fdc_commands.clear();
-    set_brake_pressure(above, above);
+    update_solenoid_feedback(SOLENOID_1_ON, 500, 500, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_TRUE(fdc_commands.empty());
+    ASSERT_FDC(fdc_commands.size() - 1, false, SOLENOIDS_OFF);
+#if RDC_DEBUG_PRINT
+    const auto status = system.getStartupDiagnostics();
+    ASSERT_EQ(status.check_1.result, SolenoidCheckResult_e::FAIL);
+    ASSERT_EQ(status.check_1.started_ms, started_at);
+    ASSERT_EQ(status.check_1.ended_ms, started_at + SINGLE_SOLENOID_VALIDATION_DELAY_MS);
+    ASSERT_EQ(status.check_2.result, SolenoidCheckResult_e::NOT_STARTED);
+#endif
 
     system.resetTSActiveValues();
-    current_millis = 80000;
+    update_solenoid_feedback(SOLENOIDS_OFF, 0, 0, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FDC(0, true, 1);
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
-    ASSERT_FALSE(system.startupCheckTSActive());
-    ASSERT_FALSE(system.startupCheckTSActive());
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
-    ASSERT_TRUE(system.startupCheckTSActive());
-    ASSERT_FDC(3, true, 2);
-    ASSERT_FDC(4, true, 0);
-
-    // Solenoid 2 has its own window starting when its command is first requested.
-    DriverlessSystem second_solenoid = make_driverless_system();
-    fdc_commands.clear();
-    current_millis = 90000;
-    set_brake_pressure(above, above);
-    ASSERT_FALSE(second_solenoid.startupCheckTSActive());
-    ASSERT_FDC(0, true, 1);
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
-    ASSERT_FALSE(second_solenoid.startupCheckTSActive());
-    ASSERT_FDC(1, true, 1);
-
-    set_brake_pressure(0, 0);
-    current_millis += RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
-    ASSERT_FALSE(second_solenoid.startupCheckTSActive());
-    ASSERT_FDC(2, true, 2);
-
-    current_millis += RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
-    ASSERT_FALSE(second_solenoid.startupCheckTSActive());
-
-    current_millis += 1;
-    fdc_commands.clear();
-    set_brake_pressure(above, above);
-    ASSERT_FALSE(second_solenoid.startupCheckTSActive());
-    ASSERT_TRUE(fdc_commands.empty());
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 }
 
-TEST(DriverlessSystem, BrakePressureWellAboveTheExpectedLevelStillPasses)
+TEST(DriverlessSystem, OneSolenoidReportDoesNotPassAndLossClearsCommands)
 {
+    using namespace RDCConstants;
     reset_driverless_inputs();
     DriverlessSystem system = make_driverless_system();
+    update_solenoid_feedback(SOLENOIDS_BOTH_ON, 0, 0, 1);
+    ASSERT_FALSE(system.startupCheckTSActive());
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, 0, SOLENOID_SETTLE_MS);
 
-    // The rules set no maximum brake pressure. Both axles only have to build past the expected level.
-    set_brake_pressure(2500, 4000);
-    current_millis = 1000;
+    update_solenoid_feedback(SOLENOID_1_ON, 500, 500, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS - 1;
+    current_millis += SOLENOID_FEEDBACK_TIMEOUT_MS - 1;
     ASSERT_FALSE(system.startupCheckTSActive());
-    current_millis += 1;
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_1_ON);
+    current_millis += 2;
     ASSERT_FALSE(system.startupCheckTSActive());
+    ASSERT_FDC(fdc_commands.size() - 1, false, SOLENOIDS_OFF);
+}
+
+TEST(DriverlessSystem, CancellingAnActiveCheckRecordsFailureAndClearsBothCoils)
+{
+    using namespace RDCConstants;
+    reset_driverless_inputs();
+    DriverlessSystem system = make_driverless_system();
+    update_solenoid_feedback(SOLENOIDS_BOTH_ON, 0, 0, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
-    ASSERT_TRUE(system.startupCheckTSActive());
+    hold_command_feedback([&]() { EXPECT_FALSE(system.startupCheckTSActive()); }, SOLENOIDS_BOTH_ON, 0, SOLENOID_SETTLE_MS);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOID_1_ON);
+
+    ++current_millis;
+    system.cancelSolenoidChecks();
+    ASSERT_FDC(fdc_commands.size() - 1, false, SOLENOIDS_OFF);
+    ASSERT_FALSE(system.startupCheckTSActive());
+#if RDC_DEBUG_PRINT
+    ASSERT_EQ(system.getStartupDiagnostics().check_1.result, SolenoidCheckResult_e::FAIL);
+    ASSERT_EQ(system.getStartupDiagnostics().check_1.ended_ms, current_millis);
+#endif
 }
 
 TEST(DriverlessEvaluation, StartupSequenceReachesDriving)
@@ -363,26 +386,20 @@ TEST(DriverlessEvaluation, StartupSequenceReachesDriving)
     current_millis += 50;
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
 
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
-    set_brake_pressure(above, above);
-    fdc_commands.clear();
-    current_millis += 100;
+    using namespace RDCConstants;
+    constexpr uint16_t above = BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
+    update_solenoid_feedback(SOLENOIDS_OFF, 0, 0, 5);
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
-    ASSERT_FDC(0, true, 1);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 
-    current_millis += 100;
-    ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
-    ASSERT_FDC(1, true, 1);
-
-    current_millis += 5;
-    ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
-    ASSERT_FDC(2, true, 2);
-
-    current_millis += RDCConstants::SOLENOID_MIN_WAIT_MS;
+    auto startup_tick = [&]() { EXPECT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE); };
+    hold_command_feedback(startup_tick, SOLENOIDS_BOTH_ON, 0, SOLENOID_SETTLE_MS);
+    hold_command_feedback(startup_tick, SOLENOID_1_ON, above, SOLENOID_MIN_WAIT_MS);
+    hold_command_feedback(startup_tick, SOLENOIDS_BOTH_ON, 0, SOLENOID_SETTLE_MS);
+    hold_command_feedback(startup_tick, SOLENOID_2_ON, above, SOLENOID_MIN_WAIT_MS - 1);
+    update_solenoid_feedback(SOLENOID_2_ON, above, above, 1);
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::READY);
-    ASSERT_FDC(3, true, 2);
-    ASSERT_FDC(4, true, 0);
-    ASSERT_EQ(fdc_commands.size(), 5u);
+    ASSERT_FDC(fdc_commands.size() - 1, true, SOLENOIDS_BOTH_ON);
 
     eval_vehicle_state = VehicleState_e::READY_TO_DRIVE;
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::DRIVING);
