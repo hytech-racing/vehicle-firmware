@@ -11,8 +11,8 @@ class DriverlessStateMachine
     DriverlessStateMachine(
         etl::delegate<bool()> getDsmsOnDelegate,
         etl::delegate<VehicleState_e()> getVehicleStateDelegate,
-        etl::delegate<bool()> runStartupNoTsLogicDelegate,
-        etl::delegate<bool()> runStartupTsActiveLogicDelegate,
+        etl::delegate<bool(unsigned long)> runStartupNoTsLogicDelegate,
+        etl::delegate<bool(unsigned long)> runStartupTsActiveLogicDelegate,
         etl::delegate<bool()> runEBSBrakePressureOkDelegate,
         etl::delegate<void()> runResetStartupNoTsValuesDelegate,
         etl::delegate<void()> runResetStartupTsActiveValuesDelegate)
@@ -53,8 +53,8 @@ class DriverlessStateMachine
     etl::delegate<bool()> _getDsmsOnDelegate;
     etl::delegate<VehicleState_e()> _getVehicleStateDelegate;
 
-    etl::delegate<bool()> _runStartupNoTsLogicDelegate;
-    etl::delegate<bool()> _runStartupTsActiveLogicDelegate;
+    etl::delegate<bool(unsigned long)> _runStartupNoTsLogicDelegate;
+    etl::delegate<bool(unsigned long)> _runStartupTsActiveLogicDelegate;
     etl::delegate<bool()> _runEBSBrakePressureOkDelegate;
 
     etl::delegate<void()> _runResetStartupNoTsValuesDelegate;

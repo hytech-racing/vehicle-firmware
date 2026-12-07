@@ -3,7 +3,7 @@
 #include "RDC_Constants.hpp"
 #include "SharedFirmwareTypes.h"
 
-bool DriverlessSystem::startupCheckNoTS()
+bool DriverlessSystem::startupCheckNoTS([[maybe_unused]] unsigned long curr_millis)
 {
     // 1. check dv mission is selected
     // 2. EBS air pressure > thereshold
@@ -23,12 +23,12 @@ bool DriverlessSystem::startupCheckNoTS()
     // if (_getWatchdogStatusDelegate())
     // {
     //     _watchdog_been_ok = true;
-    //     _startup_check_start_time_millis = _getCurrentMillisDelegate();
+    //     _startup_check_start_time_millis = curr_millis;
     //     _commandFDCDelegate(false, SolenoidState_s{});
     //     return false;
     // }
 
-    // if (_watchdog_been_ok && (_getCurrentMillisDelegate() - _startup_check_start_time_millis > RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS))
+    // if (_watchdog_been_ok && (curr_millis - _startup_check_start_time_millis > RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS))
     // {
     _commandFDCDelegate(true, SolenoidState_s{});
     _no_ts_startup_ok = true;
@@ -40,7 +40,7 @@ bool DriverlessSystem::startupCheckNoTS()
     // }
 }
 
-bool DriverlessSystem::startupCheckTSActive()
+bool DriverlessSystem::startupCheckTSActive(unsigned long curr_millis)
 {
     using Phase = SolenoidStartupPhase_e;
     using Result = SolenoidCheckResult_e;
@@ -54,22 +54,21 @@ bool DriverlessSystem::startupCheckTSActive()
         return false;
     }
 
-    const unsigned long now = _getCurrentMillisDelegate();
     if (_solenoid_startup_phase == Phase::NOT_STARTED)
     {
-        _startSolenoidPhase(Phase::BOTH_ON_BEFORE_CHECK_1, now);
+        _startSolenoidPhase(Phase::BOTH_ON_BEFORE_CHECK_1, curr_millis);
     }
 
     const EBSData_s ebs = _getEbsDataDelegate();
-    const unsigned long ebs_age_ms = now - ebs.pressure_last_recv_millis;
+    const unsigned long ebs_age_ms = curr_millis - ebs.pressure_last_recv_millis;
     const bool ebs_ok = ebs.received
                         && ebs_age_ms <= RDCConstants::EBS_FEEDBACK_TIMEOUT_MS //&& _getWatchdogStatusDelegate()
                         && ebs.pressure_1 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI
                         && ebs.pressure_2 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
-    const unsigned long phase_elapsed_ms = now - _phase_started_ms;
+    const unsigned long phase_elapsed_ms = curr_millis - _phase_started_ms;
     if (phase_elapsed_ms >= RDCConstants::SOLENOID_VALIDATION_TIMEOUT_MS || (!ebs_ok && _solenoid_startup_phase != Phase::BOTH_ON_BEFORE_CHECK_1))
     {
-        cancelSolenoidChecks();
+        cancelSolenoidChecks(curr_millis);
         return false;
     }
 
@@ -81,7 +80,7 @@ bool DriverlessSystem::startupCheckTSActive()
     if (checking)
     {
         const BrakeFluidPressureData_s brake_data = _getCurrentBrakeDataDelegate();
-        brake_age_ms = now - brake_data.last_recv_millis;
+        brake_age_ms = curr_millis - brake_data.last_recv_millis;
         const bool brakes_pressurized = brake_data.brake_fluid_pressure_data_front > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI
                                         && brake_data.brake_fluid_pressure_data_rear > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
         brakes_ok = brake_data.received && brake_age_ms <= RDCConstants::EBS_FEEDBACK_TIMEOUT_MS && brake_age_ms < phase_elapsed_ms && brakes_pressurized;
@@ -99,14 +98,14 @@ bool DriverlessSystem::startupCheckTSActive()
     }
 
     // A new FDC transition restarts the dwell, even if both reports were received between state-machine ticks.
-    if (!_feedback_matches || now - ebs.solenoid_state_since_millis < now - _matching_since_ms)
+    if (!_feedback_matches || curr_millis - ebs.solenoid_state_since_millis < curr_millis - _matching_since_ms)
     {
-        _matching_since_ms = now;
+        _matching_since_ms = curr_millis;
         _feedback_matches = true;
     }
 
     const unsigned long dwell_ms = checking ? RDCConstants::BRAKE_CHECK_HOLD_MS : RDCConstants::BOTH_SOLENOIDS_ON_HOLD_MS;
-    const unsigned long matching_ms = now - _matching_since_ms;
+    const unsigned long matching_ms = curr_millis - _matching_since_ms;
 
     // A cached sample cannot satisfy the timer. Require new feedback at or after the end of the dwell.
     if (matching_ms < dwell_ms + ebs_age_ms || (checking && matching_ms < dwell_ms + brake_age_ms))
@@ -117,18 +116,18 @@ bool DriverlessSystem::startupCheckTSActive()
     switch (_solenoid_startup_phase)
     {
     case Phase::BOTH_ON_BEFORE_CHECK_1:
-        _startSolenoidPhase(Phase::CHECK_1, now);
+        _startSolenoidPhase(Phase::CHECK_1, curr_millis);
         break;
     case Phase::CHECK_1:
-        _finishSolenoidCheck(Result::PASS, now);
-        _startSolenoidPhase(Phase::BOTH_ON_BETWEEN_CHECKS, now);
+        _finishSolenoidCheck(Result::PASS, curr_millis);
+        _startSolenoidPhase(Phase::BOTH_ON_BETWEEN_CHECKS, curr_millis);
         break;
     case Phase::BOTH_ON_BETWEEN_CHECKS:
-        _startSolenoidPhase(Phase::CHECK_2, now);
+        _startSolenoidPhase(Phase::CHECK_2, curr_millis);
         break;
     case Phase::CHECK_2:
-        _finishSolenoidCheck(Result::PASS, now);
-        _startSolenoidPhase(Phase::COMPLETE, now);
+        _finishSolenoidCheck(Result::PASS, curr_millis);
+        _startSolenoidPhase(Phase::COMPLETE, curr_millis);
         break;
     default:
         return false;
@@ -138,45 +137,44 @@ bool DriverlessSystem::startupCheckTSActive()
     return _solenoid_startup_phase == Phase::COMPLETE;
 }
 
-void DriverlessSystem::cancelSolenoidChecks()
+void DriverlessSystem::cancelSolenoidChecks(unsigned long curr_millis)
 {
     using Phase = SolenoidStartupPhase_e;
     if (_solenoid_startup_phase != Phase::NOT_STARTED && _solenoid_startup_phase != Phase::COMPLETE && _solenoid_startup_phase != Phase::FAILED)
     {
-        const unsigned long now = _getCurrentMillisDelegate();
-        _finishSolenoidCheck(SolenoidCheckResult_e::FAIL, now);
-        _startSolenoidPhase(Phase::FAILED, now);
+        _finishSolenoidCheck(SolenoidCheckResult_e::FAIL, curr_millis);
+        _startSolenoidPhase(Phase::FAILED, curr_millis);
     }
     _commandFDCDelegate(false, SolenoidState_s{});
 }
 
-void DriverlessSystem::_startSolenoidPhase(SolenoidStartupPhase_e phase, unsigned long now)
+void DriverlessSystem::_startSolenoidPhase(SolenoidStartupPhase_e phase, unsigned long curr_millis)
 {
     _solenoid_startup_phase = phase;
-    _phase_started_ms = now;
+    _phase_started_ms = curr_millis;
     _feedback_matches = false;
 
     if (phase == SolenoidStartupPhase_e::CHECK_1)
     {
-        _check_1 = {SolenoidCheckResult_e::RUNNING, now, 0};
+        _check_1 = {SolenoidCheckResult_e::RUNNING, curr_millis, 0};
     }
     else if (phase == SolenoidStartupPhase_e::CHECK_2)
     {
-        _check_2 = {SolenoidCheckResult_e::RUNNING, now, 0};
+        _check_2 = {SolenoidCheckResult_e::RUNNING, curr_millis, 0};
     }
 }
 
-void DriverlessSystem::_finishSolenoidCheck(SolenoidCheckResult_e result, unsigned long now)
+void DriverlessSystem::_finishSolenoidCheck(SolenoidCheckResult_e result, unsigned long curr_millis)
 {
     if (_solenoid_startup_phase == SolenoidStartupPhase_e::CHECK_1)
     {
         _check_1.result = result;
-        _check_1.ended_ms = now;
+        _check_1.ended_ms = curr_millis;
     }
     else if (_solenoid_startup_phase == SolenoidStartupPhase_e::CHECK_2)
     {
         _check_2.result = result;
-        _check_2.ended_ms = now;
+        _check_2.ended_ms = curr_millis;
     }
 }
 

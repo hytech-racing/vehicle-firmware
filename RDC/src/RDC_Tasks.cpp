@@ -110,14 +110,13 @@ void initializeDriverless()
         etl::delegate<DriverlessMission_e()>::create<FDCInterface, &FDCInterface::getDriverlessMision>(FDCInterfaceInstance::instance()),
         etl::delegate<EBSData_s()>::create<FDCInterface, &FDCInterface::getEbsData>(FDCInterfaceInstance::instance()),
         etl::delegate<bool()>::create<FDCInterface, &FDCInterface::getEbsSupervisorStatus>(FDCInterfaceInstance::instance()),
-        etl::delegate<unsigned long()>::create<sys_time::hal_millis>(),
         etl::delegate<BrakeFluidPressureData_s()>::create<FDCInterface, &FDCInterface::getBrakeData>(FDCInterfaceInstance::instance()));
 
     DriverlessStateMachineInstance::create(
         etl::delegate<bool()>::create<ADCInterface, &ADCInterface::getDsmsActiveExt>(ADCInterfaceInstance::instance()),
         etl::delegate<VehicleState_e()>::create<DrivebrainInterface, &DrivebrainInterface::getFreshVehicleState>(DrivebrainInterfaceInstance::instance()),
-        etl::delegate<bool()>::create<DriverlessSystem, &DriverlessSystem::startupCheckNoTS>(DriverlessSystemInstance::instance()),
-        etl::delegate<bool()>::create<DriverlessSystem, &DriverlessSystem::startupCheckTSActive>(DriverlessSystemInstance::instance()),
+        etl::delegate<bool(unsigned long)>::create<DriverlessSystem, &DriverlessSystem::startupCheckNoTS>(DriverlessSystemInstance::instance()),
+        etl::delegate<bool(unsigned long)>::create<DriverlessSystem, &DriverlessSystem::startupCheckTSActive>(DriverlessSystemInstance::instance()),
         etl::delegate<bool()>::create<ebsOperational>(),
         etl::delegate<void()>::create<DriverlessSystem, &DriverlessSystem::resetNoTSValues>(DriverlessSystemInstance::instance()),
         etl::delegate<void()>::create<DriverlessSystem, &DriverlessSystem::resetTSActiveValues>(DriverlessSystemInstance::instance()));
@@ -185,10 +184,11 @@ HT_TASK::TaskResponse runTickStateMachine(const unsigned long& sys_micros, const
 {
     auto& state_machine = DriverlessStateMachineInstance::instance();
     const auto previous = state_machine.getState();
-    const auto state = state_machine.tickStateMachine(sys_time::hal_millis());
+    const unsigned long curr_millis = sys_time::hal_millis();
+    const auto state = state_machine.tickStateMachine(curr_millis);
     if (isSolenoidControlState(previous) && !isSolenoidControlState(state))
     {
-        DriverlessSystemInstance::instance().cancelSolenoidChecks();
+        DriverlessSystemInstance::instance().cancelSolenoidChecks(curr_millis);
     }
     return HT_TASK::TaskResponse::YIELD;
 };

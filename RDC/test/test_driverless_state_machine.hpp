@@ -40,15 +40,15 @@ etl::delegate<bool()> mock_dsms_on = etl::delegate<bool()>::create([]() -> bool 
 
 etl::delegate<VehicleState_e()> mock_vehicle_state = etl::delegate<VehicleState_e()>::create([]() -> VehicleState_e { return vehicle_state; });
 
-etl::delegate<bool()> mock_startup_no_ts = etl::delegate<bool()>::create(
-    []() -> bool
+etl::delegate<bool(unsigned long)> mock_startup_no_ts = etl::delegate<bool(unsigned long)>::create(
+    [](unsigned long) -> bool
     {
         startup_no_ts_calls++;
         return startup_no_ts_ok;
     });
 
-etl::delegate<bool()> mock_startup_ts = etl::delegate<bool()>::create(
-    []() -> bool
+etl::delegate<bool(unsigned long)> mock_startup_ts = etl::delegate<bool(unsigned long)>::create(
+    [](unsigned long) -> bool
     {
         startup_ts_calls++;
         return startup_ts_ok;

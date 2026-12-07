@@ -15,7 +15,7 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
         {
             _setState(DriverlessSystemState_e::OFF, curr_millis);
         }
-        else if (_runStartupNoTsLogicDelegate() && _getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE)
+        else if (_runStartupNoTsLogicDelegate(curr_millis) && _getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE)
         {
             _setState(DriverlessSystemState_e::STARTUP_TS_ACTIVE, curr_millis);
         }
@@ -29,7 +29,7 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
         {
             _setState(DriverlessSystemState_e::STARTUP_NO_TS, curr_millis);
         }
-        else if (_runStartupTsActiveLogicDelegate())
+        else if (_runStartupTsActiveLogicDelegate(curr_millis))
         {
             _setState(DriverlessSystemState_e::READY, curr_millis);
         }
