@@ -273,13 +273,11 @@ TEST(DriverlessSystem, StartupChecksEachSolenoidWithFeedbackAndEndsBothOn)
     ASSERT_TRUE(system.startupCheckTSActive());
     ASSERT_FDC(fdc_commands.size() - 1, true, both_on);
 
-#if RDC_DEBUG_PRINT
     const auto status = system.getStartupDiagnostics();
     ASSERT_EQ(status.phase, SolenoidStartupPhase_e::COMPLETE);
     ASSERT_EQ(status.check_1.result, SolenoidCheckResult_e::PASS);
     ASSERT_EQ(status.check_2.result, SolenoidCheckResult_e::PASS);
     ASSERT_GE(status.check_2.started_ms - status.check_1.ended_ms, BOTH_SOLENOIDS_ON_HOLD_MS);
-#endif
 
     const auto commands_at_completion = fdc_commands.size();
     ASSERT_TRUE(system.startupCheckTSActive());
@@ -308,13 +306,11 @@ TEST(DriverlessSystem, IncorrectFeedbackTimesOutAndFailureStaysLatched)
     update_solenoid_feedback(only_solenoid_1_on, 500, 500, 1);
     ASSERT_FALSE(system.startupCheckTSActive());
     ASSERT_FDC(fdc_commands.size() - 1, false, both_off);
-#if RDC_DEBUG_PRINT
     const auto status = system.getStartupDiagnostics();
     ASSERT_EQ(status.check_1.result, SolenoidCheckResult_e::FAIL);
     ASSERT_EQ(status.check_1.started_ms, started_at);
     ASSERT_EQ(status.check_1.ended_ms, started_at + SOLENOID_VALIDATION_TIMEOUT_MS);
     ASSERT_EQ(status.check_2.result, SolenoidCheckResult_e::NOT_STARTED);
-#endif
 
     system.resetTSActiveValues();
     update_solenoid_feedback(both_off, 0, 0, 1);
@@ -355,10 +351,8 @@ TEST(DriverlessSystem, CancellingAnActiveCheckRecordsFailureAndClearsBothCoils)
     system.cancelSolenoidChecks();
     ASSERT_FDC(fdc_commands.size() - 1, false, both_off);
     ASSERT_FALSE(system.startupCheckTSActive());
-#if RDC_DEBUG_PRINT
     ASSERT_EQ(system.getStartupDiagnostics().check_1.result, SolenoidCheckResult_e::FAIL);
     ASSERT_EQ(system.getStartupDiagnostics().check_1.ended_ms, current_millis);
-#endif
 }
 
 TEST(DriverlessEvaluation, StartupSequenceReachesDriving)

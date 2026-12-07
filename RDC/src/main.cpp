@@ -35,6 +35,8 @@ HT_TASK::Task
 
 HT_TASK::Task kick_watchdog_task(&initWatchdog, &runKickWatchdog, RDCConstants::KICK_WATCHDOG_PRIORITY, RDCConstants::KICK_WATCHDOG_PERIOD_US);
 
+HT_TASK::Task debug_print_task(HT_TASK::DUMMY_FUNCTION, &debugPrint, RDCConstants::DEBUG_PRINT_PRIORITY, RDCConstants::DEBUG_PRINT_PERIOD_US);
+
 void setup()
 {
     initializeAllInterfaces();
@@ -52,10 +54,7 @@ void setup()
 
     scheduler.schedule(set_dssi_task);
 
-#if RDC_DEBUG_PRINT
-    static HT_TASK::Task debug_print_task(HT_TASK::DUMMY_FUNCTION, &debugPrint, RDCConstants::DEBUG_PRINT_PRIORITY, RDCConstants::DEBUG_PRINT_PERIOD_US);
-    scheduler.schedule(debug_print_task);
-#endif
+    // scheduler.schedule(debug_print_task);
 }
 
 void loop()

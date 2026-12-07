@@ -35,7 +35,6 @@ void FDCInterface::receiveEbsPressure(const CAN_message_t& msg, unsigned long cu
     _current_ebs_data.reported_solenoids = incoming_solenoid_data;
     _current_ebs_data.received = true;
 
-#if RDC_DEBUG_PRINT
     ++_diagnostics.ebs_rx_frames;
     _diagnostics.reported_ebs_engaged = ebs_data.ebs_engaged;
     _diagnostics.reported_pressure_ok = ebs_data.ebs_pressure_ok;
@@ -43,7 +42,6 @@ void FDCInterface::receiveEbsPressure(const CAN_message_t& msg, unsigned long cu
     _diagnostics.solenoids[1].reported_on = incoming_solenoid_data.solenoid_2_on;
     _diagnostics.solenoids[0].reported_on_frames += _diagnostics.solenoids[0].reported_on;
     _diagnostics.solenoids[1].reported_on_frames += _diagnostics.solenoids[1].reported_on;
-#endif
 
     if (!_pressure_heartbeat_init_ok)
     {
@@ -67,10 +65,8 @@ void FDCInterface::receiveBrakeData(const CAN_message_t& msg, unsigned long curr
     _current_brake_data.received = true;
     _current_brake_data.last_recv_millis = curr_millis;
 
-#if RDC_DEBUG_PRINT
     ++_diagnostics.brake_rx_frames;
     _diagnostics.brake_last_rx_ms = curr_millis;
-#endif
 }
 
 void FDCInterface::receiveDVMission(const CAN_message_t& msg, unsigned long curr_millis)
@@ -79,10 +75,8 @@ void FDCInterface::receiveDVMission(const CAN_message_t& msg, unsigned long curr
 
     Unpack_FDC_DRIVERLESS_MISSION_ht_can(&dv_mission, &msg.buf[0], msg.len);
     _current_dv_mission = static_cast<DriverlessMission_e>(dv_mission.driverless_mission);
-#if RDC_DEBUG_PRINT
     ++_diagnostics.mission_rx_frames;
     _diagnostics.mission_last_rx_ms = curr_millis;
-#endif
 }
 
 bool FDCInterface::ebsOperational() const
@@ -97,13 +91,10 @@ void FDCInterface::setFDCControl(bool continue_toggle_ebs_supervisor, SolenoidSt
 {
     _fdc_control.toggle_watchdog = continue_toggle_ebs_supervisor;
     _fdc_control.requested_solenoids = requested_solenoids;
-#if RDC_DEBUG_PRINT
     _diagnostics.solenoids[0].request_calls += requested_solenoids.solenoid_1_on;
     _diagnostics.solenoids[1].request_calls += requested_solenoids.solenoid_2_on;
-#endif
 }
 
-#if RDC_DEBUG_PRINT
 void FDCInterface::recordControlEnqueue(const DRIVERLESS_STATUS_AND_STARTUP_t& status)
 {
     ++_diagnostics.control_enqueues;
@@ -130,4 +121,3 @@ void FDCInterface::recordControlCanWrite(const CAN_message_t& msg, bool accepted
         _diagnostics.solenoids[1].can_rejected += status.activate_ebs_solenoid_2;
     }
 }
-#endif

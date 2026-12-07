@@ -85,10 +85,8 @@ bool DriverlessSystem::startupCheckTSActive()
         const bool brakes_pressurized = brake_data.brake_fluid_pressure_data_front > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI
                                         && brake_data.brake_fluid_pressure_data_rear > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
         brakes_ok = brake_data.received && brake_age_ms <= RDCConstants::EBS_FEEDBACK_TIMEOUT_MS && brake_age_ms < phase_elapsed_ms && brakes_pressurized;
-#if RDC_DEBUG_PRINT
         auto& pressure_check = _solenoid_startup_phase == Phase::CHECK_1 ? _solenoid_1_pressure_check : _solenoid_2_pressure_check;
         pressure_check = {brake_data, brakes_pressurized, brake_data.received};
-#endif
     }
 
     const bool solenoids_match =
@@ -235,8 +233,6 @@ void DriverlessSystem::resetTSActiveValues()
     _feedback_matches = false;
     _check_1 = {};
     _check_2 = {};
-#if RDC_DEBUG_PRINT
     _solenoid_1_pressure_check = {};
     _solenoid_2_pressure_check = {};
-#endif
 }

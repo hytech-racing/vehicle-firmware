@@ -19,9 +19,6 @@ namespace
 
 void initializeAllInterfaces()
 {
-#if RDC_DEBUG_PRINT
-    Serial.begin(RDCConstants::SERIAL_BAUDRATE);
-#endif
     DrivebrainInterfaceInstance::create();
     FDCInterfaceInstance::create(sys_time::hal_millis(), RDCConstants::EBS_HEARTBEAT_TIMEOUT_MS);
     RSSInterfaceInstance::create(RDCConstants::RSS_NODE_ID);
@@ -155,9 +152,7 @@ HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sysMicros, c
     dv_status.activate_ebs_solenoid_2 = allow_coils && control.requested_solenoids.solenoid_2_on;
     dv_status.driverless_state = static_cast<uint8_t>(state);
     CoreRDCCANInterfaceInstance::instance().enqueueMsg(&dv_status, &Pack_DRIVERLESS_STATUS_AND_STARTUP_ht_can);
-#if RDC_DEBUG_PRINT
     FDCInterfaceInstance::instance().recordControlEnqueue(dv_status);
-#endif
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -221,7 +216,6 @@ HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_
     return HT_TASK::TaskResponse::YIELD;
 }
 
-#if RDC_DEBUG_PRINT
 namespace
 {
     class DebugSnapshot : public Print
@@ -636,4 +630,3 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     snapshot.sendIfWritable();
     return HT_TASK::TaskResponse::YIELD;
 }
-#endif

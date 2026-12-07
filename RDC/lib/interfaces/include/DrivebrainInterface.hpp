@@ -19,10 +19,8 @@ class DrivebrainInterface
     DriverlessSystemState_e getDriverlessState() { return _driverless_state; }
     VehicleState_e getVehicleState() { return _vehicle_state; }
     VehicleState_e getFreshVehicleState();
-#if RDC_DEBUG_PRINT
     bool receivedVehicleState() const { return _vehicle_state_received; }
     unsigned long getVehicleStateRecvMs() const { return _vehicle_state_recv_ms; }
-#endif
 
   private:
     DriverlessSystemState_e _driverless_state = DriverlessSystemState_e::OFF;

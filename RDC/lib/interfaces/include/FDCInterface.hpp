@@ -21,7 +21,6 @@ struct FDCControl_s
     SolenoidState_s requested_solenoids{};
 };
 
-#if RDC_DEBUG_PRINT
 struct FDCSolenoidDiagnostics_s
 {
     bool reported_on = false;
@@ -47,7 +46,6 @@ struct FDCInterfaceDiagnostics_s
     uint32_t control_can_rejected = 0;
     SolenoidState_s last_enqueued_solenoids{};
 };
-#endif
 
 class FDCInterface
 
@@ -88,13 +86,11 @@ class FDCInterface
     }
     bool getEbsSupervisorStatus() const { return true; } //_current_ebs_data.supervisor_ok;
 
-#if RDC_DEBUG_PRINT
     const FDCInterfaceDiagnostics_s& getDiagnostics() const { return _diagnostics; }
     DriverlessMission_e getReceivedMission() const { return _current_dv_mission; }
     unsigned long getHeartbeatTimeoutMs() const { return _max_heartbeat_timeout_ms; }
     void recordControlEnqueue(const DRIVERLESS_STATUS_AND_STARTUP_t& status);
     void recordControlCanWrite(const CAN_message_t& msg, bool accepted);
-#endif
 
   private:
     EBSData_s _current_ebs_data{};
@@ -104,9 +100,7 @@ class FDCInterface
 
     unsigned long _max_heartbeat_timeout_ms;
     bool _pressure_heartbeat_init_ok = false;
-#if RDC_DEBUG_PRINT
     FDCInterfaceDiagnostics_s _diagnostics{};
-#endif
 };
 
 using FDCInterfaceInstance = etl::singleton<FDCInterface>;

@@ -8,8 +8,6 @@ using time_us = uint32_t;
 namespace RDCConstants
 {
     /* ---------- Task Priorities & Periods ---------- */
-    const int SERIAL_BAUDRATE = 115200;
-
     constexpr uint8_t SEND_CAN_PRIORITY = 5;
     constexpr time_us SEND_CAN_PERIOD_US = 10000; // 10000 us = 100 HZ
 

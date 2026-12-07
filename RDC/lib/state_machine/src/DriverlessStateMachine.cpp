@@ -70,11 +70,9 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
 
 void DriverlessStateMachine::_setState(DriverlessSystemState_e new_state, unsigned long curr_millis)
 {
-#if RDC_DEBUG_PRINT
     _previous_state = _curr_driverless_system_state;
     _state_entered_ms = curr_millis;
     ++_transition_count;
-#endif
     _handleExitLogic(_curr_driverless_system_state, curr_millis);
     _curr_driverless_system_state = new_state;
     _handleEntryLogic(_curr_driverless_system_state, curr_millis);

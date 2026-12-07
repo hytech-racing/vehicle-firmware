@@ -33,7 +33,6 @@ struct SolenoidCheckResult_s
     unsigned long ended_ms = 0;
 };
 
-#if RDC_DEBUG_PRINT
 struct BrakePressureCheckDiagnostics_s
 {
     BrakeFluidPressureData_s pressures{};
@@ -52,7 +51,6 @@ struct DriverlessStartupDiagnostics_s
     BrakePressureCheckDiagnostics_s solenoid_1_pressure_check;
     BrakePressureCheckDiagnostics_s solenoid_2_pressure_check;
 };
-#endif
 
 class DriverlessSystem
 {
@@ -81,7 +79,6 @@ class DriverlessSystem
     void resetTSActiveValues();
     bool ebs_ok();
 
-#if RDC_DEBUG_PRINT
     DriverlessStartupDiagnostics_s getStartupDiagnostics() const
     {
         return {
@@ -94,7 +91,6 @@ class DriverlessSystem
             _solenoid_1_pressure_check,
             _solenoid_2_pressure_check};
     }
-#endif
 
   private:
     void _startSolenoidPhase(SolenoidStartupPhase_e phase, unsigned long now);
@@ -119,10 +115,8 @@ class DriverlessSystem
     bool _feedback_matches = false;
     SolenoidCheckResult_s _check_1;
     SolenoidCheckResult_s _check_2;
-#if RDC_DEBUG_PRINT
     BrakePressureCheckDiagnostics_s _solenoid_1_pressure_check;
     BrakePressureCheckDiagnostics_s _solenoid_2_pressure_check;
-#endif
 };
 
 using DriverlessSystemInstance = etl::singleton<DriverlessSystem>;
