@@ -9,7 +9,7 @@ namespace
     constexpr uint32_t PING_ID = 0x15;
     constexpr uint32_t PONG_ID = 0x16;
     constexpr uint8_t MARKER = 0x45;
-}
+} // namespace
 
 void setup()
 {
