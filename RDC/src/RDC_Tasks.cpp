@@ -109,7 +109,7 @@ void initializeDriverless()
 {
 
     DriverlessSystemInstance::create(
-        etl::delegate<void(bool, uint8_t)>::create<FDCInterface, &FDCInterface::setFDCControl>(FDCInterfaceInstance::instance()),
+        etl::delegate<void(bool, SolenoidState_s)>::create<FDCInterface, &FDCInterface::setFDCControl>(FDCInterfaceInstance::instance()),
         etl::delegate<DriverlessMission_e()>::create<FDCInterface, &FDCInterface::getDriverlessMision>(FDCInterfaceInstance::instance()),
         etl::delegate<EBSData_s()>::create<FDCInterface, &FDCInterface::getEbsData>(FDCInterfaceInstance::instance()),
         etl::delegate<bool()>::create<FDCInterface, &FDCInterface::getEbsSupervisorStatus>(FDCInterfaceInstance::instance()),
@@ -144,13 +144,12 @@ HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sysMicros, c
     const bool driving = state == DriverlessSystemState_e::DRIVING && vehicle_state == VehicleState_e::READY_TO_DRIVE;
     const bool dsms_on = ADCInterfaceInstance::instance().getDsmsActiveExt();
     const bool allow_coils = dsms_on && (startup || ready || driving) && ebsOperational();
-    const uint8_t mask = allow_coils ? control.solenoid_mask : RDCConstants::SOLENOIDS_OFF;
 
     DRIVERLESS_STATUS_AND_STARTUP_t dv_status{};
     dv_status.continue_toggle_supervisor = dsms_on && control.toggle_watchdog && !RSSInterfaceInstance::instance().isEStopPressed()
                                            && (state == DriverlessSystemState_e::STARTUP_NO_TS || allow_coils);
-    dv_status.activate_ebs_solenoid_1 = (mask & RDCConstants::SOLENOID_1_ON) != 0;
-    dv_status.activate_ebs_solenoid_2 = (mask & RDCConstants::SOLENOID_2_ON) != 0;
+    dv_status.activate_ebs_solenoid_1 = allow_coils && control.requested_solenoids.solenoid_1_on;
+    dv_status.activate_ebs_solenoid_2 = allow_coils && control.requested_solenoids.solenoid_2_on;
     dv_status.driverless_state = static_cast<uint8_t>(state);
     CoreRDCCANInterfaceInstance::instance().enqueueMsg(&dv_status, &Pack_DRIVERLESS_STATUS_AND_STARTUP_ht_can);
 #if RDC_DEBUG_PRINT
@@ -525,8 +524,6 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
 
     snapshot.section("FDC SOLENOIDS");
     snapshot.field("  CMD     toggle_supervisor=", control.toggle_watchdog);
-    snapshot.field(" mask=", control.solenoid_mask);
-    snapshot.field(" tx_mask=", feedback.last_enqueued_solenoid_mask);
     snapshot.field(" enqueue_calls=", feedback.control_enqueues);
     snapshot.field(" can_accepted=", feedback.control_can_accepted);
     snapshot.field(" can_rejected=", feedback.control_can_rejected);
@@ -536,7 +533,8 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     {
         const auto& solenoid = feedback.solenoids[i];
         snapshot.field("  VALVE ", i + 1);
-        snapshot.field("  requested_on=", (control.solenoid_mask & (1u << i)) != 0);
+        snapshot.field("  requested_on=", i == 0 ? control.requested_solenoids.solenoid_1_on : control.requested_solenoids.solenoid_2_on);
+        snapshot.field(" enqueued_on=", i == 0 ? feedback.last_enqueued_solenoids.solenoid_1_on : feedback.last_enqueued_solenoids.solenoid_2_on);
         snapshot.field(" reported_on=", solenoid.reported_on);
         snapshot.field(" reported_on_frames=", solenoid.reported_on_frames);
         snapshot.println();
@@ -562,9 +560,9 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     snapshot.println();
     snapshot.print("  SEQUENCE phase=");
     snapshot.print(solenoidPhaseName(startup.phase));
-    snapshot.field(" hold_ms=", RDCConstants::SOLENOID_MIN_WAIT_MS);
-    snapshot.field(" settle_ms=", RDCConstants::SOLENOID_SETTLE_MS);
-    snapshot.field(" timeout_ms=", RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS);
+    snapshot.field(" hold_ms=", RDCConstants::BRAKE_CHECK_HOLD_MS);
+    snapshot.field(" settle_ms=", RDCConstants::BOTH_SOLENOIDS_ON_HOLD_MS);
+    snapshot.field(" timeout_ms=", RDCConstants::SOLENOID_VALIDATION_TIMEOUT_MS);
     snapshot.println();
     printSolenoidCheck(snapshot, 1, startup.check_1, startup.solenoid_1_pressure_check);
     printSolenoidCheck(snapshot, 2, startup.check_2, startup.solenoid_2_pressure_check);

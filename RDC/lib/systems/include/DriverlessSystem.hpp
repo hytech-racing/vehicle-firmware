@@ -58,7 +58,7 @@ class DriverlessSystem
 {
   public:
     DriverlessSystem(
-        etl::delegate<void(bool, uint8_t)> commandFDCDelegate,
+        etl::delegate<void(bool, SolenoidState_s)> commandFDCDelegate,
         etl::delegate<DriverlessMission_e()> getDriverlessMissionDelegate,
         etl::delegate<EBSData_s()> getEbsDataDelegate,
         etl::delegate<bool()> getWatchdogStatusDelegate,
@@ -84,23 +84,24 @@ class DriverlessSystem
 #if RDC_DEBUG_PRINT
     DriverlessStartupDiagnostics_s getStartupDiagnostics() const
     {
-        return {_watchdog_been_ok,
-                _startup_check_start_time_millis,
-                _no_ts_startup_ok,
-                _solenoid_startup_phase,
-                _check_1,
-                _check_2,
-                _solenoid_1_pressure_check,
-                _solenoid_2_pressure_check};
+        return {
+            _watchdog_been_ok,
+            _startup_check_start_time_millis,
+            _no_ts_startup_ok,
+            _solenoid_startup_phase,
+            _check_1,
+            _check_2,
+            _solenoid_1_pressure_check,
+            _solenoid_2_pressure_check};
     }
 #endif
 
   private:
     void _startSolenoidPhase(SolenoidStartupPhase_e phase, unsigned long now);
     void _finishSolenoidCheck(SolenoidCheckResult_e result, unsigned long now);
-    uint8_t _requestedSolenoidMask() const;
+    SolenoidState_s _requestedSolenoids() const;
 
-    etl::delegate<void(bool, uint8_t)> _commandFDCDelegate; // continue toggle watchdog, solenoid control
+    etl::delegate<void(bool, SolenoidState_s)> _commandFDCDelegate; // continue toggle watchdog, solenoid control
     etl::delegate<DriverlessMission_e()> _getDriverlessMissionDelegate;
     etl::delegate<EBSData_s()> _getEbsDataDelegate;
     etl::delegate<bool()> _getWatchdogStatusDelegate;

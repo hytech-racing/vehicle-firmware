@@ -736,6 +736,13 @@ struct VCRData_s
  *              DRIVERLESS SHARED TYPES
 ----------------------------------------------------*/
 
+// EBS solenoid actuation infromation.
+struct SolenoidState_s
+{
+    bool solenoid_1_on = false;
+    bool solenoid_2_on = false;
+};
+
 // EBS pressure data and heartbeat information.
 struct EBSData_s
 {
@@ -746,7 +753,7 @@ struct EBSData_s
     uint32_t pressure_1;
     uint32_t pressure_2;
     bool received = false;
-    uint8_t solenoid_mask = 0;
+    SolenoidState_s reported_solenoids{};
     unsigned long solenoid_state_since_millis = 0;
 };
 

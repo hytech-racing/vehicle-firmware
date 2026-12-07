@@ -43,16 +43,11 @@ namespace RDCConstants
     constexpr uint8_t EBS_AIR_PRESSURE_THRESHOLD_PSI = 60;
     constexpr uint8_t BRAKE_FLUID_PRESSURE_THRESHOLD_PSI = 100;
 
-    constexpr uint16_t SINGLE_SOLENOID_VALIDATION_DELAY_MS = 10000;
-    constexpr uint16_t SOLENOID_MIN_WAIT_MS = 250;
-    constexpr uint16_t SOLENOID_SETTLE_MS = 500;
-    constexpr uint16_t SOLENOID_FEEDBACK_TIMEOUT_MS = 2000;
-    constexpr uint16_t VEHICLE_STATE_TIMEOUT_MS = 250;
-
-    constexpr uint8_t SOLENOIDS_OFF = 0;
-    constexpr uint8_t SOLENOID_1_ON = 1;
-    constexpr uint8_t SOLENOID_2_ON = 2;
-    constexpr uint8_t SOLENOIDS_BOTH_ON = SOLENOID_1_ON | SOLENOID_2_ON;
+    constexpr uint16_t SOLENOID_VALIDATION_TIMEOUT_MS = 10000; // Maximum wait for each step of the solenoid check.
+    constexpr uint16_t BRAKE_CHECK_HOLD_MS = 250;              // How long the valve feedback and brake pressure must agree during each check.
+    constexpr uint16_t BOTH_SOLENOIDS_ON_HOLD_MS = 500;        // How long both solenoids must report on before the next check.
+    constexpr uint16_t EBS_FEEDBACK_TIMEOUT_MS = 2000;         // How long the EBS and brake feedback can be trusted for.
+    constexpr uint16_t VEHICLE_STATE_TIMEOUT_MS = 250;         // How long the VCR Vehicle State is trustworthy before it's treated as inactive.
 
     /* --------- RSS Constants ---------- */
     constexpr uint8_t RSS_NODE_ID = 0x11;

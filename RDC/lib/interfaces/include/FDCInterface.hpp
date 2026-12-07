@@ -18,7 +18,7 @@ struct BrakeData_s
 struct FDCControl_s
 {
     bool toggle_watchdog = false;
-    uint8_t solenoid_mask = RDCConstants::SOLENOIDS_OFF;
+    SolenoidState_s requested_solenoids{};
 };
 
 #if RDC_DEBUG_PRINT
@@ -45,7 +45,7 @@ struct FDCInterfaceDiagnostics_s
     uint32_t control_enqueues = 0;
     uint32_t control_can_accepted = 0;
     uint32_t control_can_rejected = 0;
-    uint8_t last_enqueued_solenoid_mask = 0;
+    SolenoidState_s last_enqueued_solenoids{};
 };
 #endif
 
@@ -66,7 +66,7 @@ class FDCInterface
     void receiveBrakeData(const CAN_message_t& msg, unsigned long curr_millis);
     void receiveDVMission(const CAN_message_t& msg, unsigned long curr_millis);
 
-    void setFDCControl(bool continue_toggle_ebs_supervisor, uint8_t solenoid_mask);
+    void setFDCControl(bool continue_toggle_ebs_supervisor, SolenoidState_s requested_solenoids);
     bool ebsOperational() const;
 
     void resetEbsHeartbeat() { _current_ebs_data.pressure_heartbeat_ok = true; }
@@ -81,8 +81,9 @@ class FDCInterface
     EBSData_s getEbsData() const { return _current_ebs_data; }
     BrakeFluidPressureData_s getBrakeData() const { return _current_brake_data; }
 
-    DriverlessMission_e getDriverlessMision() const {
-        //return _current_dv_mission;
+    DriverlessMission_e getDriverlessMision() const
+    {
+        // return _current_dv_mission;
         return DriverlessMission_e::INESPECTION;
     }
     bool getEbsSupervisorStatus() const { return true; } //_current_ebs_data.supervisor_ok;

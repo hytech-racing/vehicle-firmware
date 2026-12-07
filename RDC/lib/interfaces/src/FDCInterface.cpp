@@ -17,22 +17,30 @@ void FDCInterface::receiveEbsPressure(const CAN_message_t& msg, unsigned long cu
     _current_ebs_data.pressure_2 = ebs_data.ebs_air_pressure_2;
     _current_ebs_data.supervisor_ok = ebs_data.ebs_supervisor_ok;
     _current_ebs_data.ebs_engaged = ebs_data.ebs_engaged;
-    const uint8_t solenoid_mask = (ebs_data.ebs_solenoid_1_on ? RDCConstants::SOLENOID_1_ON : 0)
-                                  | (ebs_data.ebs_solenoid_2_on ? RDCConstants::SOLENOID_2_ON : 0);
-    if (!_current_ebs_data.received || _current_ebs_data.solenoid_mask != solenoid_mask
-        || curr_millis - _current_ebs_data.pressure_last_recv_millis > RDCConstants::SOLENOID_FEEDBACK_TIMEOUT_MS)
+
+    SolenoidState_s incoming_solenoid_data{};
+    incoming_solenoid_data.solenoid_1_on = ebs_data.ebs_solenoid_1_on;
+    incoming_solenoid_data.solenoid_2_on = ebs_data.ebs_solenoid_2_on;
+
+    const auto& previous_solenoid_data = _current_ebs_data.reported_solenoids;
+    const bool solenoid_state_changed = previous_solenoid_data.solenoid_1_on != incoming_solenoid_data.solenoid_1_on
+                                        || previous_solenoid_data.solenoid_2_on != incoming_solenoid_data.solenoid_2_on;
+    const bool feedback_was_stale = curr_millis - _current_ebs_data.pressure_last_recv_millis > RDCConstants::EBS_FEEDBACK_TIMEOUT_MS;
+
+    if (!_current_ebs_data.received || solenoid_state_changed || feedback_was_stale)
     {
         _current_ebs_data.solenoid_state_since_millis = curr_millis;
     }
+
+    _current_ebs_data.reported_solenoids = incoming_solenoid_data;
     _current_ebs_data.received = true;
-    _current_ebs_data.solenoid_mask = solenoid_mask;
 
 #if RDC_DEBUG_PRINT
     ++_diagnostics.ebs_rx_frames;
     _diagnostics.reported_ebs_engaged = ebs_data.ebs_engaged;
     _diagnostics.reported_pressure_ok = ebs_data.ebs_pressure_ok;
-    _diagnostics.solenoids[0].reported_on = ebs_data.ebs_solenoid_1_on;
-    _diagnostics.solenoids[1].reported_on = ebs_data.ebs_solenoid_2_on;
+    _diagnostics.solenoids[0].reported_on = incoming_solenoid_data.solenoid_1_on;
+    _diagnostics.solenoids[1].reported_on = incoming_solenoid_data.solenoid_2_on;
     _diagnostics.solenoids[0].reported_on_frames += _diagnostics.solenoids[0].reported_on;
     _diagnostics.solenoids[1].reported_on_frames += _diagnostics.solenoids[1].reported_on;
 #endif
@@ -58,6 +66,7 @@ void FDCInterface::receiveBrakeData(const CAN_message_t& msg, unsigned long curr
     _current_brake_data.brake_fluid_pressure_data_rear = brake_data.brake_pressure_2;
     _current_brake_data.received = true;
     _current_brake_data.last_recv_millis = curr_millis;
+
 #if RDC_DEBUG_PRINT
     ++_diagnostics.brake_rx_frames;
     _diagnostics.brake_last_rx_ms = curr_millis;
@@ -78,17 +87,19 @@ void FDCInterface::receiveDVMission(const CAN_message_t& msg, unsigned long curr
 
 bool FDCInterface::ebsOperational() const
 {
-    return _current_ebs_data.received && getEbsSupervisorStatus() && getEbsPressureOk()
-           && sys_time::hal_millis() - _current_ebs_data.pressure_last_recv_millis <= RDCConstants::SOLENOID_FEEDBACK_TIMEOUT_MS;
+    return _current_ebs_data.received
+           && getEbsSupervisorStatus()
+           && getEbsPressureOk()
+           && sys_time::hal_millis() - _current_ebs_data.pressure_last_recv_millis <= RDCConstants::EBS_FEEDBACK_TIMEOUT_MS;
 }
 
-void FDCInterface::setFDCControl(bool continue_toggle_ebs_supervisor, uint8_t solenoid_mask)
+void FDCInterface::setFDCControl(bool continue_toggle_ebs_supervisor, SolenoidState_s requested_solenoids)
 {
     _fdc_control.toggle_watchdog = continue_toggle_ebs_supervisor;
-    _fdc_control.solenoid_mask = solenoid_mask & RDCConstants::SOLENOIDS_BOTH_ON;
+    _fdc_control.requested_solenoids = requested_solenoids;
 #if RDC_DEBUG_PRINT
-    _diagnostics.solenoids[0].request_calls += (solenoid_mask & RDCConstants::SOLENOID_1_ON) != 0;
-    _diagnostics.solenoids[1].request_calls += (solenoid_mask & RDCConstants::SOLENOID_2_ON) != 0;
+    _diagnostics.solenoids[0].request_calls += requested_solenoids.solenoid_1_on;
+    _diagnostics.solenoids[1].request_calls += requested_solenoids.solenoid_2_on;
 #endif
 }
 
@@ -96,8 +107,8 @@ void FDCInterface::setFDCControl(bool continue_toggle_ebs_supervisor, uint8_t so
 void FDCInterface::recordControlEnqueue(const DRIVERLESS_STATUS_AND_STARTUP_t& status)
 {
     ++_diagnostics.control_enqueues;
-    _diagnostics.last_enqueued_solenoid_mask = (status.activate_ebs_solenoid_1 ? RDCConstants::SOLENOID_1_ON : 0)
-                                               | (status.activate_ebs_solenoid_2 ? RDCConstants::SOLENOID_2_ON : 0);
+    _diagnostics.last_enqueued_solenoids.solenoid_1_on = status.activate_ebs_solenoid_1;
+    _diagnostics.last_enqueued_solenoids.solenoid_2_on = status.activate_ebs_solenoid_2;
     _diagnostics.solenoids[0].enqueue_calls += status.activate_ebs_solenoid_1;
     _diagnostics.solenoids[1].enqueue_calls += status.activate_ebs_solenoid_2;
 }
