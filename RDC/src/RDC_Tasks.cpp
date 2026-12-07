@@ -260,6 +260,11 @@ namespace
         size_t _length = 0;
     };
 
+    void printBrakePressurePsi(DebugSnapshot& snapshot, uint16_t raw_pressure)
+    {
+        snapshot.print(((raw_pressure - 372.0f) / 4096.0f) * 2500.0f, 2);
+    }
+
     void printBrakeSample(DebugSnapshot& snapshot, const BrakePressureCheckDiagnostics_s& check)
     {
         if (!check.evaluated)
@@ -267,8 +272,10 @@ namespace
             snapshot.println(" sample=none");
             return;
         }
-        snapshot.field(" sample=[", check.pressures.brake_fluid_pressure_data_front);
-        snapshot.field(",", check.pressures.brake_fluid_pressure_data_rear);
+        snapshot.print(" sample_psi=[");
+        printBrakePressurePsi(snapshot, check.pressures.brake_fluid_pressure_data_front);
+        snapshot.print(",");
+        printBrakePressurePsi(snapshot, check.pressures.brake_fluid_pressure_data_rear);
         snapshot.field("] above=", check.passed_threshold);
         snapshot.println();
     }
@@ -498,8 +505,18 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     snapshot.field(" heartbeat_flag=", ebs.pressure_heartbeat_ok);
     snapshot.println();
 
-    snapshot.field("  BRAKES  front=", brakes.brake_fluid_pressure_data_front);
-    snapshot.field(" rear=", brakes.brake_fluid_pressure_data_rear);
+    snapshot.print("  BRAKES ");
+    if (brakes.received)
+    {
+        snapshot.print(" front_psi=");
+        printBrakePressurePsi(snapshot, brakes.brake_fluid_pressure_data_front);
+        snapshot.print(" rear_psi=");
+        printBrakePressurePsi(snapshot, brakes.brake_fluid_pressure_data_rear);
+    }
+    else
+    {
+        snapshot.print(" pressure_psi=none");
+    }
     snapshot.field(" rx_frames=", feedback.brake_rx_frames);
     snapshot.field(" rx_age_ms=", feedback.brake_rx_frames ? now - feedback.brake_last_rx_ms : 0);
     snapshot.println(" via=getBrakeData");
@@ -552,7 +569,7 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     snapshot.field(" watchdog_delay_ms=", RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS);
     snapshot.println();
     snapshot.field("  BRAKES  both_brakes_above_threshold=", brakes_pressurized);
-    snapshot.field(" hydraulic_threshold=", RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI);
+    snapshot.field(" hydraulic_threshold_adc=", RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI);
     snapshot.println();
     snapshot.print("  SEQUENCE phase=");
     snapshot.print(solenoidPhaseName(startup.phase));
