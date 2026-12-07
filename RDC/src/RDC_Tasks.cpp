@@ -6,15 +6,15 @@
 
 namespace
 {
-bool ebsOperational()
-{
-    return FDCInterfaceInstance::instance().ebsOperational() && !RSSInterfaceInstance::instance().isEStopPressed();
-}
+    bool ebsOperational()
+    {
+        return FDCInterfaceInstance::instance().ebsOperational() && !RSSInterfaceInstance::instance().isEStopPressed();
+    }
 
-bool isSolenoidControlState(DriverlessSystemState_e state)
-{
-    return state == DriverlessSystemState_e::STARTUP_TS_ACTIVE || state == DriverlessSystemState_e::READY || state == DriverlessSystemState_e::DRIVING;
-}
+    bool isSolenoidControlState(DriverlessSystemState_e state)
+    {
+        return state == DriverlessSystemState_e::STARTUP_TS_ACTIVE || state == DriverlessSystemState_e::READY || state == DriverlessSystemState_e::DRIVING;
+    }
 } // namespace
 
 void initializeAllInterfaces()
@@ -138,15 +138,18 @@ HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sysMicros, c
     const auto vehicle_state = DrivebrainInterfaceInstance::instance().getFreshVehicleState();
     const auto control = FDCInterfaceInstance::instance().getFDCControl();
     const bool startup = state == DriverlessSystemState_e::STARTUP_TS_ACTIVE && vehicle_state == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE;
-    const bool ready = state == DriverlessSystemState_e::READY && (vehicle_state == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE
-                                                                  || vehicle_state == VehicleState_e::WANTING_READY_TO_DRIVE
-                                                                  || vehicle_state == VehicleState_e::READY_TO_DRIVE);
+    const bool ready = state == DriverlessSystemState_e::READY
+                       && (vehicle_state == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE
+                           || vehicle_state == VehicleState_e::WANTING_READY_TO_DRIVE
+                           || vehicle_state == VehicleState_e::READY_TO_DRIVE);
     const bool driving = state == DriverlessSystemState_e::DRIVING && vehicle_state == VehicleState_e::READY_TO_DRIVE;
     const bool dsms_on = ADCInterfaceInstance::instance().getDsmsActiveExt();
     const bool allow_coils = dsms_on && (startup || ready || driving) && ebsOperational();
 
     DRIVERLESS_STATUS_AND_STARTUP_t dv_status{};
-    dv_status.continue_toggle_supervisor = dsms_on && control.toggle_watchdog && !RSSInterfaceInstance::instance().isEStopPressed()
+    dv_status.continue_toggle_supervisor = dsms_on
+                                           && control.toggle_watchdog
+                                           && !RSSInterfaceInstance::instance().isEStopPressed()
                                            && (state == DriverlessSystemState_e::STARTUP_NO_TS || allow_coils);
     dv_status.activate_ebs_solenoid_1 = allow_coils && control.requested_solenoids.solenoid_1_on;
     dv_status.activate_ebs_solenoid_2 = allow_coils && control.requested_solenoids.solenoid_2_on;
@@ -221,146 +224,145 @@ HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_
 #if RDC_DEBUG_PRINT
 namespace
 {
-class DebugSnapshot : public Print
-{
-  public:
-    size_t write(uint8_t byte) override
+    class DebugSnapshot : public Print
     {
-        if (_length == sizeof(_bytes))
+      public:
+        size_t write(uint8_t byte) override
         {
-            setWriteError();
-            return 0;
+            if (_length == sizeof(_bytes))
+            {
+                setWriteError();
+                return 0;
+            }
+            _bytes[_length++] = byte;
+            return 1;
         }
-        _bytes[_length++] = byte;
-        return 1;
-    }
 
-    void field(const char* label, unsigned long value)
-    {
-        print(label);
-        print(value);
-    }
-
-    void section(const char* title)
-    {
-        println();
-        print("[");
-        print(title);
-        println("]");
-    }
-
-    void sendIfWritable()
-    {
-        // Only write when USB has room for the whole snapshot so logging cannot stall the watchdog.
-        if (getWriteError() == 0 && Serial.availableForWrite() >= static_cast<int>(_length))
+        void field(const char* label, unsigned long value)
         {
-            Serial.write(_bytes, _length);
+            print(label);
+            print(value);
+        }
+
+        void section(const char* title)
+        {
+            println();
+            print("[");
+            print(title);
+            println("]");
+        }
+
+        void sendIfWritable()
+        {
+            // Only write when USB has room for the whole snapshot so logging cannot stall the watchdog.
+            if (getWriteError() == 0 && Serial.availableForWrite() >= static_cast<int>(_length))
+            {
+                Serial.write(_bytes, _length);
+            }
+        }
+
+      private:
+        uint8_t _bytes[2304];
+        size_t _length = 0;
+    };
+
+    void printBrakeSample(DebugSnapshot& snapshot, const BrakePressureCheckDiagnostics_s& check)
+    {
+        if (!check.evaluated)
+        {
+            snapshot.println(" sample=none");
+            return;
+        }
+        snapshot.field(" sample=[", check.pressures.brake_fluid_pressure_data_front);
+        snapshot.field(",", check.pressures.brake_fluid_pressure_data_rear);
+        snapshot.field("] above=", check.passed_threshold);
+        snapshot.println();
+    }
+
+    const char* solenoidPhaseName(SolenoidStartupPhase_e phase)
+    {
+        switch (phase)
+        {
+        case SolenoidStartupPhase_e::NOT_STARTED:
+            return "NOT_STARTED";
+        case SolenoidStartupPhase_e::BOTH_ON_BEFORE_CHECK_1:
+            return "BOTH_ON_INITIAL";
+        case SolenoidStartupPhase_e::CHECK_1:
+            return "CHECK_1";
+        case SolenoidStartupPhase_e::BOTH_ON_BETWEEN_CHECKS:
+            return "BOTH_ON_SETTLE";
+        case SolenoidStartupPhase_e::CHECK_2:
+            return "CHECK_2";
+        case SolenoidStartupPhase_e::COMPLETE:
+            return "COMPLETE";
+        case SolenoidStartupPhase_e::FAILED:
+            return "FAILED";
+        }
+        return "UNKNOWN";
+    }
+
+    void printSolenoidCheck(DebugSnapshot& snapshot, unsigned check_number, const SolenoidCheckResult_s& check, const BrakePressureCheckDiagnostics_s& pressure)
+    {
+        snapshot.field("  CHECK ", check_number);
+        snapshot.print(" status=");
+        switch (check.result)
+        {
+        case SolenoidCheckResult_e::NOT_STARTED:
+            snapshot.println("NOT_STARTED");
+            return;
+        case SolenoidCheckResult_e::RUNNING:
+            snapshot.print("RUNNING");
+            break;
+        case SolenoidCheckResult_e::PASS:
+            snapshot.print("PASS");
+            break;
+        case SolenoidCheckResult_e::FAIL:
+            snapshot.print("FAIL");
+            break;
+        }
+        snapshot.field(" started_ms=", check.started_ms);
+        if (check.result != SolenoidCheckResult_e::RUNNING)
+        {
+            snapshot.field(" ended_ms=", check.ended_ms);
+        }
+        printBrakeSample(snapshot, pressure);
+    }
+
+    void printInterlocks(DebugSnapshot& snapshot, const DrivebrainInterface& drivebrain, unsigned long now)
+    {
+        const auto& rss = RSSInterfaceInstance::instance();
+        const auto rss_bits = rss.getStopDiagnostics();
+        const bool vcr_received = drivebrain.receivedVehicleState();
+        const auto vcr_age_ms = vcr_received ? now - drivebrain.getVehicleStateRecvMs() : 0;
+
+        snapshot.section("INTERLOCKS");
+        snapshot.field("  RSS  stop=", rss.isEStopPressed());
+        snapshot.field(" bits=", rss_bits.stop_bit_1);
+        snapshot.field("/", rss_bits.stop_bit_2);
+        snapshot.field(" received=", rss_bits.received);
+        snapshot.print(" rx_age_ms=");
+        if (rss_bits.received)
+        {
+            snapshot.println(now - static_cast<unsigned long>(rss.getLastRecvMillis()));
+        }
+        else
+        {
+            snapshot.println("none");
+        }
+
+        snapshot.field("  VCR  stale=", vcr_received && vcr_age_ms > RDCConstants::VEHICLE_STATE_TIMEOUT_MS);
+        snapshot.field(" received=", vcr_received);
+        snapshot.field(" timeout_ms=", RDCConstants::VEHICLE_STATE_TIMEOUT_MS);
+        snapshot.print(" rx_age_ms=");
+        if (vcr_received)
+        {
+            snapshot.println(vcr_age_ms);
+        }
+        else
+        {
+            snapshot.println("none");
         }
     }
-
-  private:
-    uint8_t _bytes[2304];
-    size_t _length = 0;
-};
-
-void printBrakeSample(DebugSnapshot& snapshot, const BrakePressureCheckDiagnostics_s& check)
-{
-    if (!check.evaluated)
-    {
-        snapshot.println(" sample=none");
-        return;
-    }
-    snapshot.field(" sample=[", check.pressures.brake_fluid_pressure_data_front);
-    snapshot.field(",", check.pressures.brake_fluid_pressure_data_rear);
-    snapshot.field("] above=", check.passed_threshold);
-    snapshot.println();
-}
-
-const char* solenoidPhaseName(SolenoidStartupPhase_e phase)
-{
-    switch (phase)
-    {
-    case SolenoidStartupPhase_e::NOT_STARTED:
-        return "NOT_STARTED";
-    case SolenoidStartupPhase_e::BOTH_ON_BEFORE_CHECK_1:
-        return "BOTH_ON_INITIAL";
-    case SolenoidStartupPhase_e::CHECK_1:
-        return "CHECK_1";
-    case SolenoidStartupPhase_e::BOTH_ON_BETWEEN_CHECKS:
-        return "BOTH_ON_SETTLE";
-    case SolenoidStartupPhase_e::CHECK_2:
-        return "CHECK_2";
-    case SolenoidStartupPhase_e::COMPLETE:
-        return "COMPLETE";
-    case SolenoidStartupPhase_e::FAILED:
-        return "FAILED";
-    }
-    return "UNKNOWN";
-}
-
-void printSolenoidCheck(DebugSnapshot& snapshot, unsigned check_number, const SolenoidCheckResult_s& check,
-                        const BrakePressureCheckDiagnostics_s& pressure)
-{
-    snapshot.field("  CHECK ", check_number);
-    snapshot.print(" status=");
-    switch (check.result)
-    {
-    case SolenoidCheckResult_e::NOT_STARTED:
-        snapshot.println("NOT_STARTED");
-        return;
-    case SolenoidCheckResult_e::RUNNING:
-        snapshot.print("RUNNING");
-        break;
-    case SolenoidCheckResult_e::PASS:
-        snapshot.print("PASS");
-        break;
-    case SolenoidCheckResult_e::FAIL:
-        snapshot.print("FAIL");
-        break;
-    }
-    snapshot.field(" started_ms=", check.started_ms);
-    if (check.result != SolenoidCheckResult_e::RUNNING)
-    {
-        snapshot.field(" ended_ms=", check.ended_ms);
-    }
-    printBrakeSample(snapshot, pressure);
-}
-
-void printInterlocks(DebugSnapshot& snapshot, const DrivebrainInterface& drivebrain, unsigned long now)
-{
-    const auto& rss = RSSInterfaceInstance::instance();
-    const auto rss_bits = rss.getStopDiagnostics();
-    const bool vcr_received = drivebrain.receivedVehicleState();
-    const auto vcr_age_ms = vcr_received ? now - drivebrain.getVehicleStateRecvMs() : 0;
-
-    snapshot.section("INTERLOCKS");
-    snapshot.field("  RSS  stop=", rss.isEStopPressed());
-    snapshot.field(" bits=", rss_bits.stop_bit_1);
-    snapshot.field("/", rss_bits.stop_bit_2);
-    snapshot.field(" received=", rss_bits.received);
-    snapshot.print(" rx_age_ms=");
-    if (rss_bits.received)
-    {
-        snapshot.println(now - static_cast<unsigned long>(rss.getLastRecvMillis()));
-    }
-    else
-    {
-        snapshot.println("none");
-    }
-
-    snapshot.field("  VCR  stale=", vcr_received && vcr_age_ms > RDCConstants::VEHICLE_STATE_TIMEOUT_MS);
-    snapshot.field(" received=", vcr_received);
-    snapshot.field(" timeout_ms=", RDCConstants::VEHICLE_STATE_TIMEOUT_MS);
-    snapshot.print(" rx_age_ms=");
-    if (vcr_received)
-    {
-        snapshot.println(vcr_age_ms);
-    }
-    else
-    {
-        snapshot.println("none");
-    }
-}
 } // namespace
 
 HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
@@ -460,8 +462,8 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     const auto mission = fdc.getDriverlessMision();
     const unsigned long now = sys_time::hal_millis();
     const bool dsms_on = adc.getDsmsActiveExt();
-    const bool startup_air_ok = ebs.pressure_1 >= RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI
-                                && ebs.pressure_2 >= RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
+    const bool startup_air_ok =
+        ebs.pressure_1 >= RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI && ebs.pressure_2 >= RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
     const bool brakes_pressurized = brakes.brake_fluid_pressure_data_front > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI
                                     && brakes.brake_fluid_pressure_data_rear > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
 

@@ -46,15 +46,15 @@ void record_fdc_command(bool toggle, SolenoidState_s solenoids)
     fdc_commands.push_back(FdcCommand{toggle, solenoids});
 }
 
-#define ASSERT_FDC(index, expected_toggle, expected_solenoids)                             \
-    do                                                                                     \
-    {                                                                                      \
-        const auto command_index = static_cast<size_t>(index);                             \
-        ASSERT_LT(command_index, fdc_commands.size());                                     \
-        const auto& command = fdc_commands[command_index];                                 \
-        ASSERT_EQ(command.toggle, (expected_toggle));                                      \
-        ASSERT_EQ(command.solenoids.solenoid_1_on, (expected_solenoids).solenoid_1_on);    \
-        ASSERT_EQ(command.solenoids.solenoid_2_on, (expected_solenoids).solenoid_2_on);    \
+#define ASSERT_FDC(index, expected_toggle, expected_solenoids)                                                                                                 \
+    do                                                                                                                                                         \
+    {                                                                                                                                                          \
+        const auto command_index = static_cast<size_t>(index);                                                                                                 \
+        ASSERT_LT(command_index, fdc_commands.size());                                                                                                         \
+        const auto& command = fdc_commands[command_index];                                                                                                     \
+        ASSERT_EQ(command.toggle, (expected_toggle));                                                                                                          \
+        ASSERT_EQ(command.solenoids.solenoid_1_on, (expected_solenoids).solenoid_1_on);                                                                        \
+        ASSERT_EQ(command.solenoids.solenoid_2_on, (expected_solenoids).solenoid_2_on);                                                                        \
     } while (0)
 
 etl::delegate<void(bool, SolenoidState_s)> mock_command_fdc = etl::delegate<void(bool, SolenoidState_s)>::create<record_fdc_command>();
@@ -208,8 +208,7 @@ void update_solenoid_feedback(SolenoidState_s reported, uint16_t front, uint16_t
 {
     current_millis += advance_ms;
     const auto& previous = ebs_data.reported_solenoids;
-    const bool solenoids_changed = previous.solenoid_1_on != reported.solenoid_1_on
-                                   || previous.solenoid_2_on != reported.solenoid_2_on;
+    const bool solenoids_changed = previous.solenoid_1_on != reported.solenoid_1_on || previous.solenoid_2_on != reported.solenoid_2_on;
     if (!ebs_data.received || solenoids_changed)
     {
         ebs_data.solenoid_state_since_millis = current_millis;
@@ -403,7 +402,10 @@ TEST(DriverlessEvaluation, StartupSequenceReachesDriving)
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
     ASSERT_FDC(fdc_commands.size() - 1, true, both_on);
 
-    auto startup_tick = [&]() { EXPECT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE); };
+    auto startup_tick = [&]()
+    {
+        EXPECT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
+    };
     hold_command_feedback(startup_tick, both_on, 0, BOTH_SOLENOIDS_ON_HOLD_MS);
     hold_command_feedback(startup_tick, only_solenoid_1_on, above, BRAKE_CHECK_HOLD_MS);
     hold_command_feedback(startup_tick, both_on, 0, BOTH_SOLENOIDS_ON_HOLD_MS);

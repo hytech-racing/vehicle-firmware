@@ -91,8 +91,8 @@ bool DriverlessSystem::startupCheckTSActive()
 #endif
     }
 
-    const bool solenoids_match = requested_solenoids.solenoid_1_on == ebs.reported_solenoids.solenoid_1_on
-                                 && requested_solenoids.solenoid_2_on == ebs.reported_solenoids.solenoid_2_on;
+    const bool solenoids_match =
+        requested_solenoids.solenoid_1_on == ebs.reported_solenoids.solenoid_1_on && requested_solenoids.solenoid_2_on == ebs.reported_solenoids.solenoid_2_on;
 
     if (!ebs_ok || ebs_age_ms >= phase_elapsed_ms || !solenoids_match || !brakes_ok)
     {
