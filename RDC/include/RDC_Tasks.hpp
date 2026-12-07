@@ -40,5 +40,5 @@ HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_
 HT_TASK::TaskResponse setDSSI(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 /* Debug Print */
-HT_TASK::TaskResponseponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 #endif
