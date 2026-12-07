@@ -7,37 +7,98 @@
 #include <etl/delegate.h>
 #include <etl/singleton.h>
 
+enum class SolenoidStartupPhase_e
+{
+    NOT_STARTED,
+    BOTH_ON_BEFORE_CHECK_1,
+    CHECK_1,
+    BOTH_ON_BETWEEN_CHECKS,
+    CHECK_2,
+    COMPLETE,
+    FAILED
+};
+
+enum class SolenoidCheckResult_e
+{
+    NOT_STARTED,
+    RUNNING,
+    PASS,
+    FAIL
+};
+
+struct SolenoidCheckResult_s
+{
+    SolenoidCheckResult_e result = SolenoidCheckResult_e::NOT_STARTED;
+    unsigned long started_ms = 0;
+    unsigned long ended_ms = 0;
+};
+
+struct BrakePressureCheckDiagnostics_s
+{
+    BrakeFluidPressureData_s pressures{};
+    bool passed_threshold = false;
+    bool evaluated = false;
+};
+
+struct DriverlessStartupDiagnostics_s
+{
+    bool watchdog_seen_ok;
+    unsigned long watchdog_start_ms;
+    bool no_ts_passed;
+    SolenoidStartupPhase_e phase;
+    SolenoidCheckResult_s check_1;
+    SolenoidCheckResult_s check_2;
+    BrakePressureCheckDiagnostics_s solenoid_1_pressure_check;
+    BrakePressureCheckDiagnostics_s solenoid_2_pressure_check;
+};
+
 class DriverlessSystem
 {
   public:
     DriverlessSystem(
-        etl::delegate<void(bool, uint8_t)> commandFDCDelegate,
+        etl::delegate<void(bool, SolenoidState_s)> commandFDCDelegate,
         etl::delegate<DriverlessMission_e()> getDriverlessMissionDelegate,
         etl::delegate<EBSData_s()> getEbsDataDelegate,
         etl::delegate<bool()> getWatchdogStatusDelegate,
-        etl::delegate<unsigned long()> getCurrentMillisDelegate,
         etl::delegate<BrakeFluidPressureData_s()> getCurrentBrakeDataDelegate)
         : _commandFDCDelegate(commandFDCDelegate),
           _getDriverlessMissionDelegate(getDriverlessMissionDelegate),
           _getEbsDataDelegate(getEbsDataDelegate),
           _getWatchdogStatusDelegate(getWatchdogStatusDelegate),
-          _getCurrentMillisDelegate(getCurrentMillisDelegate),
           _getCurrentBrakeDataDelegate(getCurrentBrakeDataDelegate)
     {
     }
 
-    bool startupCheckNoTS();
-    bool startupCheckTSActive();
+    bool startupCheckNoTS(unsigned long curr_millis);
+    bool startupCheckTSActive(unsigned long curr_millis);
+    void cancelSolenoidChecks(unsigned long curr_millis);
 
     void resetNoTSValues();
     void resetTSActiveValues();
+    bool ebs_ok();
+
+    DriverlessStartupDiagnostics_s getStartupDiagnostics() const
+    {
+        return {
+            _watchdog_been_ok,
+            _startup_check_start_time_millis,
+            _no_ts_startup_ok,
+            _solenoid_startup_phase,
+            _check_1,
+            _check_2,
+            _solenoid_1_pressure_check,
+            _solenoid_2_pressure_check};
+    }
 
   private:
-    etl::delegate<void(bool, uint8_t)> _commandFDCDelegate; // continue toggle watchdog, solenoid control
+    void _startSolenoidPhase(SolenoidStartupPhase_e phase, unsigned long curr_millis);
+    void _finishSolenoidCheck(SolenoidCheckResult_e result, unsigned long curr_millis);
+    SolenoidState_s _requestedSolenoids() const;
+
+    etl::delegate<void(bool, SolenoidState_s)> _commandFDCDelegate; // continue toggle watchdog, solenoid control
     etl::delegate<DriverlessMission_e()> _getDriverlessMissionDelegate;
     etl::delegate<EBSData_s()> _getEbsDataDelegate;
     etl::delegate<bool()> _getWatchdogStatusDelegate;
-    etl::delegate<unsigned long()> _getCurrentMillisDelegate;
     etl::delegate<BrakeFluidPressureData_s()> _getCurrentBrakeDataDelegate;
 
     bool _watchdog_been_ok = false;
@@ -45,12 +106,14 @@ class DriverlessSystem
 
     bool _no_ts_startup_ok = false;
 
-    unsigned long _solenoid_1_start_time = 0;
-    unsigned long _solenoid_2_start_time = 0;
-    bool _solenoid_1_timing = false;
-    // Solenoid 1 validates line 2, then solenoid 2 validates line 1. Flags persist across ticks.
-    bool _ebs_line_1_ok = false;
-    bool _ebs_line_2_ok = false;
+    SolenoidStartupPhase_e _solenoid_startup_phase = SolenoidStartupPhase_e::NOT_STARTED;
+    unsigned long _phase_started_ms = 0;
+    unsigned long _matching_since_ms = 0;
+    bool _feedback_matches = false;
+    SolenoidCheckResult_s _check_1;
+    SolenoidCheckResult_s _check_2;
+    BrakePressureCheckDiagnostics_s _solenoid_1_pressure_check;
+    BrakePressureCheckDiagnostics_s _solenoid_2_pressure_check;
 };
 
 using DriverlessSystemInstance = etl::singleton<DriverlessSystem>;

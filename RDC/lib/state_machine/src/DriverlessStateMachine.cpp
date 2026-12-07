@@ -15,7 +15,7 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
         {
             _setState(DriverlessSystemState_e::OFF, curr_millis);
         }
-        else if (_runStartupNoTsLogicDelegate() && _getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE)
+        else if (_runStartupNoTsLogicDelegate(curr_millis) && _getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE)
         {
             _setState(DriverlessSystemState_e::STARTUP_TS_ACTIVE, curr_millis);
         }
@@ -25,33 +25,41 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
         {
             _setState(DriverlessSystemState_e::OFF, curr_millis);
         }
-        else if (_getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE && _runStartupTsActiveLogicDelegate())
+        else if (_getVehicleStateDelegate() != VehicleState_e::TRACTIVE_SYSTEM_ACTIVE)
+        {
+            _setState(DriverlessSystemState_e::STARTUP_NO_TS, curr_millis);
+        }
+        else if (_runStartupTsActiveLogicDelegate(curr_millis))
         {
             _setState(DriverlessSystemState_e::READY, curr_millis);
         }
         break;
     case DriverlessSystemState_e::READY:
-        if (_runEBSBrakePressureOkDelegate() && _getVehicleStateDelegate() == VehicleState_e::READY_TO_DRIVE)
+        if (!_getDsmsOnDelegate())
         {
-            _setState(DriverlessSystemState_e::DRIVING, curr_millis);
+            _setState(DriverlessSystemState_e::OFF, curr_millis);
         }
         else if (!_runEBSBrakePressureOkDelegate())
         {
             _setState(DriverlessSystemState_e::EMERGENCY, curr_millis);
         }
-        else if (!_getDsmsOnDelegate())
+        else if (_getVehicleStateDelegate() == VehicleState_e::TRACTIVE_SYSTEM_NOT_ACTIVE)
         {
-            _setState(DriverlessSystemState_e::OFF, curr_millis);
+            _setState(DriverlessSystemState_e::STARTUP_NO_TS, curr_millis);
+        }
+        else if (_getVehicleStateDelegate() == VehicleState_e::READY_TO_DRIVE)
+        {
+            _setState(DriverlessSystemState_e::DRIVING, curr_millis);
         }
         break;
     case DriverlessSystemState_e::DRIVING:
-        if (!_runEBSBrakePressureOkDelegate())
-        {
-            _setState(DriverlessSystemState_e::EMERGENCY, curr_millis);
-        }
-        else if (!_getDsmsOnDelegate())
+        if (!_getDsmsOnDelegate())
         {
             _setState(DriverlessSystemState_e::OFF, curr_millis);
+        }
+        else if (!_runEBSBrakePressureOkDelegate() || _getVehicleStateDelegate() != VehicleState_e::READY_TO_DRIVE)
+        {
+            _setState(DriverlessSystemState_e::EMERGENCY, curr_millis);
         }
         break;
     default:
@@ -62,6 +70,9 @@ DriverlessSystemState_e DriverlessStateMachine::tickStateMachine(unsigned long c
 
 void DriverlessStateMachine::_setState(DriverlessSystemState_e new_state, unsigned long curr_millis)
 {
+    _previous_state = _curr_driverless_system_state;
+    _state_entered_ms = curr_millis;
+    ++_transition_count;
     _handleExitLogic(_curr_driverless_system_state, curr_millis);
     _curr_driverless_system_state = new_state;
     _handleEntryLogic(_curr_driverless_system_state, curr_millis);

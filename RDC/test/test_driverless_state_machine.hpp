@@ -40,15 +40,15 @@ etl::delegate<bool()> mock_dsms_on = etl::delegate<bool()>::create([]() -> bool 
 
 etl::delegate<VehicleState_e()> mock_vehicle_state = etl::delegate<VehicleState_e()>::create([]() -> VehicleState_e { return vehicle_state; });
 
-etl::delegate<bool()> mock_startup_no_ts = etl::delegate<bool()>::create(
-    []() -> bool
+etl::delegate<bool(unsigned long)> mock_startup_no_ts = etl::delegate<bool(unsigned long)>::create(
+    [](unsigned long) -> bool
     {
         startup_no_ts_calls++;
         return startup_no_ts_ok;
     });
 
-etl::delegate<bool()> mock_startup_ts = etl::delegate<bool()>::create(
-    []() -> bool
+etl::delegate<bool(unsigned long)> mock_startup_ts = etl::delegate<bool(unsigned long)>::create(
+    [](unsigned long) -> bool
     {
         startup_ts_calls++;
         return startup_ts_ok;
@@ -199,13 +199,24 @@ TEST(DriverlessStateMachine, TractiveCheckDoesNotRunUntilTheTractiveSystemIsActi
     startup_ts_ok = true;
     vehicle_state = VehicleState_e::READY_TO_DRIVE;
     state_machine.tickStateMachine(0);
-    ASSERT_EQ(state_machine.getState(), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
+    ASSERT_EQ(state_machine.getState(), DriverlessSystemState_e::STARTUP_NO_TS);
     ASSERT_EQ(startup_ts_calls, 0);
 
     vehicle_state = VehicleState_e::TRACTIVE_SYSTEM_NOT_ACTIVE;
     state_machine.tickStateMachine(0);
-    ASSERT_EQ(state_machine.getState(), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
+    ASSERT_EQ(state_machine.getState(), DriverlessSystemState_e::STARTUP_NO_TS);
     ASSERT_EQ(startup_ts_calls, 0);
+}
+
+TEST(DriverlessStateMachine, DsmsOpeningTakesPriorityOverReadyToDrive)
+{
+    reset_state_machine_inputs();
+    DriverlessStateMachine state_machine = make_driverless_state_machine();
+    pass_startup_into_ready(state_machine);
+
+    dsms_on = false;
+    vehicle_state = VehicleState_e::READY_TO_DRIVE;
+    ASSERT_EQ(state_machine.tickStateMachine(0), DriverlessSystemState_e::OFF);
 }
 
 TEST(DriverlessStateMachine, IncompleteStartupIsNotEmergency)

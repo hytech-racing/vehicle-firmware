@@ -20,6 +20,13 @@ struct RSSData_s
     bool is_pre_alarm_warning_active;
 };
 
+struct RSSStopDiagnostics_s
+{
+    bool received;
+    bool stop_bit_1;
+    bool stop_bit_2;
+};
+
 class RSSInterface
 {
   public:
@@ -41,10 +48,12 @@ class RSSInterface
     bool isPreAlarmWarningActive() const { return _data.is_pre_alarm_warning_active; }
     uint64_t getLastRecvMillis() const { return _data.last_recv_millis; }
     uint8_t getNodeID() const { return _node_id; }
+    RSSStopDiagnostics_s getStopDiagnostics() const { return _stop_diagnostics; }
 
   private:
     uint8_t _node_id;
-    RSSData_s _data;
+    RSSData_s _data{};
+    RSSStopDiagnostics_s _stop_diagnostics{};
 };
 
 using RSSInterfaceInstance = etl::singleton<RSSInterface>;

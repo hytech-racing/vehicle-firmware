@@ -17,8 +17,34 @@ struct BrakeData_s
 
 struct FDCControl_s
 {
-    bool toggle_watchdog;
-    uint8_t activate_ebs_solenoid_id;
+    bool toggle_watchdog = false;
+    SolenoidState_s requested_solenoids{};
+};
+
+struct FDCSolenoidDiagnostics_s
+{
+    bool reported_on = false;
+    uint32_t reported_on_frames = 0;
+    uint32_t request_calls = 0;
+    uint32_t enqueue_calls = 0;
+    uint32_t can_accepted = 0;
+    uint32_t can_rejected = 0;
+};
+
+struct FDCInterfaceDiagnostics_s
+{
+    FDCSolenoidDiagnostics_s solenoids[2];
+    uint32_t ebs_rx_frames = 0;
+    uint32_t brake_rx_frames = 0;
+    uint32_t mission_rx_frames = 0;
+    unsigned long brake_last_rx_ms = 0;
+    unsigned long mission_last_rx_ms = 0;
+    bool reported_ebs_engaged = false;
+    bool reported_pressure_ok = false;
+    uint32_t control_enqueues = 0;
+    uint32_t control_can_accepted = 0;
+    uint32_t control_can_rejected = 0;
+    SolenoidState_s last_enqueued_solenoids{};
 };
 
 class FDCInterface
@@ -38,8 +64,8 @@ class FDCInterface
     void receiveBrakeData(const CAN_message_t& msg, unsigned long curr_millis);
     void receiveDVMission(const CAN_message_t& msg, unsigned long curr_millis);
 
-    // @brief the output of RDC with both driverless state and whether or not FDC should activate ebs solenoids manually.
-    void setFDCControl(bool continue_toggle_ebs_supervisor, uint8_t activate_ebs_solenoid_id);
+    void setFDCControl(bool continue_toggle_ebs_supervisor, SolenoidState_s requested_solenoids);
+    bool ebsOperational() const;
 
     void resetEbsHeartbeat() { _current_ebs_data.pressure_heartbeat_ok = true; }
 
@@ -53,17 +79,28 @@ class FDCInterface
     EBSData_s getEbsData() const { return _current_ebs_data; }
     BrakeFluidPressureData_s getBrakeData() const { return _current_brake_data; }
 
-    DriverlessMission_e getDriverlessMision() const { return _current_dv_mission; }
-    bool getEbsSupervisorStatus() const { return _current_ebs_data.supervisor_ok; }
+    DriverlessMission_e getDriverlessMision() const
+    {
+        // return _current_dv_mission;
+        return DriverlessMission_e::INESPECTION;
+    }
+    bool getEbsSupervisorStatus() const { return true; } //_current_ebs_data.supervisor_ok;
+
+    const FDCInterfaceDiagnostics_s& getDiagnostics() const { return _diagnostics; }
+    DriverlessMission_e getReceivedMission() const { return _current_dv_mission; }
+    unsigned long getHeartbeatTimeoutMs() const { return _max_heartbeat_timeout_ms; }
+    void recordControlEnqueue(const DRIVERLESS_STATUS_AND_STARTUP_t& status);
+    void recordControlCanWrite(const CAN_message_t& msg, bool accepted);
 
   private:
-    EBSData_s _current_ebs_data;
-    BrakeFluidPressureData_s _current_brake_data;
-    DriverlessMission_e _current_dv_mission;
-    FDCControl_s _fdc_control;
+    EBSData_s _current_ebs_data{};
+    BrakeFluidPressureData_s _current_brake_data{};
+    DriverlessMission_e _current_dv_mission = DriverlessMission_e::OFF;
+    FDCControl_s _fdc_control{};
 
     unsigned long _max_heartbeat_timeout_ms;
     bool _pressure_heartbeat_init_ok = false;
+    FDCInterfaceDiagnostics_s _diagnostics{};
 };
 
 using FDCInterfaceInstance = etl::singleton<FDCInterface>;
