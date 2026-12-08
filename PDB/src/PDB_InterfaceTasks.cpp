@@ -356,6 +356,14 @@ HT_TASK::TaskResponse debugPrintsTask(const unsigned long& sysMicros, const HT_T
         Serial.println(load_switches.current_limit_mA(i));
     }
 
+    /* CAN */
+    Serial.print("CAN Messages: \n");
+    Serial.print("Vehicle State: \n");
+    Serial.print(static_cast<int>(VCRInterfaceInstance::instance().getCurrentVehicleState()));
+    Serial.print("\n Drivetrain State: \n");
+    Serial.print(static_cast<int>(VCRInterfaceInstance::instance().getCurrentDrivetrainState()));
+    Serial.print("\n");
+
     return HT_TASK::TaskResponse::YIELD;
 }
 
