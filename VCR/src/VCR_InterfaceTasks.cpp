@@ -123,6 +123,48 @@ void initialize_all_interfaces()
     // handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_auxillary_can_receive);
 }
 
+void read_and_send_startup_sensor_range_checks()
+{
+    /* Get the latest sensor readings */
+    const float rear_left_load_cell_reading =
+        ADCInterfaceInstance::instance().get_RL_load_cell().conversion;
+
+    const float rear_right_load_cell_reading =
+        ADCInterfaceInstance::instance().get_RR_load_cell().conversion;
+
+    const float rear_left_suspension_pot_reading =
+        ADCInterfaceInstance::instance().get_RL_sus_pot().conversion;
+
+    const float rear_right_suspension_pot_reading =
+        ADCInterfaceInstance::instance().get_RR_sus_pot().conversion;
+
+    /* Populate the startup-check CAN message */
+    REAR_STARTUP_CHECKS_t msg_out{};
+
+    msg_out.startup_rl_load_cell_ok = sensor_range_check(
+        rear_left_load_cell_reading,
+        VCRStartupSensorChecks::REAR_LEFT_LOAD_CELL_MIN,
+        VCRStartupSensorChecks::REAR_LEFT_LOAD_CELL_MAX);
+
+    msg_out.startup_rr_load_cell_ok = sensor_range_check(
+        rear_right_load_cell_reading,
+        VCRStartupSensorChecks::REAR_RIGHT_LOAD_CELL_MIN,
+        VCRStartupSensorChecks::REAR_RIGHT_LOAD_CELL_MAX);
+
+    msg_out.startup_rl_sus_pot_ok = sensor_range_check(
+        rear_left_suspension_pot_reading,
+        VCRStartupSensorChecks::REAR_LEFT_SUSPENSION_POT_MIN,
+        VCRStartupSensorChecks::REAR_LEFT_SUSPENSION_POT_MAX);
+
+    msg_out.startup_rr_sus_pot_ok = sensor_range_check(
+        rear_right_suspension_pot_reading,
+        VCRStartupSensorChecks::REAR_RIGHT_SUSPENSION_POT_MIN,
+        VCRStartupSensorChecks::REAR_RIGHT_SUSPENSION_POT_MAX);
+
+    /* Pack and queue the CAN message */
+    CAN_util::enqueue_msg(&msg_out, &Pack_REAR_STARTUP_CHECKS_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
+}
+
 HT_TASK::TaskResponse run_read_adc0_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     ADCInterfaceInstance::instance().tick_adc0();
