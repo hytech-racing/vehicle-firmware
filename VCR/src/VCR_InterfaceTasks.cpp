@@ -139,7 +139,7 @@ void read_and_send_startup_sensor_range_checks()
         ADCInterfaceInstance::instance().get_RR_sus_pot().conversion;
 
     /* Populate the startup-check CAN message */
-    VCR_STARTUP_CHECKS_t msg_out{};
+    REAR_STARTUP_CHECKS_t msg_out{};
 
     msg_out.startup_rl_load_cell_ok = sensor_range_check(
         rear_left_load_cell_reading,
@@ -162,7 +162,7 @@ void read_and_send_startup_sensor_range_checks()
         VCRStartupSensorChecks::REAR_RIGHT_SUSPENSION_POT_MAX);
 
     /* Pack and queue the CAN message */
-    CAN_util::enqueue_msg(&msg_out, &Pack_VCR_STARTUP_CHECKS_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
+    CAN_util::enqueue_msg(&msg_out, &Pack_REAR_STARTUP_CHECKS_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
 }
 
 HT_TASK::TaskResponse run_read_adc0_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
