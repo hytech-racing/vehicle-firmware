@@ -63,7 +63,7 @@ namespace
 }
 
 
-bool STM32CANInterface::init(const STM32CANConfig_s &config)
+bool STM32CANInterface::init(const STM32CANConfig_s& config)
 {
     _config = config;
 
