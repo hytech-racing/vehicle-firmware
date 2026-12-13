@@ -50,6 +50,12 @@ extern "C" void SystemClock_Config(void)
     {
         Error_Handler();
     }
+
+    RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
+    PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_USB;
+    PeriphClkInitStruct.UsbClockSelection = RCC_USBCLKSOURCE_HSI48;
+    HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct);
+    HAL_PWREx_EnableUSBVoltageDetector();
 }
 
 extern "C" void MPU_Config(void)

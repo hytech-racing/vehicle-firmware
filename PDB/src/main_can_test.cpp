@@ -21,7 +21,7 @@ const STM32CANConfig_s CAN_CONFIG = {
         .rx_pin = PDBPins::FDCAN1_RX,
         .tx_pin = PDBPins::FDCAN1_TX,
         .kernel_clock_source = RCC_FDCANCLKSOURCE_PLL,
-        .nominal_prescaler = 10,
+        .nominal_prescaler = 5,
         .nominal_sync_jump_width = 2,
         .nominal_time_seg1 = 13,
         .nominal_time_seg2 = 2,
@@ -47,8 +47,8 @@ void setup() {
     STM32CANInterfaceInstance::create();
     // call setRecvCallback before init() because of comment in STM32CANInterface
     STM32CANInterfaceInstance::instance().setReceiveCallback(on_recv);
-    STM32CANInterfaceInstance::instance().init(CAN_CONFIG);
-    Serial.println("tried setup");
+    bool init_ok = STM32CANInterfaceInstance::instance().init(CAN_CONFIG);
+    Serial.println(init_ok ? "init ok" : "init not ok");
 }
 
 void loop() {
@@ -56,7 +56,7 @@ void loop() {
     CAN_message_t test_msg;
     test_msg.id = MSG_ID;
     test_msg.len = 1;
-    test_msg.buf[0] = MSG_DATA;
-    STM32CANInterfaceInstance::instance().write(test_msg.id, test_msg.buf, test_msg.len);
-    Serial.println("sent a can message :)");
+    test_msg.data[0] = MSG_DATA;
+    bool sent = STM32CANInterfaceInstance::instance().write(test_msg.id, test_msg.data, test_msg.len);
+    Serial.println(sent ? "sent a can message :)" : "send FAILED (TX FIFO full / no ACK?)");
 }

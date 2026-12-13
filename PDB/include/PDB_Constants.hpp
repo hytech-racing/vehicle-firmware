@@ -45,7 +45,7 @@ namespace PDBConstants
     constexpr bool DEBUG_ENABLE_ALL_RAILS = true;
 
     /* CAN Constants */
-    const uint32_t RAUX_CAN_BAUDRATE = 500000;
+    const uint32_t RAUX_CAN_BAUDRATE = 1000000;
 } // namespace PDBConstants
 
 #endif

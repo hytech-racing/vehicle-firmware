@@ -54,14 +54,14 @@ void initializeAllInterfaces()
     };
 
     /**
-     * @brief FDCAN1, classic CAN at 500 kbit/s: 80 MHz (PLL1Q) / 10 / (1 + 13 + 2)
+     * @brief FDCAN1, classic CAN at 1 Mbit/s (matches VCR RAUX): 80 MHz (PLL1Q) / 5 / (1 + 13 + 2)
      */
     const STM32CANConfig_s CAN_CONFIG = {
         .instance = FDCAN1,
         .rx_pin = PDBPins::FDCAN1_RX,
         .tx_pin = PDBPins::FDCAN1_TX,
         .kernel_clock_source = RCC_FDCANCLKSOURCE_PLL,
-        .nominal_prescaler = 10,
+        .nominal_prescaler = 5,
         .nominal_sync_jump_width = 2,
         .nominal_time_seg1 = 13,
         .nominal_time_seg2 = 2,
