@@ -32,14 +32,9 @@
 void initializeAllInterfaces();
 
 /**
- * @brief Task will command the ADCInterface to sample, convert, and store data from all eight channels of ADC0
+ * @brief Task will command the ADCInterface to convert the last ADS7953 sweep and start the next one (all 16 channels)
  */
-::HT_TASK::TaskResponse readADC0Task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
-/**
- * @brief Task will command the ADCInterface to sample, convert, and store data from all eight channels of ADC1
- */
-::HT_TASK::TaskResponse readADC1Task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+::HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 ::HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
@@ -61,7 +56,6 @@ HT_TASK::TaskResponse enqueueDashboardCANDataTask(const unsigned long& sysMicros
  */
 HT_TASK::TaskResponse enqueueFirmwareVersionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-HT_TASK::TaskResponse enqueueBrakePressureCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 // this task attempts to send any data that is enqueued at 250hz. this will be the max rate that you can send over the CAN bus.
 // you dont have to enqeue at this rate, but this allows us to have 2 layers of rate limiting on CAN sending

@@ -14,62 +14,99 @@ void initializeAllInterfaces()
     ACUInterfaceInstance::create();
 
     /* ADC Interface */
-
     ADCInterfaceInstance::create(
+        ADCPinout_s{
+            .spi_cs_pin = VCFInterfaces::ADC_CS,
+            .spi_miso_pin = VCFInterfaces::ADC_MISO,
+            .spi_mosi_pin = VCFInterfaces::ADC_MOSI,
+            .spi_sck_pin = VCFInterfaces::ADC_SCK,
+            .spi_speed = VCFInterfaces::ADC_SPI_SPEED},
         ADCChannels_s{
-            VCFInterfaces::PEDAL_REF_2V5_CHANNEL,
-            VCFInterfaces::STEERING_1_CHANNEL,
-            VCFInterfaces::STEERING_2_CHANNEL,
-            VCFInterfaces::ACCEL_1_CHANNEL,
-            VCFInterfaces::ACCEL_2_CHANNEL,
-            VCFInterfaces::BRAKE_1_CHANNEL,
-            VCFInterfaces::BRAKE_2_CHANNEL,
-
-            VCFInterfaces::SHDN_H_CHANNEL,
-            VCFInterfaces::SHDN_D_CHANNEL,
-            VCFInterfaces::FL_LOADCELL_CHANNEL,
-            VCFInterfaces::FR_LOADCELL_CHANNEL,
-            VCFInterfaces::FR_SUS_POT_CHANNEL,
-            VCFInterfaces::FL_SUS_POT_CHANNEL,
-            VCFInterfaces::BRAKE_PRESSURE_FRONT_CHANNEL,
-            VCFInterfaces::BRAKE_PRESSURE_REAR_CHANNEL},
+            .shdn_E_channel = VCFInterfaces::TEENSY_SHDN_E_PIN,
+            .fl_suspot_channel = VCFInterfaces::TEENSY_FL_SUSPOT_PIN,
+            .fr_suspot_channel = VCFInterfaces::TEENSY_FR_SUSPOT_PIN,
+            .ebs_pressure_1_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_1_PIN,
+            .ebs_pressure_2_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_2_PIN,
+            .analog_steering_1_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_1_PIN,
+            .analog_steering_2_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_2_PIN,
+            .accel_1_channel = VCFInterfaces::TEENSY_ACCEL_1_PIN,
+            .accel_2_channel = VCFInterfaces::TEENSY_ACCEL_2_PIN,
+            .brake_1_channel = VCFInterfaces::TEENSY_BRAKE_1_PIN,
+            .brake_high_channel = VCFInterfaces::TEENSY_BRAKE_HIGH_PIN,
+            .shdn_A_channel = VCFInterfaces::ADC_CHANNEL_SHDN_A,
+            .shdn_B_channel = VCFInterfaces::ADC_CHANNEL_SHDN_B,
+            .shdn_D_channel = VCFInterfaces::ADC_CHANNEL_SHDN_D,
+            .shdn_F_channel = VCFInterfaces::ADC_CHANNEL_SHDN_F,
+            .shdn_G_channel = VCFInterfaces::ADC_CHANNEL_SHDN_G,
+            .shdn_H_channel = VCFInterfaces::ADC_CHANNEL_SHDN_H,
+            .strain_gauge_1_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_1,
+            .strain_gauge_2_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_2,
+            .strain_gauge_3_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_3,
+            .strain_gauge_4_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_4,
+            .strain_gauge_5_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_5,
+            .fl_load_cell_channel = VCFInterfaces::ADC_CHANNEL_FL_LOAD_CELL,
+            .fr_load_cell_channel = VCFInterfaces:ADC_CHANNEL_FR_LOAD_CELL,
+            .track_dist_1_channel = VCFInterfaces::ADC_CHANNEL_TRACK_DIST_1,
+            .track_dist_2_channel = VCFInterfaces::ADC_CHANNEL_TRACK_DIST_2,
+            .track_temp_channel = VCFInterfaces::ADC_CHANNEL_TRACK_TEMP},
         ADCScales_s{
-            VCFInterfaces::PEDAL_REF_2V5_SCALE,
-            VCFInterfaces::STEERING_1_SCALE,
-            VCFInterfaces::STEERING_2_SCALE,
-            VCFInterfaces::ACCEL_1_SCALE,
-            VCFInterfaces::ACCEL_2_SCALE,
-            VCFInterfaces::BRAKE_1_SCALE,
-            VCFInterfaces::BRAKE_2_SCALE,
-
-            VCFInterfaces::SHDN_H_SCALE,
-            VCFInterfaces::SHDN_D_SCALE,
-            VCFInterfaces::FL_LOADCELL_SCALE,
-            VCFInterfaces::FR_LOADCELL_SCALE,
-            VCFInterfaces::FR_SUS_POT_SCALE,
-            VCFInterfaces::FL_SUS_POT_SCALE,
-            VCFInterfaces::BRAKE_PRESSURE_FRONT_SCALE,
-            VCFInterfaces::BRAKE_PRESSURE_REAR_SCALE},
+            .shdn_E_scale = VCFInterfaces::TEENSY_SHDN_E_SCALE,
+            .fl_suspot_scale = VCFInterfaces::TEENSY_FL_SUSPOT_SCALE,
+            .fr_suspot_scale = VCFInterfaces::TEENSY_FR_SUSPOT_SCALE,
+            .ebs_pressure_1_scale = VCFInterfaces::TEENSY_EBS_PRESSURE_1_SCALE,
+            .ebs_pressure_2_scale = VCFInterfaces::TEENSY_EBS_PRESSURE_2_SCALE,
+            .analog_steering_1_scale = VCFInterfaces::TEENSY_ANALOG_STEERING_1_SCALE,
+            .analog_steering_2_scale = VCFInterfaces::TEENSY_ANALOG_STEERING_2_SCALE,
+            .accel_1_scale = VCFInterfaces::TEENSY_ACCEL_1_SCALE,
+            .accel_2_scale = VCFInterfaces::TEENSY_ACCEL_2_SCALE,
+            .brake_1_scale = VCFInterfaces::TEENSY_BRAKE_1_SCALE,
+            .brake_high_scale = VCFInterfaces::TEENSY_BRAKE_HIGH_SCALE,
+            .shdn_A_scale = VCFInterfaces::SHDN_SCALE,
+            .shdn_B_scale = VCFInterfaces::SHDN_SCALE,
+            .shdn_D_scale = VCFInterfaces::SHDN_SCALE,
+            .shdn_F_scale = VCFInterfaces::SHDN_SCALE,
+            .shdn_G_scale = VCFInterfaces::SHDN_SCALE,
+            .shdn_H_scale = VCFInterfaces::SHDN_SCALE,
+            .strain_gauge_1_scale = VCFInterfaces::STRAIN_GAUGE_SCALE,
+            .strain_gauge_2_scale = VCFInterfaces::STRAIN_GAUGE_SCALE,
+            .strain_gauge_3_scale = VCFInterfaces::STRAIN_GAUGE_SCALE,
+            .strain_gauge_4_scale = VCFInterfaces::STRAIN_GAUGE_SCALE,
+            .strain_gauge_5_scale = VCFInterfaces::STRAIN_GAUGE_SCALE,
+            .fl_load_cell_scale = VCFInterfaces::FL_LOADCELL_SCALE,
+            .fr_load_cell_scale = VCFInterfaces::FR_LOADCELL_SCALE,
+            .track_dist_1_scale = VCFInterfaces::TRACK_DIST_SCALE,
+            .track_dist_2_scale = VCFInterfaces::TRACK_DIST_SCALE,
+            .track_temp_scale = VCFInterfaces::TRACK_TEMP_SCALE},
         ADCOffsets_s{
-            VCFInterfaces::PEDAL_REF_2V5_OFFSET,
-            VCFInterfaces::STEERING_1_OFFSET,
-            VCFInterfaces::STEERING_2_OFFSET,
-            VCFInterfaces::ACCEL_1_OFFSET,
-            VCFInterfaces::ACCEL_2_OFFSET,
-            VCFInterfaces::BRAKE_1_OFFSET,
-            VCFInterfaces::BRAKE_2_OFFSET,
+            .shdn_E_offset = VCFInterfaces::TEENSY_SHDN_E_OFFSET,
+            .fl_suspot_offset = VCFInterfaces::TEENSY_FL_SUSPOT_OFFSET,
+            .fr_suspot_offset = VCFInterfaces::TEENSY_FR_SUSPOT_OFFSET,
+            .ebs_pressure_1_offset = VCFInterfaces::TEENSY_EBS_PRESSURE_1_OFFSET,
+            .ebs_pressure_2_offset = VCFInterfaces::TEENSY_EBS_PRESSURE_2_OFFSET,
+            .analog_steering_1_offset = VCFInterfaces::TEENSY_ANALOG_STEERING_1_OFFSET,
+            .analog_steering_2_offset = VCFInterfaces::TEENSY_ANALOG_STEERING_2_OFFSET,
+            .accel_1_offset = VCFInterfaces::TEENSY_ACCEL_1_OFFSET,
+            .accel_2_offset = VCFInterfaces::TEENSY_ACCEL_2_OFFSET,
+            .brake_1_offset = VCFInterfaces::TEENSY_BRAKE_1_OFFSET,
+            .brake_high_offset = VCFInterfaces::TEENSY_BRAKE_HIGH_OFFSET,
+            .shdn_A_offset = VCFInterfaces::SHDN_OFFSET,
+            .shdn_B_offset = VCFInterfaces::SHDN_OFFSET,
+            .shdn_D_offset = VCFInterfaces::SHDN_OFFSET,
+            .shdn_F_offset = VCFInterfaces::SHDN_OFFSET,
+            .shdn_G_offset = VCFInterfaces::SHDN_OFFSET,
+            .shdn_H_offset = VCFInterfaces::SHDN_OFFSET,
+            .strain_gauge_1_offset = VCFInterfaces::STRAIN_GAUGE_OFFSET,
+            .strain_gauge_2_offset = VCFInterfaces::STRAIN_GAUGE_OFFSET,
+            .strain_gauge_3_offset = VCFInterfaces::STRAIN_GAUGE_OFFSET,
+            .strain_gauge_4_offset = VCFInterfaces::STRAIN_GAUGE_OFFSET,
+            .strain_gauge_5_offset = VCFInterfaces::STRAIN_GAUGE_OFFSET,
+            .fl_load_cell_offset = VCFInterfaces::FL_LOADCELL_OFFSET,
+            .fr_load_cell_offset = VCFInterfaces::FR_LOADCELL_OFFSET,
+            .track_dist_1_offset = VCFInterfaces::TRACK_DIST_OFFSET,
+            .track_dist_2_offset = VCFInterfaces::TRACK_DIST_OFFSET,
+            .track_temp_offset = VCFInterfaces::TRACK_TEMP_OFFSET});
 
-            VCFInterfaces::SHDN_H_OFFSET,
-            VCFInterfaces::SHDN_D_OFFSET,
-            VCFInterfaces::FL_LOADCELL_OFFSET,
-            VCFInterfaces::FR_LOADCELL_OFFSET,
-            VCFInterfaces::FR_SUS_POT_OFFSET,
-            VCFInterfaces::FL_SUS_POT_OFFSET,
-            VCFInterfaces::BRAKE_PRESSURE_FRONT_OFFSET,
-            VCFInterfaces::BRAKE_PRESSURE_REAR_OFFSET});
-
-    ADCInterfaceInstance::instance().initADC0();
-    ADCInterfaceInstance::instance().initADC1();
+    ADCInterfaceInstance::instance().init();
 
     /* IR Temp Interface */
     VCFIRTempInterfaceInstance::create();
@@ -113,25 +150,16 @@ void initializeAllInterfaces()
     VCFEthernetInterfaceInstance::instance().initEthernetDevice();
 }
 
-HT_TASK::TaskResponse readADC0Task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    // Updates all eight channels.
-    ADCInterfaceInstance::instance().tickADC0();
-    PedalsSystemInstance::instance().setPedalsSensorData(
-        PedalSensorData_s{
-            .accel_1 = static_cast<uint32_t>(ADCInterfaceInstance::instance().getAcceleration1().conversion),
-            .accel_2 = static_cast<uint32_t>(ADCInterfaceInstance::instance().getAcceleration2().conversion),
-            .brake_1 = static_cast<uint32_t>(ADCInterfaceInstance::instance().getBrake1().conversion),
-            .brake_2 = static_cast<uint32_t>(ADCInterfaceInstance::instance().getBrake2().conversion)});
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse readADC1Task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    // Samples all eight channels.
-    ADCInterfaceInstance::instance().tickADC1();
-    ADCInterfaceInstance::instance().updateFilteredCalues(VCFInterfaces::LOADCELL_IIR_FILTER_ALPHA);
+    // Converts the last ADS7953 sweep and starts the next one (all 16 channels, non-blocking).
+    ADCInterfaceInstance::instance().tick();
+    // Reads the Teensy-pin signals (blocking analogRead()s; the ADS7953 sweep runs in the background meanwhile).
+    ADCInterfaceInstance::instance().tickTeensy();
+    ADCInterfaceInstance::instance().updateFilteredValues(VCFInterfaces::LOADCELL_IIR_FILTER_ALPHA);
     OrbisInterfaceInstance::instance().sample();
+    // TODO: pedal sensors are no longer on the VCF ADC (rev 4). PedalsSystem gets no new
+    //       sensor data until the pedals source is wired back in via setPedalsSensorData().
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -203,21 +231,12 @@ HT_TASK::TaskResponse enqueueFirmwareVersionCANDataTask(const unsigned long& sys
 HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     FRONT_SUSPENSION_t msg_out;
-    msg_out.fr_load_cell = ADCInterfaceInstance::instance().getFilteredFRLoadcell();
-    msg_out.fl_load_cell = ADCInterfaceInstance::instance().getFilteredFLLoadcell();
-    msg_out.fr_shock_pot_ro = HT_CAN_fr_shock_pot_ro_toS(ADCInterfaceInstance::instance().getFilteredFRSuspot());
-    msg_out.fl_shock_pot_ro = HT_CAN_fl_shock_pot_ro_toS(ADCInterfaceInstance::instance().getFilteredFLSuspot());
+    msg_out.fr_load_cell = ADCInterfaceInstance::instance().getFilteredFRLoadCell();
+    msg_out.fl_load_cell = ADCInterfaceInstance::instance().getFilteredFLLoadCell();
+    // TODO: sus pots are no longer on the VCF ADC (rev 4); shock pots are sent as 0 until re-sourced.
+    msg_out.fr_shock_pot_ro = 0;
+    msg_out.fl_shock_pot_ro = 0;
     CAN_util::enqueue_msg(&msg_out, &Pack_FRONT_SUSPENSION_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse enqueueBrakePressureCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    BRAKE_PRESSURE_t msg_out;
-    msg_out.brake_pressure_1 = ADCInterfaceInstance::instance().getBrakePressureFront().conversion; // front
-    msg_out.brake_pressure_2 = ADCInterfaceInstance::instance().getBrakePressureRear().conversion;  // rear
-
-    CAN_util::enqueue_msg(&msg_out, &Pack_BRAKE_PRESSURE_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 

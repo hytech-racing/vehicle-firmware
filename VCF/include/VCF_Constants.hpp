@@ -18,69 +18,86 @@ namespace VCFInterfaces
     /* IIR Filter Alphas */
     constexpr float LOADCELL_IIR_FILTER_ALPHA = 0.01f;
 
-    /* ADC chip selects */
-    constexpr int ADC0_CS = 10; // MCP3208 — steering, sus pots, load cells
-    constexpr int ADC1_CS = 38; // MCP3208 — pedal position sensors
+    /* ADC - external on Connector Board */
+    constexpr pin ADC_CS = 10;
+    constexpr pin ADC_MOSI = 11;
+    constexpr pin ADC_MISO = 12;
+    constexpr pin ADC_SCK = 13;
+    constexpr int ADC_SPI_SPEED = 4'000'000; // ADS7953 max is 20 MHz
 
-    /* ADC Versions*/
-    /* Channels on ADC_0 */
-    // constexpr int UNUSED_CHANNEL         = 0;
-    constexpr int PEDAL_REF_2V5_CHANNEL = 1;
-    constexpr int STEERING_1_CHANNEL = 2;
-    constexpr int STEERING_2_CHANNEL = 3;
-    constexpr int ACCEL_1_CHANNEL = 4;
-    constexpr int ACCEL_2_CHANNEL = 5;
-    constexpr int BRAKE_1_CHANNEL = 6;
-    constexpr int BRAKE_2_CHANNEL = 7;
+    // channels (0 - 15)
+    constexpr uint8_t ADC_CHANNEL_SHDN_F = 0;
+    constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_1 = 1;
+    constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_2 = 2;
+    constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_3 = 3;
+    constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_4 = 4;
+    constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_5 = 5;
+    constexpr uint8_t ADC_CHANNEL_FL_LOAD_CELL = 6;
+    constexpr uint8_t ADC_CHANNEL_TRACK_DIST_1 = 7;
+    constexpr uint8_t ADC_CHANNEL_TRACK_DIST_2 = 8;
+    constexpr uint8_t ADC_CHANNEL_FR_LOAD_CELL = 9;
+    constexpr uint8_t ADC_CHANNEL_TRACK_TEMP = 10;
+    constexpr uint8_t ADC_CHANNEL_SHDN_D = 11;
+    constexpr uint8_t ADC_CHANNEL_SHDN_B = 12;
+    constexpr uint8_t ADC_CHANNEL_SHDN_A = 13;
+    constexpr uint8_t ADC_CHANNEL_SHDN_G = 14;
+    constexpr uint8_t ADC_CHANNEL_SHDN_H = 15;
 
-    /* Channels on ADC_1 */
-    constexpr int SHDN_H_CHANNEL = 0;
-    constexpr int SHDN_D_CHANNEL = 1;
-    constexpr int FL_LOADCELL_CHANNEL = 2;
-    constexpr int FR_LOADCELL_CHANNEL = 3;
-    constexpr int FR_SUS_POT_CHANNEL = 4;
-    constexpr int FL_SUS_POT_CHANNEL = 5;
-    constexpr int BRAKE_PRESSURE_FRONT_CHANNEL = 6;
-    constexpr int BRAKE_PRESSURE_REAR_CHANNEL = 7;
+    // Teensy read pins
+    constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
+    constexpr pin TEENSY_FL_SUSPOT_PIN = 40;
+    constexpr pin TEENSY_FR_SUSPOT_PIN = 41;
+    constexpr pin TEENSY_EBS_PRESSURE_1_PIN = 14;
+    constexpr pin TEENSY_EBS_PRESSURE_2_PIN = 15;
+    constexpr pin TEENSY_ANALOG_STEERING_1_PIN = 20;
+    constexpr pin TEENSY_ANALOG_STEERING_2_PIN = 21;
+    constexpr pin TEENSY_ACCEL_1_PIN = 22;
+    constexpr pin TEENSY_ACCEL_2_PIN = 23;
+    constexpr pin TEENSY_BRAKE_1_PIN = 27;
+    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32;
+
+    /* Teensy read scaling and offsets */
+    // TODO: calibrate. Old MCP3208 sus pot calibration was scale 0.01396, offset 150.8 (mm); not valid for Teensy analogRead.
+    constexpr float TEENSY_BRAKE_1_SCALE = 1.0f;
+    constexpr float TEENSY_BRAKE_1_OFFSET = 0.0f;
+    constexpr float TEENSY_SHDN_E_SCALE = 1.0f;
+    constexpr float TEENSY_SHDN_E_OFFSET = 0.0f;
+    constexpr float TEENSY_FL_SUSPOT_SCALE = 1.0f;
+    constexpr float TEENSY_FL_SUSPOT_OFFSET = 0.0f;
+    constexpr float TEENSY_FR_SUSPOT_SCALE = 1.0f;
+    constexpr float TEENSY_FR_SUSPOT_OFFSET = 0.0f;
+    constexpr float TEENSY_EBS_PRESSURE_1_SCALE = 1.0f;
+    constexpr float TEENSY_EBS_PRESSURE_1_OFFSET = 0.0f;
+    constexpr float TEENSY_EBS_PRESSURE_2_SCALE = 1.0f;
+    constexpr float TEENSY_EBS_PRESSURE_2_OFFSET = 0.0f;
+    constexpr float TEENSY_ANALOG_STEERING_1_SCALE = 1.0f;
+    constexpr float TEENSY_ANALOG_STEERING_1_OFFSET = 0.0f;
+    constexpr float TEENSY_ANALOG_STEERING_2_SCALE = 1.0f;
+    constexpr float TEENSY_ANALOG_STEERING_2_OFFSET = 0.0f;
+    constexpr float TEENSY_ACCEL_1_SCALE = 1.0f;
+    constexpr float TEENSY_ACCEL_1_OFFSET = 0.0f;
+    constexpr float TEENSY_ACCEL_2_SCALE = 1.0f;
+    constexpr float TEENSY_ACCEL_2_OFFSET = 0.0f;
+    constexpr float TEENSY_BRAKE_HIGH_SCALE = 1.0f;
+    constexpr float TEENSY_BRAKE_HIGH_OFFSET = 0.0f;
 
     /* ADC scaling and offsets */
-    constexpr float PEDAL_REF_2V5_SCALE = 1.0f;
-    constexpr float PEDAL_REF_2V5_OFFSET = 0.0f;
+    // TODO: SHDN scale was calibrated on the MCP3208; re-check against the ADS7953 (2.5 V VREF) divider.
+    constexpr float SHDN_SCALE = 0.00697841165926f; // ADC read -> shutdown voltage
+    constexpr float SHDN_OFFSET = 0.0f;
 
-    constexpr float STEERING_1_SCALE = 1.0f; // TODO: calibrate
-    constexpr float STEERING_1_OFFSET = 0.0f;
-    constexpr float STEERING_2_SCALE = 1.0f; // TODO: calibrate
-    constexpr float STEERING_2_OFFSET = 0.0f;
-
-    constexpr float ACCEL_1_SCALE = 1.0f; // TODO: calibrate
-    constexpr float ACCEL_1_OFFSET = 0.0f;
-    constexpr float ACCEL_2_SCALE = 1.0f;
-    constexpr float ACCEL_2_OFFSET = 0.0f;
-
-    constexpr float BRAKE_1_SCALE = 1.0f;
-    constexpr float BRAKE_1_OFFSET = 0.0f;
-    constexpr float BRAKE_2_SCALE = 1.0f;
-    constexpr float BRAKE_2_OFFSET = 0.0f;
-
-    constexpr float SHDN_D_SCALE = 0.00697841165926f;
-    constexpr float SHDN_D_OFFSET = 0.0f;
-    constexpr float SHDN_H_SCALE = 0.00697841165926f; // ADC read → shutdown voltage
-    constexpr float SHDN_H_OFFSET = 0.0f;
+    constexpr float STRAIN_GAUGE_SCALE = 1.0f; // TODO: calibrate
+    constexpr float STRAIN_GAUGE_OFFSET = 0.0f;
 
     constexpr float FL_LOADCELL_SCALE = 1.0f; // TODO: calibrate
     constexpr float FL_LOADCELL_OFFSET = 0.0f;
     constexpr float FR_LOADCELL_SCALE = 1.0f; // TODO: calibrate
     constexpr float FR_LOADCELL_OFFSET = 0.0f;
 
-    constexpr float FR_SUS_POT_SCALE = 0.01396f; // mm between mounting bolts
-    constexpr float FR_SUS_POT_OFFSET = 150.8f;
-    constexpr float FL_SUS_POT_SCALE = 0.01396f;
-    constexpr float FL_SUS_POT_OFFSET = 150.8f;
-
-    constexpr float BRAKE_PRESSURE_FRONT_SCALE = 1.0f;
-    constexpr float BRAKE_PRESSURE_FRONT_OFFSET = 0.0f;
-    constexpr float BRAKE_PRESSURE_REAR_SCALE = 1.0f;
-    constexpr float BRAKE_PRESSURE_REAR_OFFSET = 0.0f;
+    constexpr float TRACK_DIST_SCALE = 1.0f; // TODO: calibrate
+    constexpr float TRACK_DIST_OFFSET = 0.0f;
+    constexpr float TRACK_TEMP_SCALE = 1.0f; // TODO: calibrate
+    constexpr float TRACK_TEMP_OFFSET = 0.0f;
 
     /* Dashboard GPIO */
     constexpr int BRIGHTNESS_CONTROL_PIN = 26; // BUTTON_1 on schematic

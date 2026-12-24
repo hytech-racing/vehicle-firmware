@@ -1,260 +1,273 @@
-#ifndef ADC_INTERFACE_H
-#define ADC_INTERFACE_H
+#ifndef ADC_INTERFACE_HPP
+#define ADC_INTERFACE_HPP
 
 /* ETL Library Includes */
 #include <etl/singleton.h>
 
 /* External Includes */
-#include <MCP_DMA_ADC.hpp>
+#include <ADS7953Interface.hpp>
 
 using pin = uint8_t;
 
+
 namespace vcf_adc_default_parameters
 {
-    constexpr const unsigned int channels_within_mcp_adc = 8;
-
-    constexpr const SPIParams_s adc1_params = {.spiPinCS = 38, .spiPinSDI = 12, .spiPinSDO = 11, .spiPinCLK = 13, .spiSpeed = 2000000};
-
-    constexpr const std::array<ChannelType_e, 8> adc0_channels = {
-        ChannelType_e::NOT_USED,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE};
-
-    constexpr const std::array<ChannelType_e, 8> adc1_channels = {
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE,
-        ChannelType_e::SINGLE};
+    constexpr const unsigned int NUM_CHANNELS = ads7953_defaults_parameters::NUM_CHANNELS;
+    constexpr uint8_t TEENSY_ADC_RESOLUTION_BITS = 12; // Teensy analogRead() -> 0..4095
+    constexpr const uint8_t ADC_LAST_CHANNEL = ads7953_defaults_parameters::LAST_CHANNEL; // all 16 channels used
 } // namespace vcf_adc_default_parameters
 
+/**
+ * @brief SPI0 pinout for ADS7953 on CB
+ */
+struct ADCPinout_s
+{
+    uint8_t spi_cs_pin;
+    uint8_t spi_miso_pin;
+    uint8_t spi_mosi_pin;
+    uint8_t spi_sck_pin;
+    int spi_speed;
+};
 
 struct ADCChannels_s
 {
-    /* ADC 0 */
-    int pedal_ref_channel;
-    int steering_cw_channel;
-    int steering_ccw_channel;
-    int accel_1_channel;
-    int accel_2_channel;
-    int brake_1_channel;
-    int brake_2_channel;
+    // Teensy reads
+    uint8_t shdn_E_channel; // 2.6 V
+    uint8_t fl_suspot_channel;
+    uint8_t fr_suspot_channel;
+    uint8_t ebs_pressure_1_channel;
+    uint8_t ebs_pressure_2_channel;
+    uint8_t analog_steering_1_channel;
+    uint8_t analog_steering_2_channel;
+    uint8_t accel_1_channel;
+    uint8_t accel_2_channel;
+    uint8_t brake_1_channel;
+    uint8_t brake_high_channel;
 
-    /* ADC 1 */
-    int shdn_h_channel;
-    int shdn_d_channel;
-    int fl_loadcell_channel;
-    int fr_loadcell_channel;
-    int fr_suspot_channel;
-    int fl_suspot_channel;
-    int brake_pressure_front_channel;
-    int brake_pressure_rear_channel;
+    // ADS7953 on CB
+    uint8_t shdn_A_channel;
+    uint8_t shdn_B_channel;
+    uint8_t shdn_D_channel;
+    uint8_t shdn_F_channel;
+    uint8_t shdn_G_channel;
+    uint8_t shdn_H_channel;
+    uint8_t strain_gauge_1_channel;
+    uint8_t strain_gauge_2_channel;
+    uint8_t strain_gauge_3_channel;
+    uint8_t strain_gauge_4_channel;
+    uint8_t strain_gauge_5_channel;
+    uint8_t fl_load_cell_channel;
+    uint8_t fr_load_cell_channel;
+    uint8_t track_dist_1_channel;
+    uint8_t track_dist_2_channel;
+    uint8_t track_temp_channel;
 };
 
 struct ADCScales_s
 {
-    /* ADC 0 */
-    float pedal_ref_scale;
-    float steering_cw_scale;
-    float steering_ccw_scale;
+    // Teensy reads
+    float shdn_E_scale;
+    float fl_suspot_scale;
+    float fr_suspot_scale;
+    float ebs_pressure_1_scale;
+    float ebs_pressure_2_scale;
+    float analog_steering_1_scale;
+    float analog_steering_2_scale;
     float accel_1_scale;
     float accel_2_scale;
     float brake_1_scale;
-    float brake_2_scale;
+    float brake_high_scale;
 
-    /* ADC 1 */
-    float shdn_h_scale;
-    float shdn_d_scale;
-    float fl_loadcell_scale;
-    float fr_loadcell_scale;
-    float fl_suspot_scale;
-    float fr_suspot_scale;
-    float brake_pressure_front_scale;
-    float brake_pressure_rear_scale;
+    // ADS7953 on CB
+    float shdn_A_scale;
+    float shdn_B_scale;
+    float shdn_D_scale;
+    float shdn_F_scale;
+    float shdn_G_scale;
+    float shdn_H_scale;
+    float strain_gauge_1_scale;
+    float strain_gauge_2_scale;
+    float strain_gauge_3_scale;
+    float strain_gauge_4_scale;
+    float strain_gauge_5_scale;
+    float fl_load_cell_scale;
+    float fr_load_cell_scale;
+    float track_dist_1_scale;
+    float track_dist_2_scale;
+    float track_temp_scale;
 };
 
 struct ADCOffsets_s
 {
-    /* ADC 0 */
-    float pedal_ref_offset;
-    float steering_cw_offset;
-    float steering_ccw_offset;
+    // Teensy reads
+    float shdn_E_offset;
+    float fl_suspot_offset;
+    float fr_suspot_offset;
+    float ebs_pressure_1_offset;
+    float ebs_pressure_2_offset;
+    float analog_steering_1_offset;
+    float analog_steering_2_offset;
     float accel_1_offset;
     float accel_2_offset;
     float brake_1_offset;
-    float brake_2_offset;
+    float brake_high_offset;
 
-    /* ADC 1 */
-    float shdn_h_offset;
-    float shdn_d_offset;
-    float fl_loadcell_offset;
-    float fr_loadcell_offset;
-    float fl_suspot_offset;
-    float fr_suspot_offset;
-    float brake_pressure_front_offset;
-    float brake_pressure_rear_offset;
+    // // ADS7953 on CB
+    float shdn_A_offset;
+    float shdn_B_offset;
+    float shdn_D_offset;
+    float shdn_F_offset;
+    float shdn_G_offset;
+    float shdn_H_offset;
+    float strain_gauge_1_offset;
+    float strain_gauge_2_offset;
+    float strain_gauge_3_offset;
+    float strain_gauge_4_offset;
+    float strain_gauge_5_offset;
+    float fl_load_cell_offset;
+    float fr_load_cell_offset;
+    float track_dist_1_offset;
+    float track_dist_2_offset;
+    float track_temp_offset;
 };
 
 struct ADCInterfaceParams_s
 {
+    ADCPinout_s pinout;
     ADCChannels_s channels;
     ADCScales_s scales;
     ADCOffsets_s offsets;
 };
 
+// Latest conversions of the signals read directly on Teensy pins (updated by ADCInterface::tickTeensy()).
+struct TeensyReads_s
+{
+    AnalogConversion_s shdn_E;
+    AnalogConversion_s fl_suspot;
+    AnalogConversion_s fr_suspot;
+    AnalogConversion_s ebs_pressure_1;
+    AnalogConversion_s ebs_pressure_2;
+    AnalogConversion_s analog_steering_1;
+    AnalogConversion_s analog_steering_2;
+    AnalogConversion_s accel_1;
+    AnalogConversion_s accel_2;
+    AnalogConversion_s brake_1;
+    AnalogConversion_s brake_high;
+};
+
 class ADCInterface
 {
   public:
-    ADCInterface(ADCChannels_s channels, ADCScales_s scales, ADCOffsets_s offsets)
-        : _adc_parameters{.channels = channels, .scales = scales, .offsets = offsets},
-          _adc0(_spiEventADC0, adc0_scales().data(), adc0_offsets().data(), vcf_adc_default_parameters::adc0_channels),
-          _adc1(
-              vcf_adc_default_parameters::adc1_params,
-              _spiEventADC1,
-              adc1_scales().data(),
-              adc1_offsets().data(),
-              vcf_adc_default_parameters::adc1_channels) {};
-
-    void initADC0() { _adc0.initDMA(); }
-    void initADC1() { _adc1.initDMA(); }
-
-    void tickADC0();
-
-    void tickADC1();
-
-    /* -------------------- ADC0 -------------------- */
+    ADCInterface(ADCPinout_s pinout, ADCChannels_s channels, ADCScales_s scales, ADCOffsets_s offsets)
+        : _adc_parameters{.pinout = pinout, .channels = channels, .scales = scales, .offsets = offsets},
+          _adc(
+              SPIParams_s{
+                  .spiPinCS = pinout.spi_cs_pin,
+                  .spiPinSDI = pinout.spi_miso_pin,
+                  .spiPinSDO = pinout.spi_mosi_pin,
+                  .spiPinCLK = pinout.spi_sck_pin,
+                  .spiSpeed = pinout.spi_speed},
+              _spi_event,
+              _adcScales().data(),
+              _adcOffsets().data(),
+              vcf_adc_default_parameters::ADC_LAST_CHANNEL) {};
 
     /**
-     * @return Pedal Reference Reading
+     * @brief Sets the Teensy read pins to INPUT and analogRead() to 12 bits, then programs the ADS7953.
+     *        Call once after SPI.begin() and before the first tick() / tickTeensy().
      */
-    AnalogConversion_s getPedalReference();
+    void init();
 
     /**
-     * @return Analog Steering Degrees [Steering 1]
+     * @brief ADS7953: converts the last finished sweep and starts the next one (non-blocking).
      */
-    AnalogConversion_s getSteeringDegreesCW();
+    void tickADC() { _adc.tick(); }
 
     /**
-     * @return Analog Steering Degrees [Steering 2]
+     * @brief Teensy pins: reads every Teensy-read signal with analogRead() and applies its scale/offset.
      */
-    AnalogConversion_s getSteeringDegreesCCW();
+    void tickTeensy();
 
     /**
-     * @return Acceleration Pedal 1
+     * @return Number of ADS7953 sweeps finished since init().
      */
-    AnalogConversion_s getAcceleration1();
+    uint32_t getSweepCount() const { return _adc.getSweepCount(); }
 
-    /**
-     * @return Acceleration Pedal 2
-     */
-    AnalogConversion_s getAcceleration2();
-
-    /**
-     * @return Brake Pedal 1
-     */
-    AnalogConversion_s getBrake1();
-
-    /**
-     * @return Brake Pedal 2
-     */
-    AnalogConversion_s getBrake2();
-
-
-    /* -------------------- ADC1 -------------------- */
-
-    /**
-     * @return SHDN H Voltage Sense
-     */
-    AnalogConversion_s getShutdownH();
-
-    /**
-     * @return SHDN D Voltage Sense
-     */
-    AnalogConversion_s getShutdownD();
-
-    /**
-     * @return Front Left Load Cell
-     */
-    AnalogConversion_s getFLLoadcell();
-
-    /**
-     * @return Front Right Load Cell
-     */
-    AnalogConversion_s getFRLoadcell();
-
-    /**
-     * @return Front Left Suspension Potentiometer Reading
-     */
+    /* -------------------- Teensy reads -------------------- */
+    AnalogConversion_s getShdnE();
     AnalogConversion_s getFLSuspot();
-
-    /**
-     * @return Front Right Suspension Potentiometer Reading
-     */
     AnalogConversion_s getFRSuspot();
+    AnalogConversion_s getEBSPressure1();
+    AnalogConversion_s getEBSPressure2();
+    AnalogConversion_s getAnalogSteering1();
+    AnalogConversion_s getAnalogSteering2();
+    AnalogConversion_s getAccel1();
+    AnalogConversion_s getAccel2();
+    AnalogConversion_s getBrake1();
+    AnalogConversion_s getBrakeHigh();
+    const TeensyReads_s &getTeensyReads() const { return _teensy_reads; }
+
+    /* -------------------- Shutdown senses (ADC) -------------------- */
+    AnalogConversion_s getShdnA();
+    AnalogConversion_s getShdnB();
+    AnalogConversion_s getShdnD();
+    AnalogConversion_s getShdnF();
+    AnalogConversion_s getShdnG();
+    AnalogConversion_s getShdnH();
+
+    /* -------------------- Strain gauges (ADC) -------------------- */
+    AnalogConversion_s getStrainGauge1();
+    AnalogConversion_s getStrainGauge2();
+    AnalogConversion_s getStrainGauge3();
+    AnalogConversion_s getStrainGauge4();
+    AnalogConversion_s getStrainGauge5();
+
+    /* -------------------- Load cells (ADC) -------------------- */
+    AnalogConversion_s getFLLoadCell();
+    AnalogConversion_s getFRLoadCell();
+
+    /* -------------------- Track sensors (ADC) -------------------- */
+    AnalogConversion_s getTrackDist1();
+    AnalogConversion_s getTrackDist2();
+    AnalogConversion_s getTrackTemp();
 
     /**
-     * @return Front Brake Pressure
+     * @brief Update the filtered values for the load cells. Uses iir filter.
      */
-    AnalogConversion_s getBrakePressureFront();
-
-    /**
-     * @return Rear Brake Pressure
-     */
-    AnalogConversion_s getBrakePressureRear();
-
-    /**
-     * @brief Update the filtered values for the load cells and sus pots. Uses iir filter.
-     */
-    void updateFilteredCalues(float alpha);
+    void updateFilteredValues(float alpha);
 
     /**
      * @return Filtered Front Left Load Cell
      */
-    float getFilteredFLLoadcell();
+    float getFilteredFLLoadCell();
 
     /**
      * @return Filtered Front Right Load Cell
      */
-    float getFilteredFRLoadcell();
-
-    /**
-     * @return Filtered Front Left Sus Pot
-     */
-    float getFilteredFLSuspot();
-
-    /**
-     * @return Filtered Front Right Sus Pot
-     */
-    float getFilteredFRSuspot();
+    float getFilteredFRLoadCell();
 
   private:
     ADCInterfaceParams_s _adc_parameters = {};
+    EventResponder _spi_event;
 
-    EventResponder _spiEventADC0;
-    EventResponder _spiEventADC1;
+    // ADS7953 on the connector board. Used for SHDN senses, strain gauges, load cells, and track sensors.
+    ADS7953 _adc;
 
-    // MCP3208. ADC0 in VCF schematic. Used for steering, pedal reference, and pedal position sensors.
-    MCP_DMA_ADC<3, vcf_adc_default_parameters::channels_within_mcp_adc> _adc0;
-    // MCP3208. ADC1 in VCF schematic. Used for SHDN senses, load cells, suspension potentiometers, and brake pressure sensors.
-    MCP_DMA_ADC<3, vcf_adc_default_parameters::channels_within_mcp_adc> _adc1;
+    // Latest Teensy reads, updated by tickTeensy().
+    TeensyReads_s _teensy_reads = {};
 
-    float _FL_load_cell_filtered;
-    float _FR_load_cell_filtered;
-    float _FL_sus_pot_filtered;
-    float _FR_sus_pot_filtered;
+    float _fl_load_cell_filtered = 0.0f;
+    float _fr_load_cell_filtered = 0.0f;
 
-    std::array<float, vcf_adc_default_parameters::channels_within_mcp_adc> adc0_scales();
-    std::array<float, vcf_adc_default_parameters::channels_within_mcp_adc> adc0_offsets();
-    std::array<float, vcf_adc_default_parameters::channels_within_mcp_adc> adc1_scales();
-    std::array<float, vcf_adc_default_parameters::channels_within_mcp_adc> adc1_offsets();
+    std::array<float, vcf_adc_default_parameters::NUM_CHANNELS> _adcScales();
+    std::array<float, vcf_adc_default_parameters::NUM_CHANNELS> _adcOffsets();
+
+    AnalogConversion_s _getChannel(uint8_t channel) const;
+
+    /**
+     * @return Helper method that calls analogRead() on the given Teensy pin; converts as well, raw * scale + offset.
+     */
+    static AnalogConversion_s _readTeensyPin(uint8_t pin, float scale, float offset);
 
     /**
      * @return updated filtered value based on given alpha, previous filtered value, and new measured value
@@ -264,4 +277,4 @@ class ADCInterface
 
 using ADCInterfaceInstance = etl::singleton<ADCInterface>;
 
-#endif /* ADC_INTERFACE_H */
+#endif // ADC_INTERFACE_HPP
