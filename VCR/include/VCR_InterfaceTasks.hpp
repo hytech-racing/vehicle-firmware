@@ -15,7 +15,6 @@
 /* Local Interface Includes */
 #include "ACUInterface.hpp"
 #include "ADCInterface.hpp"
-#include "ADS112Interface.hpp"
 #include "DrivebrainInterface.hpp"
 #include "FirmwareVersionCAN.hpp"
 #include "FlowmeterInterface.hpp"
@@ -46,13 +45,6 @@ void initialize_all_interfaces();
  * Reads the signals wired directly to Teensy pins (OK senses, THERM_3) with analogRead() (blocking).
  */
 ::HT_TASK::TaskResponse run_read_teensy_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
-/**
- * @brief Task will tick the maintenance panel ADC (ADS112U04) state machine
- * @note Non-blocking: each tick advances one step, so a full 4-channel sweep takes several ticks
- *       (~70 ms conversion wait per channel at 20 SPS)
- */
-::HT_TASK::TaskResponse run_read_mpb_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * This task will tick the AMS system and will update the software shutdown if necessary.

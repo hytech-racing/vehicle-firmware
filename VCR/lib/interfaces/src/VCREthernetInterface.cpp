@@ -24,8 +24,7 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     const InverterInterface& fr_inverter,
     const InverterInterface& rl_inverter,
     const InverterInterface& rr_inverter,
-    const VCRControls& vcr_controls,
-    float lv_bat_current_sensor_amp)
+    const VCRControls& vcr_controls)
 {
     auto fw_version_hash = convert_version_to_char_arr(device_status_t::firmware_version);
     hytech_msgs_VCRData_s out;
@@ -98,7 +97,7 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.current_sensor_data.current_refererence_unfiltered = 0.0f;
     out.current_sensor_data.bpsd_brake_high_sense = false;
     out.current_sensor_data.bspd_current_high_sense = false;
-    out.current_sensor_data.lv_bat_current_sensor_A = lv_bat_current_sensor_amp;
+    out.current_sensor_data.lv_bat_current_sensor_A = 0.0f; // TODO: no LV battery current sensor source (the ADS112 maintenance panel ADC was removed)
 
 
     // DrivetrainDynamicReport_s
