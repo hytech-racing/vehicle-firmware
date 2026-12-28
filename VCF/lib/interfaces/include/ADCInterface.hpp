@@ -37,6 +37,8 @@ struct ADCChannels_s
     uint8_t fr_suspot_channel;
     uint8_t ebs_pressure_1_channel;
     uint8_t ebs_pressure_2_channel;
+    uint8_t fl_brake_pressure_channel;
+    uint8_t fr_brake_pressure_channel;
     uint8_t analog_steering_1_channel;
     uint8_t analog_steering_2_channel;
     uint8_t accel_1_channel;
@@ -71,6 +73,8 @@ struct ADCScales_s
     float fr_suspot_scale;
     float ebs_pressure_1_scale;
     float ebs_pressure_2_scale;
+    float fl_brake_pressure_scale;
+    float fr_brake_pressure_scale;
     float analog_steering_1_scale;
     float analog_steering_2_scale;
     float accel_1_scale;
@@ -104,6 +108,8 @@ struct ADCOffsets_s
     float fr_suspot_offset;
     float ebs_pressure_1_offset;
     float ebs_pressure_2_offset;
+    float fl_brake_pressure_offset;
+    float fr_brake_pressure_offset;
     float analog_steering_1_offset;
     float analog_steering_2_offset;
     float accel_1_offset;
@@ -145,6 +151,8 @@ struct TeensyReads_s
     AnalogConversion_s fr_suspot;
     AnalogConversion_s ebs_pressure_1;
     AnalogConversion_s ebs_pressure_2;
+    AnalogConversion_s fl_brake_pressure;
+    AnalogConversion_s fr_brake_pressure;
     AnalogConversion_s analog_steering_1;
     AnalogConversion_s analog_steering_2;
     AnalogConversion_s accel_1;
@@ -197,6 +205,8 @@ class ADCInterface
     AnalogConversion_s getFRSuspot();
     AnalogConversion_s getEBSPressure1();
     AnalogConversion_s getEBSPressure2();
+    AnalogConversion_s getFLBrakePressure();
+    AnalogConversion_s getFRBrakePressure();
     AnalogConversion_s getAnalogSteering1();
     AnalogConversion_s getAnalogSteering2();
     AnalogConversion_s getAccel1();

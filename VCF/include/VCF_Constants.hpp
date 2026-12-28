@@ -45,8 +45,10 @@ namespace VCFInterfaces
 
     // Teensy read pins
     constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
-    constexpr pin TEENSY_FL_SUSPOT_PIN = 40;
-    constexpr pin TEENSY_FR_SUSPOT_PIN = 41;
+    constexpr pin TEENSY_FL_SUSPOT_PIN = 38;
+    constexpr pin TEENSY_FR_SUSPOT_PIN = 39;
+    constexpr pin TEENSY_FL_BRAKE_PRESSURE_PIN = 40;
+    constexpr pin TEENSY_FR_BRAKE_PRESSURE_PIN = 41;
     constexpr pin TEENSY_EBS_PRESSURE_1_PIN = 14;
     constexpr pin TEENSY_EBS_PRESSURE_2_PIN = 15;
     constexpr pin TEENSY_ANALOG_STEERING_1_PIN = 20;
@@ -71,6 +73,11 @@ namespace VCFInterfaces
     constexpr float TEENSY_EBS_PRESSURE_1_OFFSET = -37.5f;
     constexpr float TEENSY_EBS_PRESSURE_2_SCALE = (3.3f / 4095.0f) * 125.0f;
     constexpr float TEENSY_EBS_PRESSURE_2_OFFSET = -37.5f;
+    // Brake pressure is sent as raw counts in BRAKE_PRESSURE (RDC converts: psi = (raw - 372) / 4096 * 2500)
+    constexpr float TEENSY_FL_BRAKE_PRESSURE_SCALE = 1.0f;
+    constexpr float TEENSY_FL_BRAKE_PRESSURE_OFFSET = 0.0f;
+    constexpr float TEENSY_FR_BRAKE_PRESSURE_SCALE = 1.0f;
+    constexpr float TEENSY_FR_BRAKE_PRESSURE_OFFSET = 0.0f;
     constexpr float EBS_PRESSURE_MIN_PSI = 0.0f;   // EBS_DATA ebs_air_pressure_* is 8-bit psi, so clamp to 0-255
     constexpr float EBS_PRESSURE_MAX_PSI = 255.0f;
     constexpr float TEENSY_ANALOG_STEERING_1_SCALE = 1.0f;
@@ -198,6 +205,9 @@ namespace VCFConstants
 
     constexpr uint8_t EBS_SEND_PRIORITY = 8;
     constexpr time_us EBS_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz (same as FDC)
+
+    constexpr uint8_t BRAKE_PRESSURE_SEND_PRIORITY = 8;
+    constexpr time_us BRAKE_PRESSURE_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
 
     constexpr uint8_t STRAIN_GAUGE_SEND_PRIORITY = 15;
     constexpr time_us STRAIN_GAUGE_SEND_PERIOD_US = 10000; // 10 000 us = 100 Hz (same as FDC)

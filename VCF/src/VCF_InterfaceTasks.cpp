@@ -29,6 +29,8 @@ void initializeAllInterfaces()
             .fr_suspot_channel = VCFInterfaces::TEENSY_FR_SUSPOT_PIN,
             .ebs_pressure_1_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_1_PIN,
             .ebs_pressure_2_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_2_PIN,
+            .fl_brake_pressure_channel = VCFInterfaces::TEENSY_FL_BRAKE_PRESSURE_PIN,
+            .fr_brake_pressure_channel = VCFInterfaces::TEENSY_FR_BRAKE_PRESSURE_PIN,
             .analog_steering_1_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_1_PIN,
             .analog_steering_2_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_2_PIN,
             .accel_1_channel = VCFInterfaces::TEENSY_ACCEL_1_PIN,
@@ -57,6 +59,8 @@ void initializeAllInterfaces()
             .fr_suspot_scale = VCFInterfaces::TEENSY_FR_SUSPOT_SCALE,
             .ebs_pressure_1_scale = VCFInterfaces::TEENSY_EBS_PRESSURE_1_SCALE,
             .ebs_pressure_2_scale = VCFInterfaces::TEENSY_EBS_PRESSURE_2_SCALE,
+            .fl_brake_pressure_scale = VCFInterfaces::TEENSY_FL_BRAKE_PRESSURE_SCALE,
+            .fr_brake_pressure_scale = VCFInterfaces::TEENSY_FR_BRAKE_PRESSURE_SCALE,
             .analog_steering_1_scale = VCFInterfaces::TEENSY_ANALOG_STEERING_1_SCALE,
             .analog_steering_2_scale = VCFInterfaces::TEENSY_ANALOG_STEERING_2_SCALE,
             .accel_1_scale = VCFInterfaces::TEENSY_ACCEL_1_SCALE,
@@ -84,6 +88,8 @@ void initializeAllInterfaces()
             .fr_suspot_offset = VCFInterfaces::TEENSY_FR_SUSPOT_OFFSET,
             .ebs_pressure_1_offset = VCFInterfaces::TEENSY_EBS_PRESSURE_1_OFFSET,
             .ebs_pressure_2_offset = VCFInterfaces::TEENSY_EBS_PRESSURE_2_OFFSET,
+            .fl_brake_pressure_offset = VCFInterfaces::TEENSY_FL_BRAKE_PRESSURE_OFFSET,
+            .fr_brake_pressure_offset = VCFInterfaces::TEENSY_FR_BRAKE_PRESSURE_OFFSET,
             .analog_steering_1_offset = VCFInterfaces::TEENSY_ANALOG_STEERING_1_OFFSET,
             .analog_steering_2_offset = VCFInterfaces::TEENSY_ANALOG_STEERING_2_OFFSET,
             .accel_1_offset = VCFInterfaces::TEENSY_ACCEL_1_OFFSET,
@@ -253,6 +259,16 @@ HT_TASK::TaskResponse enqueueEBSCANDataTask(const unsigned long& sysMicros, cons
     msg_out.ebs_solenoid_1_on = 0;
     msg_out.ebs_solenoid_2_on = 0;
     CAN_util::enqueue_msg(&msg_out, &Pack_EBS_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+HT_TASK::TaskResponse enqueueBrakePressureCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    BRAKE_PRESSURE_t msg_out = {};
+    // Raw counts: RDC converts to psi itself. brake_pressure_1 = FL, brake_pressure_2 = FR (RDC calls them front / rear).
+    msg_out.brake_pressure_1 = static_cast<uint16_t>(ADCInterfaceInstance::instance().getFLBrakePressure().raw);
+    msg_out.brake_pressure_2 = static_cast<uint16_t>(ADCInterfaceInstance::instance().getFRBrakePressure().raw);
+    CAN_util::enqueue_msg(&msg_out, &Pack_BRAKE_PRESSURE_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 

@@ -67,6 +67,8 @@ void ADCInterface::init()
         channels.fr_suspot_channel,
         channels.ebs_pressure_1_channel,
         channels.ebs_pressure_2_channel,
+        channels.fl_brake_pressure_channel,
+        channels.fr_brake_pressure_channel,
         channels.analog_steering_1_channel,
         channels.analog_steering_2_channel,
         channels.accel_1_channel,
@@ -93,6 +95,8 @@ void ADCInterface::tickTeensy()
     _teensy_reads.fr_suspot = _readTeensyPin(channels.fr_suspot_channel, scales.fr_suspot_scale, offsets.fr_suspot_offset);
     _teensy_reads.ebs_pressure_1 = _readTeensyPin(channels.ebs_pressure_1_channel, scales.ebs_pressure_1_scale, offsets.ebs_pressure_1_offset);
     _teensy_reads.ebs_pressure_2 = _readTeensyPin(channels.ebs_pressure_2_channel, scales.ebs_pressure_2_scale, offsets.ebs_pressure_2_offset);
+    _teensy_reads.fl_brake_pressure = _readTeensyPin(channels.fl_brake_pressure_channel, scales.fl_brake_pressure_scale, offsets.fl_brake_pressure_offset);
+    _teensy_reads.fr_brake_pressure = _readTeensyPin(channels.fr_brake_pressure_channel, scales.fr_brake_pressure_scale, offsets.fr_brake_pressure_offset);
     _teensy_reads.analog_steering_1 = _readTeensyPin(channels.analog_steering_1_channel, scales.analog_steering_1_scale, offsets.analog_steering_1_offset);
     _teensy_reads.analog_steering_2 = _readTeensyPin(channels.analog_steering_2_channel, scales.analog_steering_2_scale, offsets.analog_steering_2_offset);
     _teensy_reads.accel_1 = _readTeensyPin(channels.accel_1_channel, scales.accel_1_scale, offsets.accel_1_offset);
@@ -108,6 +112,8 @@ AnalogConversion_s ADCInterface::getFLSuspot() { return _teensy_reads.fl_suspot;
 AnalogConversion_s ADCInterface::getFRSuspot() { return _teensy_reads.fr_suspot; }
 AnalogConversion_s ADCInterface::getEBSPressure1() { return _teensy_reads.ebs_pressure_1; }
 AnalogConversion_s ADCInterface::getEBSPressure2() { return _teensy_reads.ebs_pressure_2; }
+AnalogConversion_s ADCInterface::getFLBrakePressure() { return _teensy_reads.fl_brake_pressure; }
+AnalogConversion_s ADCInterface::getFRBrakePressure() { return _teensy_reads.fr_brake_pressure; }
 AnalogConversion_s ADCInterface::getAnalogSteering1() { return _teensy_reads.analog_steering_1; }
 AnalogConversion_s ADCInterface::getAnalogSteering2() { return _teensy_reads.analog_steering_2; }
 AnalogConversion_s ADCInterface::getAccel1() { return _teensy_reads.accel_1; }

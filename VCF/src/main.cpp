@@ -26,6 +26,11 @@ HT_TASK::Task front_suspension_message_enqueue(
     VCFConstants::LOADCELL_SEND_PRIORITY,
     VCFConstants::LOADCELL_SEND_PERIOD_US);
 HT_TASK::Task ebs_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueEBSCANDataTask, VCFConstants::EBS_SEND_PRIORITY, VCFConstants::EBS_SEND_PERIOD_US);
+HT_TASK::Task brake_pressure_message_enqueue(
+    HT_TASK::DUMMY_FUNCTION,
+    &enqueueBrakePressureCANDataTask,
+    VCFConstants::BRAKE_PRESSURE_SEND_PRIORITY,
+    VCFConstants::BRAKE_PRESSURE_SEND_PERIOD_US);
 HT_TASK::Task strain_gauge_message_enqueue(
     HT_TASK::DUMMY_FUNCTION,
     &enqueueStrainGaugesCANDataTask,
@@ -79,6 +84,7 @@ void setup()
     HT_SCHED::Scheduler::getInstance().schedule(steering_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(front_suspension_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(ebs_message_enqueue);
+    HT_SCHED::Scheduler::getInstance().schedule(brake_pressure_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(strain_gauge_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(pedals_calibration_task);
     HT_SCHED::Scheduler::getInstance().schedule(steering_calibration_task);
@@ -228,9 +234,9 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getFLSuspot().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getBrakePressureFront().raw);
+    Serial.print(ADCInterfaceInstance::instance().getFLBrakePressure().raw);
     Serial.print("\t");
-    Serial.println(ADCInterfaceInstance::instance().getBrakePressureRear().raw);
+    Serial.println(ADCInterfaceInstance::instance().getFRBrakePressure().raw);
     // Conversion ADC
     Serial.print("Convert\t");
     Serial.print(ADCInterfaceInstance::instance().getShutdownH().conversion);
@@ -245,9 +251,9 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getFilteredFLSuspot());
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getBrakePressureFront().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getFLBrakePressure().conversion);
     Serial.print("\t");
-    Serial.println(ADCInterfaceInstance::instance().getBrakePressureRear().conversion);
+    Serial.println(ADCInterfaceInstance::instance().getFRBrakePressure().conversion);
 
     /* Dashboard Info */
     Serial.println("\nDash Buttons / Buzzer:");

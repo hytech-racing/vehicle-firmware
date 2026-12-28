@@ -64,6 +64,12 @@ HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sys
 HT_TASK::TaskResponse enqueueEBSCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
+ * @brief Enqueues BRAKE_PRESSURE (FL + FR hydraulic brake pressure, raw counts) on the telem bus. VCR forwards it to RDC on
+ *        REAR_AUX for the EBS brake check.
+ */
+HT_TASK::TaskResponse enqueueBrakePressureCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+
+/**
  * @brief Enqueues STRAIN_GAUGES_FRONT on the telem bus (moved from FDC). Sends the raw ADC counts, same as FDC did.
  */
 HT_TASK::TaskResponse enqueueStrainGaugesCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
