@@ -8,22 +8,20 @@ ADS_ADC<NUM_CHANNELS>::ADS_ADC(const int spiPinCS, const int spiSpeed, ADCMode_e
             _mode(mode),
             _channel_mask(channel_mask),
             _vref_1(vref_1),
-            _max_channel(max_channel),
+            _max_channel(max_channel)
         {
             // Alarm threshold values can only occupy 10 bits
             // As the upper 10 bits of ADC output are checked against threshold value
             int max_threshold = (2 ** 10) - 1;
             for (int i = 0; i < NUM_CHANNELS; i++) {
-                if (thresholds[i] > (max_threshold)) {
-                    thresholds[i] = max_threshold;
-                }
+                _thresholds[i].high_threshold = std::min(thresholds[i].high_threshold, max_threshold);
+                _thresholds[i].low_threshold  = std::min(thresholds[i].low_threshold, max_threshold);
             }
-            _thresholds = thresholds;
         };
 
 template <int NUM_CHANNELS>
-bool ADS_ADC<NUM_CHANNELS>::setMode() {
-    if (!_is_initialized) {
+void ADS_ADC<NUM_CHANNELS>::setMode() {
+    if (!initialized) {
         switch (_mode) {
             case ADCMode_e::MANUAL: {
                 break;
@@ -44,15 +42,14 @@ bool ADS_ADC<NUM_CHANNELS>::setMode() {
             }
             case ADCMode_e::AUTO_TWO: {
                 // Enter Auto-2 mode & encode max channel to scan up to
-                uint16_t prog_seq = AUTO_TWO_PROG_SEQ | (max_channel << 6);
+                uint16_t prog_seq = AUTO_TWO_PROG_SEQ | (_max_channel << 6);
                 SPI.beginTransaction(SPISettings(_spiSpeed, MSBFIRST, SPI_MODE0));
                 digitalWrite(_spiPinCS, LOW);
                 SPI.transfer16(prog_seq);
             }
         }
-        _is_initialized = true;
+        initialized = true;
     }
-    return true;
 }
 
 template <int NUM_CHANNELS>

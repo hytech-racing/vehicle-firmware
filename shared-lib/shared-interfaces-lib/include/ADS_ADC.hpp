@@ -26,11 +26,17 @@ template <int NUM_CHANNELS>
 class ADS_ADC : AnalogMultiSensor<NUM_CHANNELS> {
     public:
         // constructor 
-        ADS_ADC(const int spiPinCS, const int spiSpeed, ADCMode_e mode, uint16_t channel_mask, 
-                    bool vref_1, uint8_t max_channel, AlarmThreshold_s thresholds[NUM_CHANNELS]);
+        ADS_ADC(
+            const int spiPinCS, 
+            const int spiSpeed, 
+            ADCMode_e mode, 
+            uint16_t channel_mask, 
+            bool vref_1, 
+            uint8_t max_channel, 
+            AlarmThreshold_s thresholds[NUM_CHANNELS]);
 
         // set mode
-        bool setMode();
+        void setMode();
 
         // set range
         void setRange();
@@ -55,5 +61,7 @@ class ADS_ADC : AnalogMultiSensor<NUM_CHANNELS> {
         AlarmThreshold_s _thresholds[NUM_CHANNELS];
 
 };
+
+#include "ADS_ADC.tpp"
 
 #endif // ADS_ADC_HPP_
