@@ -1,5 +1,7 @@
 #include "VCF_InterfaceTasks.hpp"
 
+#include <algorithm>
+
 void initializeAllInterfaces()
 {
     SPI.begin();
@@ -233,6 +235,37 @@ HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sys
     msg_out.fr_shock_pot_ro = 0;
     msg_out.fl_shock_pot_ro = 0;
     CAN_util::enqueue_msg(&msg_out, &Pack_FRONT_SUSPENSION_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+HT_TASK::TaskResponse enqueueEBSCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    EBS_DATA_t msg_out = {};
+    msg_out.ebs_air_pressure_1 = std::clamp(ADCInterfaceInstance::instance().getEBSPressure1().conversion,
+                                            VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI);
+    msg_out.ebs_air_pressure_2 = std::clamp(ADCInterfaceInstance::instance().getEBSPressure2().conversion,
+                                            VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI);
+    // TODO: EBS engaged / pressure ok / supervisor ok / solenoid 1 + 2 have no pins on rev 4 VCF (FDC read and drove these).
+    //       Sent as 0 until they are wired to VCF or VCR.
+    msg_out.ebs_engaged = 0;
+    msg_out.ebs_pressure_ok = 0;
+    msg_out.ebs_supervisor_ok = 0;
+    msg_out.ebs_solenoid_1_on = 0;
+    msg_out.ebs_solenoid_2_on = 0;
+    CAN_util::enqueue_msg(&msg_out, &Pack_EBS_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+HT_TASK::TaskResponse enqueueStrainGaugesCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    STRAIN_GAUGES_FRONT_t msg_out = {};
+    // Raw ADC counts, same as FDC (strain gauge scales are not calibrated yet)
+    msg_out.F_LowerForeAA_F = ADCInterfaceInstance::instance().getStrainGauge1().raw;
+    msg_out.F_LowerAftAA_F = ADCInterfaceInstance::instance().getStrainGauge2().raw;
+    msg_out.F_UpperForeAA_F = ADCInterfaceInstance::instance().getStrainGauge3().raw;
+    msg_out.F_UpperAftAA_F = ADCInterfaceInstance::instance().getStrainGauge4().raw;
+    msg_out.F_ToeRod_F = ADCInterfaceInstance::instance().getStrainGauge5().raw;
+    CAN_util::enqueue_msg(&msg_out, &Pack_STRAIN_GAUGES_FRONT_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 

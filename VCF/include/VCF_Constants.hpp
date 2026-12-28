@@ -66,10 +66,13 @@ namespace VCFInterfaces
     constexpr float TEENSY_FL_SUSPOT_OFFSET = 0.0f;
     constexpr float TEENSY_FR_SUSPOT_SCALE = 1.0f;
     constexpr float TEENSY_FR_SUSPOT_OFFSET = 0.0f;
-    constexpr float TEENSY_EBS_PRESSURE_1_SCALE = 1.0f;
-    constexpr float TEENSY_EBS_PRESSURE_1_OFFSET = 0.0f;
-    constexpr float TEENSY_EBS_PRESSURE_2_SCALE = 1.0f;
-    constexpr float TEENSY_EBS_PRESSURE_2_OFFSET = 0.0f;
+    // EBS pressure (from FDC): (3.3 V / 4095 counts) * 125 psi/V - 37.5 psi
+    constexpr float TEENSY_EBS_PRESSURE_1_SCALE = (3.3f / 4095.0f) * 125.0f;
+    constexpr float TEENSY_EBS_PRESSURE_1_OFFSET = -37.5f;
+    constexpr float TEENSY_EBS_PRESSURE_2_SCALE = (3.3f / 4095.0f) * 125.0f;
+    constexpr float TEENSY_EBS_PRESSURE_2_OFFSET = -37.5f;
+    constexpr float EBS_PRESSURE_MIN_PSI = 0.0f;   // EBS_DATA ebs_air_pressure_* is 8-bit psi, so clamp to 0-255
+    constexpr float EBS_PRESSURE_MAX_PSI = 255.0f;
     constexpr float TEENSY_ANALOG_STEERING_1_SCALE = 1.0f;
     constexpr float TEENSY_ANALOG_STEERING_1_OFFSET = 0.0f;
     constexpr float TEENSY_ANALOG_STEERING_2_SCALE = 1.0f;
@@ -193,8 +196,11 @@ namespace VCFConstants
     constexpr uint8_t LOADCELL_SEND_PRIORITY = 8;
     constexpr time_us LOADCELL_SEND_PERIOD_US = 4000; // 4 000 = 250 Hz
 
-    constexpr uint8_t BRAKE_PRESSURE_SEND_PRIORITY = 8;
-    constexpr time_us BRAKE_PRESSURE_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
+    constexpr uint8_t EBS_SEND_PRIORITY = 8;
+    constexpr time_us EBS_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz (same as FDC)
+
+    constexpr uint8_t STRAIN_GAUGE_SEND_PRIORITY = 15;
+    constexpr time_us STRAIN_GAUGE_SEND_PERIOD_US = 10000; // 10 000 us = 100 Hz (same as FDC)
 
     constexpr uint8_t CAN_SEND_PRIORITY = 9;
     constexpr time_us CAN_SEND_PERIOD_US = 2000; // 2 000 us = 500 Hz

@@ -57,6 +57,17 @@ HT_TASK::TaskResponse enqueueDashboardCANDataTask(const unsigned long& sysMicros
 HT_TASK::TaskResponse enqueueFirmwareVersionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
+/**
+ * @brief Enqueues EBS_DATA on the telem bus (moved from FDC). Only the EBS pressures are read on rev 4 VCF; the EBS status
+ *        flags and solenoids have no VCF pins, so they are sent as 0.
+ */
+HT_TASK::TaskResponse enqueueEBSCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+
+/**
+ * @brief Enqueues STRAIN_GAUGES_FRONT on the telem bus (moved from FDC). Sends the raw ADC counts, same as FDC did.
+ */
+HT_TASK::TaskResponse enqueueStrainGaugesCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+
 // this task attempts to send any data that is enqueued at 250hz. this will be the max rate that you can send over the CAN bus.
 // you dont have to enqeue at this rate, but this allows us to have 2 layers of rate limiting on CAN sending
 HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalization of CAN)

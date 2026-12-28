@@ -25,11 +25,12 @@ HT_TASK::Task front_suspension_message_enqueue(
     &enqueueFrontSuspensionCANDataTask,
     VCFConstants::LOADCELL_SEND_PRIORITY,
     VCFConstants::LOADCELL_SEND_PERIOD_US);
-HT_TASK::Task brake_pressure_message_enqueue(
+HT_TASK::Task ebs_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueEBSCANDataTask, VCFConstants::EBS_SEND_PRIORITY, VCFConstants::EBS_SEND_PERIOD_US);
+HT_TASK::Task strain_gauge_message_enqueue(
     HT_TASK::DUMMY_FUNCTION,
-    &enqueueBrakePressureCANDataTask,
-    VCFConstants::BRAKE_PRESSURE_SEND_PRIORITY,
-    VCFConstants::BRAKE_PRESSURE_SEND_PERIOD_US);
+    &enqueueStrainGaugesCANDataTask,
+    VCFConstants::STRAIN_GAUGE_SEND_PRIORITY,
+    VCFConstants::STRAIN_GAUGE_SEND_PERIOD_US);
 HT_TASK::Task CAN_send(HT_TASK::DUMMY_FUNCTION, &clearCANBuffersTask, VCFConstants::CAN_SEND_PRIORITY, VCFConstants::CAN_SEND_PERIOD_US);
 HT_TASK::Task dash_CAN_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueDashboardCANDataTask, VCFConstants::DASH_SEND_PRIORITY, VCFConstants::DASH_SEND_PERIOD_US);
 HT_TASK::Task fw_version_CAN_enqueue(
@@ -77,7 +78,8 @@ void setup()
     HT_SCHED::Scheduler::getInstance().schedule(steering_evaluate);
     HT_SCHED::Scheduler::getInstance().schedule(steering_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(front_suspension_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(brake_pressure_message_enqueue);
+    HT_SCHED::Scheduler::getInstance().schedule(ebs_message_enqueue);
+    HT_SCHED::Scheduler::getInstance().schedule(strain_gauge_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(pedals_calibration_task);
     HT_SCHED::Scheduler::getInstance().schedule(steering_calibration_task);
     HT_SCHED::Scheduler::getInstance().schedule(ethernet_send_task);
