@@ -83,7 +83,7 @@ void loop()
         Serial.printf("Steering 2 (CCW) Raw:     %d\n", ADCInterfaceInstance::instance().getSteeringDegreesCCW().raw);
         Serial.printf("Acceleration 1 Raw:       %d\n", ADCInterfaceInstance::instance().getAcceleration1().raw);
         Serial.printf("Acceleration 2 Raw:       %d\n", ADCInterfaceInstance::instance().getAcceleration2().raw);
-        Serial.printf("Brake 1 Raw:              %d\n", ADCInterfaceInstance::instance().getBrake1().raw);
+        Serial.printf("Brake Load Cell Raw:      %d\n", ADCInterfaceInstance::instance().getBrakeLoadCell().raw);
         Serial.printf("Brake 2 Raw:              %d\n", ADCInterfaceInstance::instance().getBrake2().raw);
 
         Serial.printf("\n===== ADC 1 =====\n");

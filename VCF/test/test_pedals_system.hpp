@@ -3,55 +3,54 @@
 
 #include <gtest/gtest.h>
 
-float get_pedal_conversion_val(float min, float max, float data)
+// Brake load cell test values (positive slope unless a test says otherwise)
+constexpr uint16_t BRAKE_REST = 500;  // load cell at rest (0%)
+constexpr uint16_t BRAKE_HALF = 2000; // 50%
+constexpr uint16_t BRAKE_FULL = 3500; // 100%
+
+// Builds the full PedalsSystem params from accel + brake params, with the system-wide defaults
+PedalsSystemParams_s gen_pedals_system_params(const AccelPedalParams_s& accel_params, const BrakePedalParams_s& brake_params)
 {
-    float scale = 1.0f / (max - min);
-    return ((data - min) * scale);
+    return PedalsSystemParams_s{
+        .accel_pedal_params = accel_params,
+        .brake_pedal_params = brake_params,
+        .max_implausibility_duration_ms = pedals_system_default_params::MAX_IMPLAUSIBILITY_DURATION_MS,
+        .max_implausibility_pedal_travel_percent = pedals_system_default_params::MAX_IMPLAUSIBILITY_PEDAL_TRAVEL_PERCENT,
+        .acceleration_percent_limit = pedals_system_default_params::CLEAR_ACCEL_IMPLAUSE_PERCENT};
 }
 
-PedalsParams gen_positive_and_negative_slope_params()
+AccelPedalParams_s gen_positive_and_negative_slope_params()
 {
-    PedalsParams params;
-    params.min_pedal_1 = 90;
-    params.max_pedal_1 = 4000;
-    params.min_pedal_2 = 4000;
-    params.max_pedal_2 = 90;
-    params.activation_percentage = 0.25;
-    params.min_sensor_pedal_1 = 90;
-    params.min_sensor_pedal_2 = 90;
-    params.max_sensor_pedal_1 = 4000;
-    params.max_sensor_pedal_2 = 4000;
+    AccelPedalParams_s params;
+    params.apps_1_min_pedal_travel_counts = 90;
+    params.apps_1_max_pedal_travel_counts = 4000;
+    params.apps_2_min_pedal_travel_counts = 4000;
+    params.apps_2_max_pedal_travel_counts = 90;
+    params.activation_threshold_percentage = 0.25;
     params.deadzone_margin = .03;
     params.implausibility_margin = 0.1;
-    params.mechanical_activation_percentage = 0.4;
     return params;
 }
 
-PedalsParams gen_positive_slope_only_params()
+BrakePedalParams_s gen_brake_params()
 {
-    PedalsParams params;
-    params.min_pedal_1 = 90;
-    params.max_pedal_1 = 4000;
-    params.min_pedal_2 = 90;
-    params.max_pedal_2 = 4000;
-    params.min_sensor_pedal_1 = 90;
-    params.max_sensor_pedal_1 = 4000;
-    params.min_sensor_pedal_2 = 90;
-    params.max_sensor_pedal_2 = 4000;
-    params.activation_percentage = 0.1;
+    BrakePedalParams_s params;
+    params.min_brake = BRAKE_REST;
+    params.max_brake = BRAKE_FULL;
+    params.activation_threshold_percentage = 0.25;
+    params.deadzone_margin = .03;
     params.mechanical_activation_percentage = 0.4;
-    params.deadzone_margin = 0.05;
-    params.implausibility_margin = 0.1;
+    params.brake_high_plausibility_percentage = 0.05;
     return params;
 }
 
 void debug_print_pedals(PedalsSystemData_s data)
 {
-    std::cout << "accel_is_implausible " << data.accel_is_implausible << std::endl;
+    std::cout << "is_accel_pedal_implausible " << data.is_accel_pedal_implausible << std::endl;
     std::cout << "brake_is_implausible " << data.brake_is_implausible << std::endl;
-    std::cout << "brake_is_pressed " << data.brake_is_pressed << std::endl;
-    std::cout << "accel_is_pressed " << data.accel_is_pressed << std::endl;
-    std::cout << "mech_brake_is_active " << data.mech_brake_is_active << std::endl;
+    std::cout << "is_brake_pressed " << data.is_brake_pressed << std::endl;
+    std::cout << "is_accel_pressed " << data.is_accel_pressed << std::endl;
+    std::cout << "is_mech_brake_active " << data.is_mech_brake_active << std::endl;
     std::cout << "brake_and_accel_pressed_implausibility_high " << data.brake_and_accel_pressed_implausibility_high << std::endl;
     std::cout << "implausibility_has_exceeded_max_duration " << data.implausibility_has_exceeded_max_duration << std::endl;
     std::cout << "accel_percent " << data.accel_percent << std::endl;
@@ -59,8 +58,8 @@ void debug_print_pedals(PedalsSystemData_s data)
     std::cout << "regen_percent " << data.regen_percent << std::endl;
 }
 
-// returns true if implausibility has exceeded max duration for double brake test
-bool get_result_of_double_brake_test(PedalsSystem& pedals, const PedalSensorData_s& sensor_data)
+// returns true if implausibility has exceeded max duration
+bool get_result_of_implausibility_duration_test(PedalsSystem& pedals, const PedalSensorData_s& sensor_data)
 {
     pedals.evaluatePedals(sensor_data, 1000);
     pedals.evaluatePedals(sensor_data, 1110);
@@ -71,11 +70,7 @@ bool get_result_of_double_brake_test(PedalsSystem& pedals, const PedalSensorData
 bool reset_pedals_system_implaus_time(PedalsSystem& pedals)
 {
     // Populating the test data with plausible values for the pedals
-    PedalSensorData_s test_pedal_data;
-    test_pedal_data.accel_1 = 94;
-    test_pedal_data.accel_2 = 3996;
-    test_pedal_data.brake_1 = 94;
-    test_pedal_data.brake_2 = 3996;
+    PedalSensorData_s test_pedal_data = {94, 3996, BRAKE_REST, false};
 
     pedals.evaluatePedals(test_pedal_data, 1000);
     pedals.evaluatePedals(test_pedal_data, 1110);
@@ -86,41 +81,30 @@ bool reset_pedals_system_implaus_time(PedalsSystem& pedals)
 
 TEST(PedalsSystemTesting, test_good_pedals)
 {
-    PedalsParams accel_params;
-    accel_params.min_pedal_1 = 2000;
-    accel_params.max_pedal_1 = 4000;
-    accel_params.min_pedal_2 = 4000;
-    accel_params.max_pedal_2 = 2000;
-    accel_params.activation_percentage = 0.05;
-    accel_params.min_sensor_pedal_1 = 1000;
-    accel_params.min_sensor_pedal_2 = 1000;
-    accel_params.max_sensor_pedal_1 = 5000;
-    accel_params.max_sensor_pedal_2 = 5000;
+    AccelPedalParams_s accel_params;
+    accel_params.apps_1_min_pedal_travel_counts = 2000;
+    accel_params.apps_1_max_pedal_travel_counts = 3900; // inside the 90/4000 electrical fault window
+    accel_params.apps_2_min_pedal_travel_counts = 3900;
+    accel_params.apps_2_max_pedal_travel_counts = 2000;
+    accel_params.activation_threshold_percentage = 0.05;
     accel_params.deadzone_margin = .03;
     accel_params.implausibility_margin = 0.1;
-    accel_params.mechanical_activation_percentage = 0.4;
 
-    PedalsParams brake_params;
-    brake_params.min_pedal_1 = 2000;
-    brake_params.max_pedal_1 = 4000;
-    brake_params.min_pedal_2 = 2000;
-    brake_params.max_pedal_2 = 4000;
-    brake_params.activation_percentage = 0.05;
-    brake_params.min_sensor_pedal_1 = 1000;
-    brake_params.min_sensor_pedal_2 = 1000;
-    brake_params.max_sensor_pedal_1 = 5000;
-    brake_params.max_sensor_pedal_2 = 5000;
+    BrakePedalParams_s brake_params;
+    brake_params.min_brake = 2000;
+    brake_params.max_brake = 3900;
+    brake_params.activation_threshold_percentage = 0.05;
     brake_params.deadzone_margin = .03;
-    brake_params.implausibility_margin = 0.1;
     brake_params.mechanical_activation_percentage = 0.4;
-    PedalsSystem pedals(accel_params, brake_params);
+    brake_params.brake_high_plausibility_percentage = 0.05;
+    PedalsSystem pedals(gen_pedals_system_params(accel_params, brake_params));
 
-    PedalSensorData_s sense_data = {accel_params.min_pedal_1, accel_params.min_pedal_2, brake_params.min_pedal_1, brake_params.min_pedal_2};
+    PedalSensorData_s sense_data = {accel_params.apps_1_min_pedal_travel_counts, accel_params.apps_2_min_pedal_travel_counts, brake_params.min_brake, false};
     pedals.evaluatePedals(sense_data, 1000);
     debug_print_pedals(pedals.getPedalsSystemData());
 
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
-    sense_data = {3000, 3000, brake_params.min_pedal_1, brake_params.min_pedal_2};
+    sense_data = {3000, 3000, brake_params.min_brake, false};
     pedals.evaluatePedals(sense_data, 1010);
     debug_print_pedals(pedals.getPedalsSystemData());
 
@@ -131,62 +115,58 @@ TEST(PedalsSystemTesting, test_good_pedals)
 // T.4.3.4, T.4.2.7, T.4.2.10 FSAE rules 2025 v1
 TEST(PedalsSystemTesting, test_accel_and_brake_limits_plausibility)
 {
-    auto params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(params, params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
     // Create test pedal data
-    PedalSensorData_s test_pedal_good_val = {2045, 2045, 94, 3996}; // All values in a good range
+    PedalSensorData_s test_pedal_good_val = {2045, 2045, BRAKE_REST, false}; // All values in a good range
 
     // Create a vector of test cases for acceleration sensor implausibility
     std::vector<PedalSensorData_s> accel_test_cases = {
-        {0, 5000, 94, 3996},
-        {5000, 0, 94, 3996}
+        {0, 5000, BRAKE_REST, false},
+        {5000, 0, BRAKE_REST, false}};
 
-    };
-
-    // Create a vector of test cases for brake sensor implausibility
-    std::vector<PedalSensorData_s> brake_test_cases = {{94, 3996, 0, 5000}, {94, 3996, 5000, 0}};
+    // Brake load cell implausibility: below/above its electrical range, and brake high asserted with the load cell at rest
+    std::vector<PedalSensorData_s> brake_test_cases = {
+        {94, 3996, 0, false},
+        {94, 3996, 5000, false},
+        {94, 3996, BRAKE_REST, true}};
 
     // T.4.2.4 and T.4.2.10 (accel out of ranges min/max) testing
     for (const auto& test : accel_test_cases)
     {
-        // Test double brake mode
-        bool t_4_2_7 = get_result_of_double_brake_test(pedals, test);
+        bool t_4_2_7 = get_result_of_implausibility_duration_test(pedals, test);
         EXPECT_TRUE(t_4_2_7); // Expecting implausibility duration to be exceed for all because all values are out of range and beyond 100 ms duration
         EXPECT_TRUE(reset_pedals_system_implaus_time(pedals));
     }
 
-    // Ensure that all good is still good for double brake mode
-    bool t_4_2_7 = get_result_of_double_brake_test(pedals, test_pedal_good_val);
+    // Ensure that all good is still good
+    bool t_4_2_7 = get_result_of_implausibility_duration_test(pedals, test_pedal_good_val);
     EXPECT_FALSE(t_4_2_7);
     EXPECT_TRUE(reset_pedals_system_implaus_time(pedals));
 
-    // // T.4.3.4 brake testing
+    // T.4.3.4 brake testing
     for (const auto& test : brake_test_cases)
     {
-        // Test double brake mode
-        bool t_4_3_4 = get_result_of_double_brake_test(pedals, test);
+        bool t_4_3_4 = get_result_of_implausibility_duration_test(pedals, test);
         EXPECT_TRUE(t_4_3_4);
         EXPECT_TRUE(reset_pedals_system_implaus_time(pedals));
     }
 
-    // // Ensure that all good is still good for double brake mode
-    bool t_4_3_4 = get_result_of_double_brake_test(pedals, test_pedal_good_val);
+    // Ensure that all good is still good
+    bool t_4_3_4 = get_result_of_implausibility_duration_test(pedals, test_pedal_good_val);
     EXPECT_FALSE(t_4_3_4);
     EXPECT_TRUE(reset_pedals_system_implaus_time(pedals));
 }
 
 // T.4.2.4 FSAE rules 2025 v1 (accel vals not within 10 percent of each other)
-TEST(PedalsSystemTesting, test_accel_and_brake_percentages_implausibility)
+TEST(PedalsSystemTesting, test_accel_percentages_implausibility)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
-    PedalSensorData_s test_pedal_half_pressed_one = {2045, 94, 94, 3996};
-    PedalSensorData_s test_pedal_half_pressed_two = {94, 2045, 94, 3996};
-    PedalSensorData_s test_pedal_not_pressed = {94, 3996, 94, 3996};
-    PedalSensorData_s test_pedal_half_pressed = {2045, 2045, 94, 3996};
+    PedalSensorData_s test_pedal_half_pressed_one = {2045, 94, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_half_pressed_two = {94, 2045, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_not_pressed = {94, 3996, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_half_pressed = {2045, 2045, BRAKE_REST, false};
 
     std::vector<std::tuple<PedalSensorData_s, bool>> test_cases = {
         {test_pedal_half_pressed_one, true},
@@ -200,7 +180,7 @@ TEST(PedalsSystemTesting, test_accel_and_brake_percentages_implausibility)
         const auto& sensor_data = std::get<0>(test_case);
         bool expected_result = std::get<1>(test_case);
 
-        bool res = get_result_of_double_brake_test(pedals, sensor_data);
+        bool res = get_result_of_implausibility_duration_test(pedals, sensor_data);
         EXPECT_EQ(res, expected_result);
         EXPECT_TRUE(reset_pedals_system_implaus_time(pedals));
     }
@@ -209,42 +189,36 @@ TEST(PedalsSystemTesting, test_accel_and_brake_percentages_implausibility)
 // EV.4.7.1 and EV 4.7.2 FSAE rules 2025 v1
 TEST(PedalsSystemTesting, test_accel_and_brake_pressed_at_same_time_and_activation)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
     // testing with example half pressed values
-    PedalSensorData_s test_pedal_val_half_pressed = {2045, 2045, 2045, 2045};
+    PedalSensorData_s test_pedal_val_half_pressed = {2045, 2045, BRAKE_HALF, false};
 
     pedals.evaluatePedals(test_pedal_val_half_pressed, 1000);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_pressed);
-    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_pressed);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pressed);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_brake_pressed);
     EXPECT_TRUE(pedals.getPedalsSystemData().brake_and_accel_pressed_implausibility_high);
 
     // remove pressing both pedals
-    PedalSensorData_s test_pedal_val_unpressed = {94, 3996, 94, 3996};
+    PedalSensorData_s test_pedal_val_unpressed = {94, 3996, BRAKE_REST, false};
     pedals.evaluatePedals(test_pedal_val_unpressed, 1100);
-    EXPECT_FALSE(pedals.getPedalsSystemData().accel_is_pressed);
-    EXPECT_FALSE(pedals.getPedalsSystemData().brake_is_pressed);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_accel_pressed);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_brake_pressed);
     EXPECT_FALSE(pedals.getPedalsSystemData().brake_and_accel_pressed_implausibility_high);
-
-    // Future Implementation: test with real values from the car
 }
 
 // T.4.2.5 FSAE rules 2025 v1
 TEST(PedalsSystemTesting, test_implausibility_duration)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
-    PedalSensorData_s test_pedal_data = {2045, 2045, 2045, 2045};
+    PedalSensorData_s test_pedal_data = {2045, 2045, BRAKE_HALF, false};
 
     // Testing accel and brake pressed together
     pedals.evaluatePedals(test_pedal_data, 1000);
     EXPECT_TRUE(pedals.getPedalsSystemData().brake_and_accel_pressed_implausibility_high);
-    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_pressed);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_pressed);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_brake_pressed);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pressed);
     EXPECT_FALSE(pedals.getPedalsSystemData().implausibility_has_exceeded_max_duration);
 
     pedals.evaluatePedals(test_pedal_data, 1110);
@@ -252,302 +226,314 @@ TEST(PedalsSystemTesting, test_implausibility_duration)
 }
 
 // EV.4.7.2 a FSAE rules 2025 v1
-TEST(PedalsSystemTesting, implausibility_latching_until_accel_released_double_brake)
+TEST(PedalsSystemTesting, implausibility_latching_until_accel_released)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
     // create test data with both pedals pressed
-    PedalSensorData_s test_pedal_data = {2045, 2045, 2045, 2045};
+    PedalSensorData_s test_pedal_data = {2045, 2045, BRAKE_HALF, false};
 
     // create an implausibility in the acceleration pedal
-    EXPECT_TRUE(get_result_of_double_brake_test(pedals, test_pedal_data));
+    EXPECT_TRUE(get_result_of_implausibility_duration_test(pedals, test_pedal_data));
 
     // make acceleration pedal go out of range
     test_pedal_data.accel_1 = 5000;
     test_pedal_data.accel_2 = 0;
-    EXPECT_TRUE(get_result_of_double_brake_test(pedals, test_pedal_data));
+    EXPECT_TRUE(get_result_of_implausibility_duration_test(pedals, test_pedal_data));
 
-    // Release acceleration pedal and ensure implausibility sets to false
-    test_pedal_data.accel_1 = 94;
-    test_pedal_data.accel_2 = 3996;
-    test_pedal_data.brake_1 = 94;
-    test_pedal_data.brake_2 = 3996;
-    EXPECT_FALSE(get_result_of_double_brake_test(pedals, test_pedal_data));
+    // Release both pedals and ensure implausibility sets to false
+    test_pedal_data = {94, 3996, BRAKE_REST, false};
+    EXPECT_FALSE(get_result_of_implausibility_duration_test(pedals, test_pedal_data));
 }
 
 TEST(PedalsSystemTesting, implausibility_latching_and_accel_is_zero)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
-    // create test data with both pedals pressed
-    PedalSensorData_s test_pedal_data = {2045, 2045, 2045, 2045};
+    // create an implausibility by pressing both pedals
+    PedalSensorData_s test_pedal_data = {2045, 2045, BRAKE_HALF, false};
+    EXPECT_TRUE(get_result_of_implausibility_duration_test(pedals, test_pedal_data));
 
-    // create an implausibility in the acceleration pedal
-    EXPECT_TRUE(get_result_of_double_brake_test(pedals, test_pedal_data));
-
-    pedals.evaluatePedals(test_pedal_data, 1200);
-    // PedalSensorData_s test_not_pressed_pedal_data = {accel_params., 2045, 2045, 2045};
-    PedalSensorData_s test_not_pressed_pedal_data;
-    test_not_pressed_pedal_data.accel_1 = accel_params.max_pedal_1 - 1;
-    test_not_pressed_pedal_data.accel_2 = accel_params.max_pedal_2 - 1;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.max_pedal_1 - 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.max_pedal_2 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1200);
-
+    // release the brake but keep accel near full: the implausibility is latched, so accel stays 0
+    PedalSensorData_s accel_full_brake_released = {3950, 140, BRAKE_REST, false};
+    pedals.evaluatePedals(accel_full_brake_released, 1200);
     debug_print_pedals(pedals.getPedalsSystemData());
     EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
 
-
-    test_not_pressed_pedal_data.accel_1 = accel_params.max_pedal_1 - 50;
-    test_not_pressed_pedal_data.accel_2 = accel_params.max_pedal_2 - 50;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.min_pedal_1 - 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.min_pedal_1 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1200);
-
-    debug_print_pedals(pedals.getPedalsSystemData());
+    // release accel: this resets the latch
+    PedalSensorData_s released = {94, 3996, BRAKE_REST, false};
+    pedals.evaluatePedals(released, 1210);
     EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
 
-    test_not_pressed_pedal_data.accel_1 = accel_params.max_pedal_1 - 50;
-    test_not_pressed_pedal_data.accel_2 = accel_params.max_pedal_2 - 50;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.min_pedal_1 - 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.min_pedal_1 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1200);
-
-    debug_print_pedals(pedals.getPedalsSystemData());
-    EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
-
-    test_not_pressed_pedal_data.accel_1 = accel_params.max_pedal_1 - 50;
-    test_not_pressed_pedal_data.accel_2 = accel_params.max_pedal_2 - 50;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.min_pedal_1 - 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.min_pedal_1 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1200);
-
-    debug_print_pedals(pedals.getPedalsSystemData());
-    EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
-
-    // this should reset the error
-    test_not_pressed_pedal_data.accel_1 = accel_params.min_pedal_1 + 1;
-    test_not_pressed_pedal_data.accel_2 = accel_params.min_pedal_2 - 1;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.min_pedal_1 + 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.min_pedal_2 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1210);
-
-    debug_print_pedals(pedals.getPedalsSystemData());
-    EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
-
-    test_not_pressed_pedal_data.accel_1 = accel_params.max_pedal_1 - 1;
-    test_not_pressed_pedal_data.accel_2 = accel_params.max_pedal_2 + 1;
-
-    test_not_pressed_pedal_data.brake_1 = brake_params.min_pedal_1 + 1;
-    test_not_pressed_pedal_data.brake_2 = brake_params.min_pedal_2 - 1;
-    pedals.evaluatePedals(test_not_pressed_pedal_data, 1220);
+    // accel works again
+    pedals.evaluatePedals(accel_full_brake_released, 1220);
     debug_print_pedals(pedals.getPedalsSystemData());
     EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 1);
 }
 
 // testing accel and brake pedal percentage accuracies with deadzone
-TEST(PedalsSystemTesting, deadzone_removal_calc_double_brake_ped)
+TEST(PedalsSystemTesting, deadzone_removal_calc)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
-    // Test accel pedal with good values (0%, 100%)
-    PedalSensorData_s test_pedal_data = {94, 3996, 94, 3996};
+    // Test accel pedal with good values (0%, 50%, 100%)
+    PedalSensorData_s test_pedal_data = {94, 3996, BRAKE_REST, false};
     pedals.evaluatePedals(test_pedal_data, 1000);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
 
-    test_pedal_data = {2045, 2045, 94, 3996};
+    test_pedal_data = {2045, 2045, BRAKE_REST, false};
     pedals.evaluatePedals(test_pedal_data, 1100);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.5, 0.001);
 
-    test_pedal_data = {3996, 94, 94, 3996};
+    test_pedal_data = {3996, 94, BRAKE_REST, false};
     pedals.evaluatePedals(test_pedal_data, 1200);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 1, .001);
 
     // Testing brake pedal with good values (0%, 50%, 100%)
-    PedalSensorData_s test_brake_pedal_data = {94, 3996, 94, 3996};
+    PedalSensorData_s test_brake_pedal_data = {94, 3996, BRAKE_REST, false};
     pedals.evaluatePedals(test_brake_pedal_data, 1000);
     EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
 
-    test_brake_pedal_data = {94, 3996, 2045, 2045};
+    test_brake_pedal_data = {94, 3996, BRAKE_HALF, false};
     pedals.evaluatePedals(test_brake_pedal_data, 1100);
     EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.5, .001);
 
-    test_brake_pedal_data = {94, 3996, 3996, 94};
+    test_brake_pedal_data = {94, 3996, BRAKE_FULL, false};
     pedals.evaluatePedals(test_brake_pedal_data, 1200);
     EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 1, .001);
 }
 
 // testing mechanical brake and brake activation
-TEST(PedalsSystemTesting, brake_value_testing_double)
+TEST(PedalsSystemTesting, brake_value_testing)
 {
-    PedalSensorData_s test_pedal_data = {94, 3996, 872, 3218};
-    auto params = gen_positive_and_negative_slope_params();
+    auto brake_params = gen_brake_params();
+    brake_params.deadzone_margin = 0;
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), brake_params));
 
-    params.deadzone_margin = 0;
-    PedalsSystem pedals(params, params);
-
+    PedalSensorData_s test_pedal_data = {94, 3996, 1100, false}; // 20%
     pedals.evaluatePedals(test_pedal_data, 1000);
     EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.2, 0.001);
-    EXPECT_FALSE(pedals.getPedalsSystemData().brake_is_pressed);
-    EXPECT_FALSE(pedals.getPedalsSystemData().mech_brake_is_active);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_brake_pressed);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_mech_brake_active);
 
-    test_pedal_data = {94, 3996, 2045, 2045};
+    test_pedal_data = {94, 3996, BRAKE_HALF, false};
     pedals.evaluatePedals(test_pedal_data, 1100);
     EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.5, 0.001);
-    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_pressed);
-    EXPECT_TRUE(pedals.getPedalsSystemData().mech_brake_is_active);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_brake_pressed);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_mech_brake_active);
 }
 
 // checking to see that accel pedal can never be negative
-TEST(PedalsSystemTesting, check_accel_never_negative_double)
+TEST(PedalsSystemTesting, check_accel_never_negative)
 {
-    PedalSensorData_s test_pedal_data = {static_cast<uint32_t>(-1000), static_cast<uint32_t>(-3000), 94, 3996};
-    auto params = gen_positive_and_negative_slope_params();
-
-    PedalsSystem pedals(params, params);
-    params.deadzone_margin = 0;
+    PedalSensorData_s test_pedal_data = {0, 0, BRAKE_REST, false}; // both APPS below MIN_VALID_SENSOR_COUNTS (open circuit)
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
     pedals.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0.0);
 }
 
 // testing that accel pedal marks as pressed
 TEST(PedalsSystemTesting, check_accel_pressed)
 {
-    PedalSensorData_s test_pedal_data = {2045, 2045, 94, 3996};
     auto params = gen_positive_and_negative_slope_params();
     params.deadzone_margin = .0;
+    const auto brake_params = gen_brake_params();
 
-    PedalsSystem pedals(params, params);
+    std::vector<std::tuple<PedalSensorData_s, bool>> test_cases = {
+        {{2045, 2045, BRAKE_REST, false}, true},
+        {{2145, 1945, BRAKE_REST, false}, true},
+        {{static_cast<uint16_t>(params.apps_1_min_pedal_travel_counts + 2), static_cast<uint16_t>(params.apps_2_min_pedal_travel_counts - 4), BRAKE_REST, false}, false},
+        {{94, 3996, BRAKE_REST, false}, false},
+        {{194, 3896, BRAKE_REST, false}, false},
+        {{294, 3796, BRAKE_REST, false}, false},
+        {{1094, 2996, BRAKE_REST, false}, true},
+        {{1194, 2896, BRAKE_REST, false}, true},
+    };
 
-    pedals.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_pressed);
+    for (const auto& test_case : test_cases)
+    {
+        PedalsSystem pedals(gen_pedals_system_params(params, brake_params));
+        pedals.evaluatePedals(std::get<0>(test_case), 1000);
+        EXPECT_EQ(pedals.getPedalsSystemData().is_accel_pressed, std::get<1>(test_case));
+    }
 
-
-    test_pedal_data = {872, 3218, 91, 3900};
-    PedalsSystem pedals2(params, params);
-    pedals2.evaluatePedals(test_pedal_data, 1000);
-    debug_print_pedals(pedals2.getPedalsSystemData());
-    EXPECT_FALSE(pedals2.getPedalsSystemData().accel_is_pressed);
-    EXPECT_NEAR(pedals2.getPedalsSystemData().accel_percent, 0.2, 0.001);
-
-    test_pedal_data = {2145, 1945, 94, 3996};
-    PedalsSystem pedals3(params, params);
-    pedals3.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals3.getPedalsSystemData().accel_is_pressed);
-
-    test_pedal_data = {params.min_pedal_1 + 2, params.min_pedal_2 - 4, params.min_pedal_1 - 4, params.min_pedal_2};
-    PedalsSystem pedals4(params, params);
-    pedals4.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_FALSE(pedals4.getPedalsSystemData().accel_is_pressed);
-
-    debug_print_pedals(pedals4.getPedalsSystemData());
-
-    test_pedal_data = {94, 3996, 94, 3996};
-    PedalsSystem pedals5(params, params);
-    pedals5.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_FALSE(pedals5.getPedalsSystemData().accel_is_pressed);
-
-    test_pedal_data = {194, 3896, 94, 3996};
-    PedalsSystem pedals6(params, params);
-    pedals6.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_FALSE(pedals6.getPedalsSystemData().accel_is_pressed);
-
-    test_pedal_data = {294, 3796, 94, 3996};
-    PedalsSystem pedals8(params, params);
-    pedals8.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_FALSE(pedals8.getPedalsSystemData().accel_is_pressed);
-
-    test_pedal_data = {1094, 2996, 94, 3996};
-    PedalsSystem pedals9(params, params);
-    pedals9.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals9.getPedalsSystemData().accel_is_pressed);
-
-    test_pedal_data = {1194, 2896, 04, 3996};
-    PedalsSystem pedals7(params, params);
-    pedals7.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals7.getPedalsSystemData().accel_is_pressed);
+    PedalsSystem pedals(gen_pedals_system_params(params, brake_params));
+    pedals.evaluatePedals({872, 3218, BRAKE_REST, false}, 1000);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_accel_pressed);
+    EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.2, 0.001);
 }
 
 TEST(PedalsSystemTesting, check_brake_pressed)
 {
-    PedalSensorData_s test_pedal_data = {94, 3996, 2045, 2045};
-    auto params = gen_positive_and_negative_slope_params();
-    params.deadzone_margin = .0;
+    auto brake_params = gen_brake_params();
+    brake_params.deadzone_margin = .0;
 
-    PedalsSystem pedals(params, params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), brake_params));
+    pedals.evaluatePedals({94, 3996, BRAKE_HALF, false}, 1000);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_brake_pressed);
 
-    pedals.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_pressed);
-
-    // Is supposed to fail, will be 0.2
-    test_pedal_data = {90, 3900, 872, 3218};
-    PedalsSystem pedals2(params, params);
-    pedals2.evaluatePedals(test_pedal_data, 1000);
-    EXPECT_FALSE(pedals2.getPedalsSystemData().brake_is_pressed);
+    PedalsSystem pedals2(gen_pedals_system_params(gen_positive_and_negative_slope_params(), brake_params));
+    pedals2.evaluatePedals({94, 3996, 1100, false}, 1000); // 20%, below the 25% activation
+    EXPECT_FALSE(pedals2.getPedalsSystemData().is_brake_pressed);
     EXPECT_NEAR(pedals2.getPedalsSystemData().brake_percent, 0.2, 0.001);
 }
 
 // testing that accel percent and accel implaus is marked when pedals are out of range
 TEST(PedalsSystemTesting, check_accel_oor)
 {
-    PedalSensorData_s test_pedal_oor_hi_val_accel = {5000, 0, 94, 3996};
-    PedalSensorData_s test_pedal_oor_lo_val_accel = {0, 5000, 94, 3996};
+    PedalSensorData_s test_pedal_oor_hi_val_accel = {5000, 0, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_oor_lo_val_accel = {0, 5000, BRAKE_REST, false};
 
-    auto params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(params, params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
     pedals.evaluatePedals(test_pedal_oor_hi_val_accel, 1000);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     pedals.evaluatePedals(test_pedal_oor_lo_val_accel, 1000);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
 }
 
 // T.4.2.4 FSAE rules 2025 v1 (accel vals not within 10 percent of each other) and no time has passed
-TEST(PedalsSystemTesting, test_accel_and_brake_percentages_implausibility_immediate_zero)
+TEST(PedalsSystemTesting, test_accel_percentages_implausibility_immediate_zero)
 {
-    auto accel_params = gen_positive_and_negative_slope_params();
-    auto brake_params = gen_positive_and_negative_slope_params();
-    PedalsSystem pedals(accel_params, brake_params);
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
 
-    PedalSensorData_s test_pedal_half_pressed_one = {2045, 94, 94, 3996};
-    PedalSensorData_s test_pedal_half_pressed = {2045, 2045, 94, 3996};
-    PedalSensorData_s test_pedal_not_pressed = {94, 3996, 94, 3996};
+    PedalSensorData_s test_pedal_half_pressed_one = {2045, 94, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_half_pressed = {2045, 2045, BRAKE_REST, false};
+    PedalSensorData_s test_pedal_not_pressed = {94, 3996, BRAKE_REST, false};
 
     pedals.evaluatePedals(test_pedal_half_pressed_one, 1000);
 
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
     // ensure that even if we go back to being plausible we are latching the fault
     pedals.evaluatePedals(test_pedal_half_pressed, 1000);
-    EXPECT_FALSE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     // this is false, but accel should still be zero
     EXPECT_FALSE(pedals.getPedalsSystemData().implausibility_has_exceeded_max_duration);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
 
     // ensure that even as time passes the implaus stays
     pedals.evaluatePedals(test_pedal_half_pressed_one, 2000);
-    EXPECT_TRUE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_TRUE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     EXPECT_NEAR(pedals.getPedalsSystemData().accel_percent, 0.0, 0.001);
 
     pedals.evaluatePedals(test_pedal_not_pressed, 3000);
 
-    EXPECT_FALSE(pedals.getPedalsSystemData().accel_is_implausible);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_accel_pedal_implausible);
     EXPECT_FALSE(pedals.getPedalsSystemData().implausibility_has_exceeded_max_duration);
+}
 
-    // ensure that
+/* -------------------- Brake load cell -------------------- */
+
+// Brake high asserted while the load cell reads (almost) nothing: the load cell has likely failed low or is unplugged
+TEST(PedalsSystemTesting, brake_high_with_load_cell_at_rest_is_implausible)
+{
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
+
+    pedals.evaluatePedals({94, 3996, BRAKE_REST, true}, 1000);
+    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_implausible);
+
+    // holding accel while the mismatch lasts past 100 ms cuts accel
+    PedalSensorData_s accel_with_mismatch = {2045, 2045, BRAKE_REST, true};
+    EXPECT_TRUE(get_result_of_implausibility_duration_test(pedals, accel_with_mismatch));
+    EXPECT_EQ(pedals.getPedalsSystemData().accel_percent, 0);
+}
+
+TEST(PedalsSystemTesting, brake_high_agreeing_with_load_cell_is_plausible)
+{
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
+
+    // hard braking, BSPD agrees
+    pedals.evaluatePedals({94, 3996, BRAKE_HALF, true}, 1000);
+    EXPECT_FALSE(pedals.getPedalsSystemData().brake_is_implausible);
+
+    // moderate braking below the BSPD threshold is normal
+    pedals.evaluatePedals({94, 3996, BRAKE_HALF, false}, 1010);
+    EXPECT_FALSE(pedals.getPedalsSystemData().brake_is_implausible);
+}
+
+// A load cell reading below its rest value (drift) must not count as braking
+TEST(PedalsSystemTesting, brake_below_rest_is_not_braking)
+{
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
+
+    pedals.evaluatePedals({94, 3996, BRAKE_REST - 200, false}, 1000);
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
+    EXPECT_FALSE(pedals.getPedalsSystemData().is_brake_pressed);
+    EXPECT_FALSE(pedals.getPedalsSystemData().brake_is_implausible);
+}
+
+TEST(PedalsSystemTesting, brake_negative_slope_load_cell)
+{
+    auto brake_params = gen_brake_params();
+    brake_params.min_brake = BRAKE_FULL; // rest reads high
+    brake_params.max_brake = BRAKE_REST; // full braking reads low
+    brake_params.deadzone_margin = 0;
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), brake_params));
+
+    pedals.evaluatePedals({94, 3996, BRAKE_FULL, false}, 1000);
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
+
+    pedals.evaluatePedals({94, 3996, BRAKE_HALF, false}, 1010);
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.5, 0.001);
+
+    pedals.evaluatePedals({94, 3996, BRAKE_FULL + 200, false}, 1020); // above rest for a negative slope cell
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
+}
+
+// Load cell outside its electrical range: implausible, and brake percent is forced to 0
+TEST(PedalsSystemTesting, brake_oor_zeroes_brake_percent)
+{
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
+
+    pedals.evaluatePedals({94, 3996, 4050, false}, 1000);
+    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_implausible);
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
+
+    pedals.evaluatePedals({94, 3996, 50, false}, 1010);
+    EXPECT_TRUE(pedals.getPedalsSystemData().brake_is_implausible);
+    EXPECT_NEAR(pedals.getPedalsSystemData().brake_percent, 0.0, 0.001);
+}
+
+TEST(PedalsSystemTesting, recalibrate_min_max)
+{
+    PedalsSystem pedals(gen_pedals_system_params(gen_positive_and_negative_slope_params(), gen_brake_params()));
+
+    // sweep both pedals through their travel
+    pedals.updateObservedPedalLimits({100, 3950, 480, false});
+    pedals.updateObservedPedalLimits({3900, 150, 3400, false});
+
+    // recalibrate with both pedals released
+    EXPECT_TRUE(pedals.recalibrateMinMax({100, 3950, 480, false}));
+
+    EXPECT_EQ(pedals.getAccelParams().apps_1_min_pedal_travel_counts, 100u);
+    EXPECT_EQ(pedals.getAccelParams().apps_1_max_pedal_travel_counts, 3900u);
+    EXPECT_EQ(pedals.getAccelParams().apps_2_min_pedal_travel_counts, 3950u); // negative slope
+    EXPECT_EQ(pedals.getAccelParams().apps_2_max_pedal_travel_counts, 150u);
+    EXPECT_EQ(pedals.getBrakeParams().min_brake, 480u);
+    EXPECT_EQ(pedals.getBrakeParams().max_brake, 3400u);
+}
+
+// recalibrating without pressing the pedals through their travel must keep the old calibration
+TEST(PedalsSystemTesting, recalibrate_min_max_rejects_small_span)
+{
+    auto accel_params = gen_positive_and_negative_slope_params();
+    auto brake_params = gen_brake_params();
+    PedalsSystem pedals(gen_pedals_system_params(accel_params, brake_params));
+
+    // pedals only wiggled around rest
+    pedals.updateObservedPedalLimits({100, 3950, 480, false});
+    pedals.updateObservedPedalLimits({110, 3940, 490, false});
+
+    EXPECT_FALSE(pedals.recalibrateMinMax({100, 3950, 480, false}));
+    EXPECT_EQ(pedals.getAccelParams().apps_1_min_pedal_travel_counts, accel_params.apps_1_min_pedal_travel_counts);
+    EXPECT_EQ(pedals.getAccelParams().apps_1_max_pedal_travel_counts, accel_params.apps_1_max_pedal_travel_counts);
+    EXPECT_EQ(pedals.getAccelParams().apps_2_min_pedal_travel_counts, accel_params.apps_2_min_pedal_travel_counts);
+    EXPECT_EQ(pedals.getAccelParams().apps_2_max_pedal_travel_counts, accel_params.apps_2_max_pedal_travel_counts);
+    EXPECT_EQ(pedals.getBrakeParams().min_brake, brake_params.min_brake);
+    EXPECT_EQ(pedals.getBrakeParams().max_brake, brake_params.max_brake);
 }

@@ -33,6 +33,11 @@ extern etl::delegate<bool()> arePedalsCalibrating;
  */
 void initializeAllSystems();
 
+/**
+ * Reads the accel (APPS 1/2), brake load cell, and brake high values from ADCInterface and evaluates the pedals.
+ */
+::HT_TASK::TaskResponse samplePedalsTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
 ::HT_TASK::TaskResponse enqueuePedalsCANDataTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 ::HT_TASK::TaskResponse updatePedalsCalibrationTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);

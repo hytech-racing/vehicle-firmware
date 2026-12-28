@@ -1,110 +1,85 @@
 #include "PedalsSystem.hpp"
 
-#include <math.h>
-
 
 void PedalsSystem::evaluatePedals(PedalSensorData_s pedals_data, unsigned long curr_millis)
 {
-    int accel_1 = static_cast<int>(pedals_data.accel_1);
-    int accel_2 = static_cast<int>(pedals_data.accel_2);
-    int brake_1 = static_cast<int>(pedals_data.brake_1);
-    int brake_2 = static_cast<int>(pedals_data.brake_2);
+    // pedals_data is populated by the ADCInterface
+    uint16_t apps_1_reading_counts = pedals_data.accel_1;
+    uint16_t apps_2_reading_counts = pedals_data.accel_2;
+    uint16_t brake_loadcell_reading_counts = pedals_data.brake_load_cell;
 
-    float accel1_scaled = _pedalsScaler(accel_1, static_cast<int>(_accel_params.max_pedal_1), static_cast<int>(_accel_params.min_pedal_1));
-    float accel2_scaled = _pedalsScaler(accel_2, static_cast<int>(_accel_params.max_pedal_2), static_cast<int>(_accel_params.min_pedal_2));
-    float brake1_scaled = _pedalsScaler(brake_1, static_cast<int>(_brake_params.max_pedal_1), static_cast<int>(_brake_params.min_pedal_1));
-    float brake2_scaled = _pedalsScaler(brake_2, static_cast<int>(_brake_params.max_pedal_2), static_cast<int>(_brake_params.min_pedal_2));
+    float apps_1_reading_pedal_travel = _convertRawCountsToPedalTravelPercentage(apps_1_reading_counts,
+                                                                                _pedal_system_params.accel_pedal_params.apps_1_min_pedal_travel_counts,
+                                                                                _pedal_system_params.accel_pedal_params.apps_1_max_pedal_travel_counts);
+    float apps_2_reading_pedal_travel = _convertRawCountsToPedalTravelPercentage(apps_2_reading_counts,
+                                                                                _pedal_system_params.accel_pedal_params.apps_2_min_pedal_travel_counts,
+                                                                                _pedal_system_params.accel_pedal_params.apps_2_max_pedal_travel_counts);
+
+    _system_data.is_accel_pedal_implausible = _isAccelPedalImplausible(apps_1_reading_pedal_travel,
+                                                                        apps_2_reading_pedal_travel,
+                                                                        apps_1_reading_counts,
+                                                                        apps_2_reading_counts,
+                                                                        _pedal_system_params.accel_pedal_params);
+
+    // NOTE: accel deadzone is removed in _calcOverallAccelPedalPercentage()
+    float accel_pedal_travel_percent = _calcOverallAccelPedalPercentage(apps_1_reading_pedal_travel, apps_2_reading_pedal_travel, _pedal_system_params.accel_pedal_params);
+    _system_data.accel_percent = accel_pedal_travel_percent; // already clamped to 0-1 by _removeDeadzone()
+
+    float brake_pedal_travel_percent = _removeDeadzone(_convertRawCountsToPedalTravelPercentage(brake_loadcell_reading_counts,
+                                                                                                _pedal_system_params.brake_pedal_params.min_brake,
+                                                                                                _pedal_system_params.brake_pedal_params.max_brake),
+                                                                                                _pedal_system_params.brake_pedal_params.deadzone_margin);
+    _system_data.brake_percent = brake_pedal_travel_percent; // already clamped to 0-1 by _removeDeadzone()
 
 
-    // std::c_systemData << "accel1_scaled " << accel1_scaled << std::endl;
-    // std::c_systemData << "accel2_scaled " << accel2_scaled << std::endl;
-    // std::c_systemData << "brake1_scaled " << brake1_scaled << std::endl;
-    // std::c_systemData << "brake2_scaled " << brake2_scaled << std::endl;
+    bool is_accel_pedal_pressed = accel_pedal_travel_percent > _pedal_system_params.accel_pedal_params.activation_threshold_percentage;
+    bool is_brake_pedal_pressed = brake_pedal_travel_percent > _pedal_system_params.brake_pedal_params.activation_threshold_percentage;
 
-    // FSAE Rules T.4.2.4
-    _system_data.brake_is_implausible = _evaluatePedalImplausibilities(brake1_scaled, brake2_scaled, brake_1, brake_2, _brake_params, IMPLAUSIBILITY_PERCENT);
-    _system_data.accel_is_implausible = _evaluatePedalImplausibilities(accel1_scaled, accel2_scaled, accel_1, accel_2, _accel_params, IMPLAUSIBILITY_PERCENT);
+    bool is_mech_brake_active = brake_pedal_travel_percent >= _pedal_system_params.brake_pedal_params.mechanical_activation_percentage;
 
-    float accel_percent = _pedalPercentage(accel1_scaled, accel2_scaled, _accel_params);
-    _system_data.accel_percent = std::max(accel_percent, 0.0f);
-    float brake_percent = _pedalPercentage(brake1_scaled, brake2_scaled, _brake_params);
-    _system_data.brake_percent = std::max(brake_percent, 0.0f);
+    _system_data.is_accel_pressed = is_accel_pedal_pressed;
+    _system_data.is_brake_pressed = is_brake_pedal_pressed;
+    _system_data.is_mech_brake_active = is_mech_brake_active;
+    // APPS / brake pedal plausibility check (EV.4.7): uses the rules 25% accel threshold, not the accel activation threshold.
+    bool is_accel_over_brake_plausibility_limit = accel_pedal_travel_percent > pedals_system_default_params::APPS_BRAKE_PLAUSIBILITY_ACCEL_PERCENT;
+    _system_data.brake_and_accel_pressed_implausibility_high = is_accel_over_brake_plausibility_limit && _system_data.is_mech_brake_active;
 
-    bool accel_pressed = accel_percent > _accel_params.activation_percentage;
-    bool brake_pressed = brake_percent > _brake_params.activation_percentage;
-    bool mech_brake_pressed = brake_percent >= _brake_params.mechanical_activation_percentage;
+    // Single brake load cell: there is no second sensor to compare against, so the brake is implausible when the load cell is
+    // out of its electrical range, or when BSPD says the driver is braking hard but the load cell reads (almost) nothing.
+    bool is_brake_pedal_oor = _isSensorOutOfElectricalRange(brake_loadcell_reading_counts);
+    bool brake_high_mismatch = pedals_data.brake_high && (brake_pedal_travel_percent < _pedal_system_params.brake_pedal_params.brake_high_plausibility_percentage);
+    _system_data.brake_is_implausible = is_brake_pedal_oor || brake_high_mismatch;
 
-    _system_data.accel_is_pressed = accel_pressed;
-    _system_data.brake_is_pressed = brake_pressed;
-    _system_data.mech_brake_is_active = mech_brake_pressed;
-    _system_data.brake_and_accel_pressed_implausibility_high = accel_pressed && _system_data.brake_is_pressed;
+    bool is_accel_pedal_oor = (_isSensorOutOfElectricalRange(apps_1_reading_counts) || _isSensorOutOfElectricalRange(apps_2_reading_counts));
 
-    bool accel_pedal_oor =
-        (_evaluatePedalOOR(accel_1, static_cast<int>(_accel_params.min_sensor_pedal_1), static_cast<int>(_accel_params.max_sensor_pedal_1))
-         || _evaluatePedalOOR(accel_2, static_cast<int>(_accel_params.min_sensor_pedal_2), static_cast<int>(_accel_params.max_sensor_pedal_2)));
-    bool brake_pedal_oor =
-        (_evaluatePedalOOR(brake_1, static_cast<int>(_brake_params.min_sensor_pedal_1), static_cast<int>(_brake_params.max_sensor_pedal_1))
-         || _evaluatePedalOOR(brake_2, static_cast<int>(_brake_params.min_sensor_pedal_2), static_cast<int>(_brake_params.max_sensor_pedal_2)));
-    bool implausibility =
-        (_system_data.accel_is_implausible
-         || _system_data.brake_and_accel_pressed_implausibility_high
-         || _system_data.brake_is_implausible
-         || brake_pedal_oor
-         || accel_pedal_oor);
+    bool is_any_implausibility_present = (_system_data.is_accel_pedal_implausible
+                                        || _system_data.brake_and_accel_pressed_implausibility_high
+                                        || _system_data.brake_is_implausible
+                                        || is_accel_pedal_oor);
 
-    // std::c_systemData << "implaus " << implausibility <<std::endl;
-    // std::c_systemData << "accel_pedal_oor " << accel_pedal_oor <<std::endl;
-    // std::c_systemData << "brake_pedal_oor " << brake_pedal_oor <<std::endl;
-    // std::c_systemData << "accel_1 " << accel_1<<std::endl;
-    // std::c_systemData << "accel_2 " << accel_2<<std::endl;
-    // std::c_systemData << "brake_1 " << brake_1<<std::endl;
-    // std::c_systemData << "brake_2 " << brake_2<<std::endl;
-    if (implausibility && (_implausibility_start_time == 0))
+    if (is_any_implausibility_present && !_is_implausibility_timer_running)
     {
         _implausibility_start_time = curr_millis;
-    }
-    else if ((!implausibility) && ((_system_data.accel_percent <= ACCELERATION_PERCENT_LIMIT)))
+        _is_implausibility_timer_running = true;
+    } else if ((!is_any_implausibility_present) && ((_system_data.accel_percent <= _pedal_system_params.acceleration_percent_limit)))
     {
-        _implausibility_start_time = 0;
+        _is_implausibility_timer_running = false;
     }
 
-    if (implausibility)
+    if (is_any_implausibility_present)
     {
         _implausibility_occured = true;
-    }
-    else if (_implausibility_occured && _system_data.accel_percent <= ACCELERATION_PERCENT_LIMIT)
+    } else if (_implausibility_occured && _system_data.accel_percent <= _pedal_system_params.acceleration_percent_limit)
     {
         _implausibility_occured = false;
     }
 
-    _system_data.mech_brake_is_active = _system_data.brake_percent >= _brake_params.mechanical_activation_percentage;
-    _system_data.implausibility_has_exceeded_max_duration = _maxDurationOfImplausibilityExceeded(curr_millis);
+    _system_data.implausibility_has_exceeded_max_duration = _isMaxDurationOfImplausibilityExceeded(curr_millis);
 
-    // std::c_systemData << "implaus "<< _implaus_occured <<std::endl;
     _system_data.accel_percent = (_implausibility_occured) ? 0 : _system_data.accel_percent;
-    // we dont care if brake is implaus, as long as it isnt oor (likely errored)
-    _system_data.brake_percent = (brake_pedal_oor) ? 0 : _system_data.brake_percent;
+    _system_data.brake_percent = (is_brake_pedal_oor) ? 0 : _system_data.brake_percent;
 
     return;
-}
-
-void PedalsSystem::recalibrateMinMax(const PedalSensorData_s& curr_values)
-{
-
-    // If pedal is near 0% travel and is closer to the observed max, then this sensor is a negative coefficient.
-    bool accel_1_flipped = std::abs((int)curr_values.accel_1 - (int)max_observed_accel_1) < std::abs((int)curr_values.accel_1 - (int)min_observed_accel_1);
-    bool accel_2_flipped = std::abs((int)curr_values.accel_2 - (int)max_observed_accel_2) < std::abs((int)curr_values.accel_2 - (int)min_observed_accel_2);
-    bool brake_1_flipped = std::abs((int)curr_values.brake_1 - (int)max_observed_brake_1) < std::abs((int)curr_values.brake_1 - (int)min_observed_brake_1);
-    bool brake_2_flipped = std::abs((int)curr_values.brake_2 - (int)max_observed_brake_2) < std::abs((int)curr_values.brake_2 - (int)min_observed_brake_2);
-
-    _accel_params.min_pedal_1 = accel_1_flipped ? max_observed_accel_1 : min_observed_accel_1;
-    _accel_params.max_pedal_1 = accel_1_flipped ? min_observed_accel_1 : max_observed_accel_1;
-    _accel_params.min_pedal_2 = accel_2_flipped ? max_observed_accel_2 : min_observed_accel_2;
-    _accel_params.max_pedal_2 = accel_2_flipped ? min_observed_accel_2 : max_observed_accel_2;
-    _brake_params.min_pedal_1 = brake_1_flipped ? max_observed_brake_1 : min_observed_brake_1;
-    _brake_params.max_pedal_1 = brake_1_flipped ? min_observed_brake_1 : max_observed_brake_1;
-    _brake_params.min_pedal_2 = brake_2_flipped ? max_observed_brake_2 : min_observed_brake_2;
-    _brake_params.max_pedal_2 = brake_2_flipped ? min_observed_brake_2 : max_observed_brake_2;
 }
 
 void PedalsSystem::updateObservedPedalLimits(const PedalSensorData_s& curr_values)
@@ -113,36 +88,72 @@ void PedalsSystem::updateObservedPedalLimits(const PedalSensorData_s& curr_value
     max_observed_accel_1 = std::max(max_observed_accel_1, curr_values.accel_1);
     min_observed_accel_2 = std::min(min_observed_accel_2, curr_values.accel_2);
     max_observed_accel_2 = std::max(max_observed_accel_2, curr_values.accel_2);
-    min_observed_brake_1 = std::min(min_observed_brake_1, curr_values.brake_1);
-    max_observed_brake_1 = std::max(max_observed_brake_1, curr_values.brake_1);
-    min_observed_brake_2 = std::min(min_observed_brake_2, curr_values.brake_2);
-    max_observed_brake_2 = std::max(max_observed_brake_2, curr_values.brake_2);
+    min_observed_brake = std::min(min_observed_brake, curr_values.brake_load_cell);
+    max_observed_brake = std::max(max_observed_brake, curr_values.brake_load_cell);
 }
 
-float PedalsSystem::_pedalPercentage(float scaled_pedal_1, float scaled_pedal_2, const PedalsParams& params)
+bool PedalsSystem::recalibrateMinMax(const PedalSensorData_s& curr_values)
+{
+    // Only apply a sensor's calibration if it was pressed through its travel. Otherwise its span is a few counts of noise.
+    const auto has_valid_span = [](uint16_t min_observed, uint16_t max_observed) {
+        return (max_observed >= min_observed) && ((max_observed - min_observed) >= pedals_system_default_params::MIN_CALIBRATION_SPAN_COUNTS);
+    };
+    const bool is_accel_span_valid = has_valid_span(min_observed_accel_1, max_observed_accel_1) && has_valid_span(min_observed_accel_2, max_observed_accel_2);
+    const bool is_brake_span_valid = has_valid_span(min_observed_brake, max_observed_brake);
+
+    if (is_accel_span_valid)
+    {
+        // If pedal is near 0% travel and is closer to the observed max, then this sensor is a negative coefficient.
+        bool is_accel_1_flipped = std::abs((int)curr_values.accel_1 - (int)max_observed_accel_1) < std::abs((int)curr_values.accel_1 - (int)min_observed_accel_1);
+        bool is_accel_2_flipped = std::abs((int)curr_values.accel_2 - (int)max_observed_accel_2) < std::abs((int)curr_values.accel_2 - (int)min_observed_accel_2);
+
+        _pedal_system_params.accel_pedal_params.apps_1_min_pedal_travel_counts = is_accel_1_flipped ? max_observed_accel_1 : min_observed_accel_1;
+        _pedal_system_params.accel_pedal_params.apps_1_max_pedal_travel_counts = is_accel_1_flipped ? min_observed_accel_1 : max_observed_accel_1;
+        _pedal_system_params.accel_pedal_params.apps_2_min_pedal_travel_counts = is_accel_2_flipped ? max_observed_accel_2 : min_observed_accel_2;
+        _pedal_system_params.accel_pedal_params.apps_2_max_pedal_travel_counts = is_accel_2_flipped ? min_observed_accel_2 : max_observed_accel_2;
+    }
+
+    if (is_brake_span_valid)
+    {
+        // The brake load cell should be mounted so its reading rises with brake force, so no flip check: rest = min, full braking = max.
+        _pedal_system_params.brake_pedal_params.min_brake = min_observed_brake;
+        _pedal_system_params.brake_pedal_params.max_brake = max_observed_brake;
+    }
+
+    return is_accel_span_valid && is_brake_span_valid;
+}
+
+float PedalsSystem::_calcOverallAccelPedalPercentage(float apps_1_reading_pedal_travel, float apps_2_reading_pedal_travel, const AccelPedalParams_s& params)
 {
     const float divider = 2.0;
-    float percent = (static_cast<float>(scaled_pedal_1) + static_cast<float>(scaled_pedal_2)) / divider;
+    float percent = (apps_1_reading_pedal_travel + apps_2_reading_pedal_travel) / divider;
     return _removeDeadzone(percent, params.deadzone_margin);
 }
 
-float PedalsSystem::_pedalsScaler(int pedal_val, int max_pedal, int min_pedal)
+float PedalsSystem::_convertRawCountsToPedalTravelPercentage(uint16_t curr_sensor_reading_counts,
+                                                             uint16_t min_pedal_travel_sensor_reading_counts,
+                                                             uint16_t max_pedal_travel_sensor_reading_counts)
 {
-    if (max_pedal > min_pedal)
+    const int32_t reading = static_cast<int32_t>(curr_sensor_reading_counts);
+    const int32_t min_counts = static_cast<int32_t>(min_pedal_travel_sensor_reading_counts);
+    const int32_t max_counts = static_cast<int32_t>(max_pedal_travel_sensor_reading_counts);
+    if (max_counts == min_counts)
     {
-        return ::fabs(static_cast<float>(pedal_val - min_pedal)) / ::fabs(static_cast<float>(max_pedal - min_pedal));
+        return 0.0f; // uncalibrated, avoid dividing by zero
     }
 
-    return ::fabs(static_cast<float>(min_pedal - pedal_val)) / ::fabs(static_cast<float>(max_pedal - min_pedal));
+    // Signed: for a negative slope sensor (min > max) both differences are negative and cancel. A reading past rest comes out
+    // negative, so it does not count as pressing the pedal.
+    return static_cast<float>(reading - min_counts) / static_cast<float>(max_counts - min_counts);
 }
 
 
-bool PedalsSystem::_maxDurationOfImplausibilityExceeded(unsigned long curr_millis)
+bool PedalsSystem::_isMaxDurationOfImplausibilityExceeded(unsigned long curr_millis)
 {
 
-    if (_implausibility_start_time != 0)
+    if (_is_implausibility_timer_running)
     {
-        return ((curr_millis - _implausibility_start_time) > IMPLAUSIBILITY_DURATION);
+        return ((curr_millis - _implausibility_start_time) > _pedal_system_params.max_implausibility_duration_ms);
     }
     else
     {
@@ -150,67 +161,40 @@ bool PedalsSystem::_maxDurationOfImplausibilityExceeded(unsigned long curr_milli
     }
 }
 
-bool PedalsSystem::_evaluatePedalImplausibilities(
-    float pedal_1_scaled,
-    float pedal_2_scaled,
-    int pedal_data1_analog,
-    int pedal_data2_analog,
-    const PedalsParams& params,
-    float max_percent_diff)
+bool PedalsSystem::_isAccelPedalImplausible(float apps_1_reading_pedal_travel, float apps_2_reading_pedal_travel, uint16_t apps_1_reading_counts,
+                                            uint16_t apps_2_reading_counts, const AccelPedalParams_s& params)
 {
-    bool pedal1_min_max_implaus = _evaluateMinMaxPedalImplausibilities(
-        pedal_data1_analog,
-        static_cast<int>(params.min_pedal_1),
-        static_cast<int>(params.max_pedal_1),
-        params.implausibility_margin);
-    bool pedal2_min_max_implaus = _evaluateMinMaxPedalImplausibilities(
-        pedal_data2_analog,
-        static_cast<int>(params.min_pedal_2),
-        static_cast<int>(params.max_pedal_2),
-        params.implausibility_margin);
+    bool is_apps_1_outside_calib_range = _isReadingOutsideCalibratedRange(apps_1_reading_counts, params.apps_1_min_pedal_travel_counts,
+                                                                        params.apps_1_max_pedal_travel_counts, params.implausibility_margin);
+    bool is_apps_2_outside_calib_range = _isReadingOutsideCalibratedRange(apps_2_reading_counts, params.apps_2_min_pedal_travel_counts,
+                                                                        params.apps_2_max_pedal_travel_counts, params.implausibility_margin);
 
-    bool sens_not_within_req_percent = ((::fabs(pedal_1_scaled - pedal_2_scaled)) > max_percent_diff); // DIVIDE BY 100
-    return pedal1_min_max_implaus || pedal2_min_max_implaus || sens_not_within_req_percent;
+    // FSAE T.4.2.4, check if they are within 10% of each other
+    bool are_apps_disagreeing = ((::fabs(apps_1_reading_pedal_travel - apps_2_reading_pedal_travel)) > _pedal_system_params.max_implausibility_pedal_travel_percent);
+
+    return is_apps_1_outside_calib_range || is_apps_2_outside_calib_range || are_apps_disagreeing;
 }
 
-bool PedalsSystem::_evaluatePedalOOR(int pedal_data, int min, int max)
+bool PedalsSystem::_isReadingOutsideCalibratedRange(uint16_t curr_sensor_reading_counts, uint16_t min_calib_pedal_travel_counts,
+                                                uint16_t max_calib_pedal_travel_counts, float implausibility_margin)
 {
-    return (pedal_data <= min || pedal_data >= max);
+    // order the calibrated values so a negative slope sensor (min > max) is handled the same as a positive slope one
+    const float low_counts = static_cast<float>(std::min(min_calib_pedal_travel_counts, max_calib_pedal_travel_counts));
+    const float high_counts = static_cast<float>(std::max(min_calib_pedal_travel_counts, max_calib_pedal_travel_counts));
+    const float margin_counts = (high_counts - low_counts) * implausibility_margin;
+
+    const float reading = static_cast<float>(curr_sensor_reading_counts);
+    return (reading < (low_counts - margin_counts)) || (reading > (high_counts + margin_counts));
 }
 
-bool PedalsSystem::_evaluateMinMaxPedalImplausibilities(int pedal_data, int min, int max, float implaus_margin_scale)
+bool PedalsSystem::_isSensorOutOfElectricalRange(uint16_t curr_sensor_reading_counts)
 {
-    bool pedal_swapped = false;
-    float pedal_margin = static_cast<float>(::abs(max - min)) * implaus_margin_scale;
-    if (min > max)
-    {
-        pedal_swapped = true;
-    }
-
-    // FSAE EV.5.5
-    // FSAE T.4.2.10
-    float float_pedal_data = static_cast<float>(pedal_data);
-    float min_float = static_cast<float>(min);
-    float max_float = static_cast<float>(max);
-    bool pedal_less_than_min = pedal_swapped ? (float_pedal_data > (min_float + pedal_margin)) : (float_pedal_data < (min_float - pedal_margin));
-    bool pedal_greater_than_max = pedal_swapped ? (float_pedal_data < (max_float - pedal_margin)) : (float_pedal_data > (max_float + pedal_margin));
-    return pedal_less_than_min || pedal_greater_than_max;
+    return (curr_sensor_reading_counts <= pedals_system_default_params::MIN_VALID_SENSOR_COUNTS) || (curr_sensor_reading_counts >= pedals_system_default_params::MAX_VALID_SENSOR_COUNTS);
 }
 
-float PedalsSystem::_removeDeadzone(float conversion_input, float deadzone)
+float PedalsSystem::_removeDeadzone(float pedal_travel_percentage, float deadzone)
 {
-    // Your conversion input is basically pedal data over abs(max-min) to get it betwen 0-1. Then deadzone is removed from it.
-    const float onner = 1.0;
-    float range = onner - (deadzone * 2);
-    // e.g. vals from 0 to 1, deadzone is .05, range is .9
-    // subtract deadzone to be -.05 to .95 & clamp at 0
-    float _system_data = std::max(conversion_input - deadzone, 0.0f); // max(1010 - 0.03, 0)
-    // values now are 0 to .95
-    // divide by range of values to scale up (.9)
-    _system_data /= range; // 1074.43617
-    // values are now 0 to 1.0555...
-    // clamp at 0 to 1
-    _system_data = std::min(_system_data, 1.0f); // min(_systemData, 1)
-
-    return _system_data;
+    const float usable_range = 1.0f - (2.0f * deadzone);
+    const float travel_without_deadzone = (pedal_travel_percentage - deadzone) / usable_range;
+    return std::min(std::max(travel_without_deadzone, 0.0f), 1.0f);
 }

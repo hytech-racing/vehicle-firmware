@@ -16,8 +16,7 @@ const PedalsParams accel_params = {
     .max_sensor_pedal_1 = 4000,
     .max_sensor_pedal_2 = 4000,
     .deadzone_margin = .03,
-    .implausibility_margin = IMPLAUSIBILITY_PERCENT,
-    .mechanical_activation_percentage = 0.05};
+    .implausibility_margin = IMPLAUSIBILITY_PERCENT};
 
 const PedalsParams brake_params = {
     .min_pedal_1 = 1100,
@@ -130,15 +129,15 @@ void loop()
     // Serial.print("Brake 2: ");
     // Serial.println(pedal_sensor_data.brake_2);
     // Serial.print("Accel Implausible: ");
-    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().accel_is_implausible);
+    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().is_accel_pedal_implausible);
     // Serial.print("Brake Implausible: ");
     // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().brake_is_implausible);
     // Serial.print("Brake Pressed: ");
-    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().brake_is_pressed);
+    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().is_brake_pressed);
     // Serial.print("Accel Pressed: ");
-    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().accel_is_pressed);
+    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().is_accel_pressed);
     // Serial.print("Mech Brake Active: ");
-    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().mech_brake_is_active);
+    // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().is_mech_brake_active);
     // Serial.print("Brake and Accel Implausibility High: ");
     // Serial.println(PedalsSystemInstance::instance().get_pedals_system_data().brake_and_accel_pressed_implausibility_high);
     // Serial.print("Implausibility has exceeded max duration: ");

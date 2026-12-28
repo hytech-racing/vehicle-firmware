@@ -13,34 +13,30 @@ void initializeAllSystems()
     NeopixelControllerInstance::instance().init();
 
     /* Pedals System */
-    PedalsParams accel_params = {
-        .min_pedal_1 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR),
-        .min_pedal_2 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR),
-        .max_pedal_1 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR),
-        .max_pedal_2 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR),
-        .activation_percentage = VCFSystems::ACCEL_ACTIVATION_PERCENTAGE,
-        .min_sensor_pedal_1 = VCFSystems::ACCEL_MIN_SENSOR_PEDAL_1,
-        .min_sensor_pedal_2 = VCFSystems::ACCEL_MIN_SENSOR_PEDAL_2,
-        .max_sensor_pedal_1 = VCFSystems::ACCEL_MAX_SENSOR_PEDAL_1,
-        .max_sensor_pedal_2 = VCFSystems::ACCEL_MAX_SENSOR_PEDAL_2,
-        .deadzone_margin = VCFSystems::ACCEL_DEADZONE_MARGIN,
-        .implausibility_margin = IMPLAUSIBILITY_PERCENT,
-        .mechanical_activation_percentage = VCFSystems::ACCEL_MECHANICAL_ACTIVATION_PERCENTAGE};
+    AccelPedalParams_s accel_params = {
+        .apps_1_min_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR)),
+        .apps_1_max_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR)),
+        .apps_2_min_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR)),
+        .apps_2_max_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR)),
+        .activation_threshold_percentage = VCFSystems::ACCEL_ACTIVATION_PERCENTAGE,
+        .deadzone_margin = pedals_system_default_params::ACCEL_DEADZONE_MARGIN,
+        .implausibility_margin = pedals_system_default_params::ACCEL_IMPLAUSIBILITY_MARGIN};
 
-    PedalsParams brake_params = {
-        .min_pedal_1 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_1_MIN_ADDR),
-        .min_pedal_2 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_2_MIN_ADDR),
-        .max_pedal_1 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_1_MAX_ADDR),
-        .max_pedal_2 = EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_2_MAX_ADDR),
-        .activation_percentage = VCFSystems::BRAKE_ACTIVATION_PERCENTAGE,
-        .min_sensor_pedal_1 = VCFSystems::BRAKE_MIN_SENSOR_PEDAL_1,
-        .min_sensor_pedal_2 = VCFSystems::BRAKE_MIN_SENSOR_PEDAL_2,
-        .max_sensor_pedal_1 = VCFSystems::BRAKE_MAX_SENSOR_PEDAL_1,
-        .max_sensor_pedal_2 = VCFSystems::BRAKE_MAX_SENSOR_PEDAL_2,
-        .deadzone_margin = VCFSystems::BRAKE_DEADZONE_MARGIN,
-        .implausibility_margin = IMPLAUSIBILITY_PERCENT,
-        .mechanical_activation_percentage = VCFSystems::BRAKE_MECHANICAL_ACTIVATION_PERCENTAGE};
-    PedalsSystemInstance::create(accel_params, brake_params); // pass in the two different params
+    BrakePedalParams_s brake_params = {
+        .min_brake = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_MIN_ADDR)),
+        .max_brake = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_MAX_ADDR)),
+        .activation_threshold_percentage = VCFSystems::BRAKE_ACTIVATION_PERCENTAGE,
+        .deadzone_margin = pedals_system_default_params::BRAKE_DEADZONE_MARGIN,
+        .mechanical_activation_percentage = VCFSystems::BRAKE_MECHANICAL_ACTIVATION_PERCENTAGE,
+        .brake_high_plausibility_percentage = VCFSystems::BRAKE_HIGH_PLAUSIBILITY_PERCENTAGE};
+
+    PedalsSystemParams_s pedal_system_params = {
+        .accel_pedal_params = accel_params,
+        .brake_pedal_params = brake_params,
+        .max_implausibility_duration_ms = pedals_system_default_params::MAX_IMPLAUSIBILITY_DURATION_MS,
+        .max_implausibility_pedal_travel_percent = pedals_system_default_params::MAX_IMPLAUSIBILITY_PEDAL_TRAVEL_PERCENT,
+        .acceleration_percent_limit = pedals_system_default_params::CLEAR_ACCEL_IMPLAUSE_PERCENT};
+    PedalsSystemInstance::create(pedal_system_params);
 
     /* Steering System */
     SteeringSystemParams_s steering_params = {
@@ -95,17 +91,31 @@ void initializeAllSystems()
     BuzzerControllerInstance::create();
 }
 
+HT_TASK::TaskResponse samplePedalsTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+{
+    ADCInterface& adc = ADCInterfaceInstance::instance();
+    const PedalSensorData_s pedal_sensor_data = {
+        .accel_1 = static_cast<uint16_t>(adc.getAccel1().raw),
+        .accel_2 = static_cast<uint16_t>(adc.getAccel2().raw),
+        .brake_load_cell = static_cast<uint16_t>(adc.getBrakeLoadCell().raw),
+        .brake_high = adc.isBrakeHigh()};
+
+    PedalsSystemInstance::instance().setPedalsSensorData(pedal_sensor_data); // kept for calibration and debug prints
+    PedalsSystemInstance::instance().evaluatePedals(pedal_sensor_data, sys_time::hal_millis());
+    return HT_TASK::TaskResponse::YIELD;
+}
+
 HT_TASK::TaskResponse enqueuePedalsCANDataTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     PEDALS_SYSTEM_DATA_t pedals_data = {};
 
-    pedals_data.accel_implausible = PedalsSystemInstance::instance().getPedalsSystemData().accel_is_implausible;
+    pedals_data.accel_implausible = PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pedal_implausible;
     pedals_data.brake_implausible = PedalsSystemInstance::instance().getPedalsSystemData().brake_is_implausible;
     pedals_data.brake_accel_implausibility = PedalsSystemInstance::instance().getPedalsSystemData().brake_and_accel_pressed_implausibility_high;
 
-    pedals_data.accel_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().accel_is_pressed;
-    pedals_data.brake_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().brake_is_pressed;
-    pedals_data.mechanical_brake_active = PedalsSystemInstance::instance().getPedalsSystemData().mech_brake_is_active;
+    pedals_data.accel_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pressed;
+    pedals_data.brake_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().is_brake_pressed;
+    pedals_data.mechanical_brake_active = PedalsSystemInstance::instance().getPedalsSystemData().is_mech_brake_active;
     pedals_data.implaus_exceeded_max_duration = PedalsSystemInstance::instance().getPedalsSystemData().implausibility_has_exceeded_max_duration;
 
 
@@ -124,18 +134,23 @@ HT_TASK::TaskResponse updatePedalsCalibrationTask(const unsigned long& sysMicros
     //          that are defined in the PedalsParam struct.
     PedalsSystemInstance::instance().updateObservedPedalLimits(PedalsSystemInstance::instance().getPedalsSensorData());
 
-    if (VCRInterfaceInstance::instance().arePedalsCalibrating())
+    // Apply and save once, when calibration starts (rising edge), instead of rewriting EEPROM every period while the button is held.
+    static bool was_calibrating = false;
+    const bool is_calibrating = VCRInterfaceInstance::instance().arePedalsCalibrating();
+    const bool did_calibration_start = is_calibrating && !was_calibrating;
+    was_calibrating = is_calibrating;
+
+    if (did_calibration_start)
     {
-        // PedalsSystemInstance::instance().recalibrate_min_max(VCFData_sInstance::instance().interface_data.pedal_sensor_data);
+        // A sensor whose observed span is too small keeps its old calibration (see recalibrateMinMax()), so rewriting its
+        // EEPROM values below just writes the same values back.
         PedalsSystemInstance::instance().recalibrateMinMax(PedalsSystemInstance::instance().getPedalsSensorData());
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().min_pedal_1);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().max_pedal_1);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().min_pedal_2);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().max_pedal_2);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_1_MIN_ADDR, PedalsSystemInstance::instance().getBrakeParams().min_pedal_1);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_1_MAX_ADDR, PedalsSystemInstance::instance().getBrakeParams().max_pedal_1);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_2_MIN_ADDR, PedalsSystemInstance::instance().getBrakeParams().min_pedal_2);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_2_MAX_ADDR, PedalsSystemInstance::instance().getBrakeParams().max_pedal_2);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_1_min_pedal_travel_counts);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_1_max_pedal_travel_counts);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_2_min_pedal_travel_counts);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_2_max_pedal_travel_counts);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_MIN_ADDR, PedalsSystemInstance::instance().getBrakeParams().min_brake);
+        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_MAX_ADDR, PedalsSystemInstance::instance().getBrakeParams().max_brake);
     }
 
     return HT_TASK::TaskResponse::YIELD;

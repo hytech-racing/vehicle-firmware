@@ -96,11 +96,11 @@ hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
     out.steering_system_data.interface_sensor_error = steering_sys.getSteeringSystemData().interface_sensor_error;
 
     // Pedals system
-    out.pedals_system_data.accel_is_implausible = pedals_sys.getPedalsSystemData().accel_is_implausible;
+    out.pedals_system_data.accel_is_implausible = pedals_sys.getPedalsSystemData().is_accel_pedal_implausible;
     out.pedals_system_data.brake_is_implausible = pedals_sys.getPedalsSystemData().brake_is_implausible;
-    out.pedals_system_data.brake_is_pressed = pedals_sys.getPedalsSystemData().brake_is_pressed;
-    out.pedals_system_data.accel_is_pressed = pedals_sys.getPedalsSystemData().accel_is_pressed;
-    out.pedals_system_data.mech_brake_is_active = pedals_sys.getPedalsSystemData().mech_brake_is_active;
+    out.pedals_system_data.brake_is_pressed = pedals_sys.getPedalsSystemData().is_brake_pressed;
+    out.pedals_system_data.accel_is_pressed = pedals_sys.getPedalsSystemData().is_accel_pressed;
+    out.pedals_system_data.mech_brake_is_active = pedals_sys.getPedalsSystemData().is_mech_brake_active;
     out.pedals_system_data.brake_and_accel_pressed_implausibility_high = pedals_sys.getPedalsSystemData().brake_and_accel_pressed_implausibility_high;
     out.pedals_system_data.implausibility_has_exceeded_max_duration = pedals_sys.getPedalsSystemData().implausibility_has_exceeded_max_duration;
     out.pedals_system_data.accel_percent = pedals_sys.getPedalsSystemData().accel_percent;

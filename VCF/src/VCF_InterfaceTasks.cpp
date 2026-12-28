@@ -31,7 +31,7 @@ void initializeAllInterfaces()
             .analog_steering_2_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_2_PIN,
             .accel_1_channel = VCFInterfaces::TEENSY_ACCEL_1_PIN,
             .accel_2_channel = VCFInterfaces::TEENSY_ACCEL_2_PIN,
-            .brake_1_channel = VCFInterfaces::TEENSY_BRAKE_1_PIN,
+            .brake_load_cell_channel = VCFInterfaces::TEENSY_BRAKE_LOAD_CELL_PIN,
             .brake_high_channel = VCFInterfaces::TEENSY_BRAKE_HIGH_PIN,
             .shdn_A_channel = VCFInterfaces::ADC_CHANNEL_SHDN_A,
             .shdn_B_channel = VCFInterfaces::ADC_CHANNEL_SHDN_B,
@@ -45,7 +45,7 @@ void initializeAllInterfaces()
             .strain_gauge_4_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_4,
             .strain_gauge_5_channel = VCFInterfaces::ADC_CHANNEL_STRAIN_GAUGE_5,
             .fl_load_cell_channel = VCFInterfaces::ADC_CHANNEL_FL_LOAD_CELL,
-            .fr_load_cell_channel = VCFInterfaces:ADC_CHANNEL_FR_LOAD_CELL,
+            .fr_load_cell_channel = VCFInterfaces::ADC_CHANNEL_FR_LOAD_CELL,
             .track_dist_1_channel = VCFInterfaces::ADC_CHANNEL_TRACK_DIST_1,
             .track_dist_2_channel = VCFInterfaces::ADC_CHANNEL_TRACK_DIST_2,
             .track_temp_channel = VCFInterfaces::ADC_CHANNEL_TRACK_TEMP},
@@ -59,8 +59,7 @@ void initializeAllInterfaces()
             .analog_steering_2_scale = VCFInterfaces::TEENSY_ANALOG_STEERING_2_SCALE,
             .accel_1_scale = VCFInterfaces::TEENSY_ACCEL_1_SCALE,
             .accel_2_scale = VCFInterfaces::TEENSY_ACCEL_2_SCALE,
-            .brake_1_scale = VCFInterfaces::TEENSY_BRAKE_1_SCALE,
-            .brake_high_scale = VCFInterfaces::TEENSY_BRAKE_HIGH_SCALE,
+            .brake_load_cell_scale = VCFInterfaces::TEENSY_BRAKE_LOAD_CELL_SCALE,
             .shdn_A_scale = VCFInterfaces::SHDN_SCALE,
             .shdn_B_scale = VCFInterfaces::SHDN_SCALE,
             .shdn_D_scale = VCFInterfaces::SHDN_SCALE,
@@ -87,8 +86,7 @@ void initializeAllInterfaces()
             .analog_steering_2_offset = VCFInterfaces::TEENSY_ANALOG_STEERING_2_OFFSET,
             .accel_1_offset = VCFInterfaces::TEENSY_ACCEL_1_OFFSET,
             .accel_2_offset = VCFInterfaces::TEENSY_ACCEL_2_OFFSET,
-            .brake_1_offset = VCFInterfaces::TEENSY_BRAKE_1_OFFSET,
-            .brake_high_offset = VCFInterfaces::TEENSY_BRAKE_HIGH_OFFSET,
+            .brake_load_cell_offset = VCFInterfaces::TEENSY_BRAKE_LOAD_CELL_OFFSET,
             .shdn_A_offset = VCFInterfaces::SHDN_OFFSET,
             .shdn_B_offset = VCFInterfaces::SHDN_OFFSET,
             .shdn_D_offset = VCFInterfaces::SHDN_OFFSET,
@@ -153,13 +151,11 @@ void initializeAllInterfaces()
 HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     // Converts the last ADS7953 sweep and starts the next one (all 16 channels, non-blocking).
-    ADCInterfaceInstance::instance().tick();
+    ADCInterfaceInstance::instance().tickADC();
     // Reads the Teensy-pin signals (blocking analogRead()s; the ADS7953 sweep runs in the background meanwhile).
     ADCInterfaceInstance::instance().tickTeensy();
     ADCInterfaceInstance::instance().updateFilteredValues(VCFInterfaces::LOADCELL_IIR_FILTER_ALPHA);
     OrbisInterfaceInstance::instance().sample();
-    // TODO: pedal sensors are no longer on the VCF ADC (rev 4). PedalsSystem gets no new
-    //       sensor data until the pedals source is wired back in via setPedalsSensorData().
     return HT_TASK::TaskResponse::YIELD;
 }
 

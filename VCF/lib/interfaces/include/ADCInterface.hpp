@@ -41,8 +41,8 @@ struct ADCChannels_s
     uint8_t analog_steering_2_channel;
     uint8_t accel_1_channel;
     uint8_t accel_2_channel;
-    uint8_t brake_1_channel;
-    uint8_t brake_high_channel;
+    uint8_t brake_load_cell_channel;
+    uint8_t brake_high_channel; // digital input (digitalRead), not analog
 
     // ADS7953 on CB
     uint8_t shdn_A_channel;
@@ -75,8 +75,7 @@ struct ADCScales_s
     float analog_steering_2_scale;
     float accel_1_scale;
     float accel_2_scale;
-    float brake_1_scale;
-    float brake_high_scale;
+    float brake_load_cell_scale;
 
     // ADS7953 on CB
     float shdn_A_scale;
@@ -109,8 +108,7 @@ struct ADCOffsets_s
     float analog_steering_2_offset;
     float accel_1_offset;
     float accel_2_offset;
-    float brake_1_offset;
-    float brake_high_offset;
+    float brake_load_cell_offset;
 
     // // ADS7953 on CB
     float shdn_A_offset;
@@ -151,8 +149,8 @@ struct TeensyReads_s
     AnalogConversion_s analog_steering_2;
     AnalogConversion_s accel_1;
     AnalogConversion_s accel_2;
-    AnalogConversion_s brake_1;
-    AnalogConversion_s brake_high;
+    AnalogConversion_s brake_load_cell;
+    bool brake_high; // BSPD brake high from VCR, read with digitalRead()
 };
 
 class ADCInterface
@@ -203,8 +201,8 @@ class ADCInterface
     AnalogConversion_s getAnalogSteering2();
     AnalogConversion_s getAccel1();
     AnalogConversion_s getAccel2();
-    AnalogConversion_s getBrake1();
-    AnalogConversion_s getBrakeHigh();
+    AnalogConversion_s getBrakeLoadCell();
+    bool isBrakeHigh();
     const TeensyReads_s &getTeensyReads() const { return _teensy_reads; }
 
     /* -------------------- Shutdown senses (ADC) -------------------- */

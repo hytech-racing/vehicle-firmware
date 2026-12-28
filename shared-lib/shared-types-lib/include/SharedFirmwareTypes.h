@@ -119,10 +119,10 @@ struct xy_vec
  */
 struct PedalSensorData_s
 {
-    uint32_t accel_1;
-    uint32_t accel_2;
-    uint32_t brake_1;
-    uint32_t brake_2;
+    uint16_t accel_1;
+    uint16_t accel_2;
+    uint16_t brake_load_cell;
+    bool brake_high; // BSPD brake high signal (VCR -> connector board -> VCF)
 };
 
 struct BrakeFluidPressureData_s
@@ -210,12 +210,12 @@ struct DashInputState_s
  */
 struct PedalsSystemData_s
 {
-    bool accel_is_implausible : 1;                        // Checks if either accel pedal is out of range OR they disagree by more than 10%
+    bool is_accel_pedal_implausible : 1;                  // Checks if either accel pedal is out of range OR they disagree by more than 10%
     bool brake_is_implausible : 1;                        // Checks if brake sensor is out of range.
-    bool brake_is_pressed : 1;                            // True if brake pedal is pressed beyond the specified activationPercentage.
-    bool accel_is_pressed : 1;                            // True if the accel pedal is pressed beyond the specified activationPercentage.
-    bool mech_brake_is_active : 1;                        // True if the brake pedal is pressed beyond mechanical_activation_percentage.
-    bool brake_and_accel_pressed_implausibility_high : 1; // If accel is pressed at all while mech_brake_is_active.
+    bool is_brake_pressed : 1;                            // True if brake pedal is pressed beyond the specified activationPercentage.
+    bool is_accel_pressed : 1;                            // True if the accel pedal is pressed beyond the specified activationPercentage.
+    bool is_mech_brake_active : 1;                        // True if the brake pedal is pressed beyond mechanical_activation_percentage.
+    bool brake_and_accel_pressed_implausibility_high : 1; // True if the mech brake is active while accel is above 25% (EV.4.7).
     bool implausibility_has_exceeded_max_duration : 1;    // True if implausibility lasts more than 100ms
     float accel_percent;
     float brake_percent;

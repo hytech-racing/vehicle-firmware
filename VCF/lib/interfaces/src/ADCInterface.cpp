@@ -61,7 +61,7 @@ void ADCInterface::init()
 {
     const auto& channels = _adc_parameters.channels;
     const uint8_t teensy_pins[] = {
-        channels.brake_1_channel,
+        channels.brake_load_cell_channel,
         channels.shdn_E_channel,
         channels.fl_suspot_channel,
         channels.fr_suspot_channel,
@@ -97,8 +97,8 @@ void ADCInterface::tickTeensy()
     _teensy_reads.analog_steering_2 = _readTeensyPin(channels.analog_steering_2_channel, scales.analog_steering_2_scale, offsets.analog_steering_2_offset);
     _teensy_reads.accel_1 = _readTeensyPin(channels.accel_1_channel, scales.accel_1_scale, offsets.accel_1_offset);
     _teensy_reads.accel_2 = _readTeensyPin(channels.accel_2_channel, scales.accel_2_scale, offsets.accel_2_offset);
-    _teensy_reads.brake_1 = _readTeensyPin(channels.brake_1_channel, scales.brake_1_scale, offsets.brake_1_offset);
-    _teensy_reads.brake_high = _readTeensyPin(channels.brake_high_channel, scales.brake_high_scale, offsets.brake_high_offset);
+    _teensy_reads.brake_load_cell = _readTeensyPin(channels.brake_load_cell_channel, scales.brake_load_cell_scale, offsets.brake_load_cell_offset);
+    _teensy_reads.brake_high = (digitalRead(channels.brake_high_channel) == HIGH);
 }
 
 /* -------------------- Teensy reads -------------------- */
@@ -112,8 +112,8 @@ AnalogConversion_s ADCInterface::getAnalogSteering1() { return _teensy_reads.ana
 AnalogConversion_s ADCInterface::getAnalogSteering2() { return _teensy_reads.analog_steering_2; }
 AnalogConversion_s ADCInterface::getAccel1() { return _teensy_reads.accel_1; }
 AnalogConversion_s ADCInterface::getAccel2() { return _teensy_reads.accel_2; }
-AnalogConversion_s ADCInterface::getBrake1() { return _teensy_reads.brake_1; }
-AnalogConversion_s ADCInterface::getBrakeHigh() { return _teensy_reads.brake_high; }
+AnalogConversion_s ADCInterface::getBrakeLoadCell() { return _teensy_reads.brake_load_cell; }
+bool ADCInterface::isBrakeHigh() { return _teensy_reads.brake_high; }
 
 /* -------------------- Shutdown senses (ADC) -------------------- */
 

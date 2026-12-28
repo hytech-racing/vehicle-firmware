@@ -10,12 +10,12 @@ void VCFInterface::receive_pedals_message(const CAN_message_t& msg, unsigned lon
 
     _curr_data.stamped_pedals.pedals_data.brake_and_accel_pressed_implausibility_high = pedals_msg.brake_accel_implausibility;
 
-    _curr_data.stamped_pedals.pedals_data.accel_is_implausible = pedals_msg.accel_implausible;
+    _curr_data.stamped_pedals.pedals_data.is_accel_pedal_implausible = pedals_msg.accel_implausible;
     _curr_data.stamped_pedals.pedals_data.brake_is_implausible = pedals_msg.brake_implausible;
 
-    _curr_data.stamped_pedals.pedals_data.mech_brake_is_active = pedals_msg.mechanical_brake_active;
-    _curr_data.stamped_pedals.pedals_data.brake_is_pressed = pedals_msg.brake_pedal_active;
-    _curr_data.stamped_pedals.pedals_data.accel_is_pressed = pedals_msg.accel_pedal_active;
+    _curr_data.stamped_pedals.pedals_data.is_mech_brake_active = pedals_msg.mechanical_brake_active;
+    _curr_data.stamped_pedals.pedals_data.is_brake_pressed = pedals_msg.brake_pedal_active;
+    _curr_data.stamped_pedals.pedals_data.is_accel_pressed = pedals_msg.accel_pedal_active;
 
     _curr_data.stamped_pedals.pedals_data.accel_percent = HT_CAN_accel_pedal_ro_fromS(static_cast<float>(pedals_msg.accel_pedal_ro));
     _curr_data.stamped_pedals.pedals_data.brake_percent = HT_CAN_brake_pedal_ro_fromS(static_cast<float>(pedals_msg.brake_pedal_ro));

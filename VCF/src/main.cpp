@@ -12,8 +12,8 @@ HT_SCHED::Scheduler& scheduler = HT_SCHED::Scheduler::getInstance();
 /* Task Declarations */
 HT_TASK::Task kick_watchdog_task(HT_TASK::DUMMY_FUNCTION, &kickWatchdogTask, VCFConstants::WATCHDOG_PRIORITY, VCFConstants::WATCHDOG_KICK_PERIOD_US);
 HT_TASK::Task async_main(HT_TASK::DUMMY_FUNCTION, &async_tasks::handle_async_main, VCFConstants::ASYNC_MAIN_PRIORITY, VCFConstants::ASYNC_MAIN_PERIOD_US);
-HT_TASK::Task adc0_sample(HT_TASK::DUMMY_FUNCTION, &readADC0Task, VCFConstants::PEDALS_SAMPLE_PRIORITY, VCFConstants::PEDALS_SAMPLE_PERIOD_US);
-HT_TASK::Task adc1_sample(HT_TASK::DUMMY_FUNCTION, &readADC1Task, VCFConstants::LOADCELL_SAMPLE_PRIORITY, VCFConstants::LOADCELL_SAMPLE_PERIOD_US);
+HT_TASK::Task adc_sample(HT_TASK::DUMMY_FUNCTION, &readADCTask, VCFConstants::LOADCELL_SAMPLE_PRIORITY, VCFConstants::LOADCELL_SAMPLE_PERIOD_US);
+HT_TASK::Task pedals_sample(HT_TASK::DUMMY_FUNCTION, &samplePedalsTask, VCFConstants::PEDALS_SAMPLE_PRIORITY, VCFConstants::PEDALS_SAMPLE_PERIOD_US);
 HT_TASK::Task
     pedals_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueuePedalsCANDataTask, VCFConstants::PEDALS_SEND_PRIORITY, VCFConstants::PEDALS_SEND_PERIOD_US);
 HT_TASK::Task
@@ -70,8 +70,8 @@ void setup()
     HT_SCHED::Scheduler::getInstance().schedule(fw_version_CAN_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(buzzer_control_task);
     HT_SCHED::Scheduler::getInstance().schedule(pedals_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(adc0_sample);
-    HT_SCHED::Scheduler::getInstance().schedule(adc1_sample);
+    HT_SCHED::Scheduler::getInstance().schedule(adc_sample);
+    HT_SCHED::Scheduler::getInstance().schedule(pedals_sample);
     HT_SCHED::Scheduler::getInstance().schedule(read_dash_GPIOs_task);
     HT_SCHED::Scheduler::getInstance().schedule(neopixels_task);
     HT_SCHED::Scheduler::getInstance().schedule(steering_evaluate);
@@ -120,8 +120,6 @@ namespace async_tasks
     HT_TASK::TaskResponse handle_async_main(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
     {
         handle_async_recvs();
-
-        PedalsSystemInstance::instance().evaluatePedals(PedalsSystemInstance::instance().getPedalsSensorData(), sys_time::hal_millis());
         return HT_TASK::TaskResponse::YIELD;
     }
 }; // namespace async_tasks
@@ -135,32 +133,32 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("Accel: \t");
     Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().accel_percent);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().accel_is_pressed);
+    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pressed);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().accel_is_implausible);
+    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pedal_implausible);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getAccelParams().min_pedal_1);
+    Serial.print(PedalsSystemInstance::instance().getAccelParams().apps_1_min_pedal_travel_counts);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getAccelParams().max_pedal_1);
+    Serial.print(PedalsSystemInstance::instance().getAccelParams().apps_1_max_pedal_travel_counts);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getAccelParams().min_pedal_2);
+    Serial.print(PedalsSystemInstance::instance().getAccelParams().apps_2_min_pedal_travel_counts);
     Serial.print("\t");
-    Serial.println(PedalsSystemInstance::instance().getAccelParams().max_pedal_2);
+    Serial.println(PedalsSystemInstance::instance().getAccelParams().apps_2_max_pedal_travel_counts);
     // Brake
     Serial.print("Brake: \t");
     Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().brake_percent);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().brake_is_pressed);
+    Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().is_brake_pressed);
     Serial.print("\t");
     Serial.print(PedalsSystemInstance::instance().getPedalsSystemData().brake_is_implausible);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getBrakeParams().min_pedal_1);
+    Serial.print(PedalsSystemInstance::instance().getBrakeParams().min_brake);
     Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getBrakeParams().max_pedal_1);
-    Serial.print("\t");
-    Serial.print(PedalsSystemInstance::instance().getBrakeParams().min_pedal_2);
-    Serial.print("\t");
-    Serial.println(PedalsSystemInstance::instance().getBrakeParams().max_pedal_2);
+    Serial.print(PedalsSystemInstance::instance().getBrakeParams().max_brake);
+    Serial.print("\tload cell: ");
+    Serial.print(PedalsSystemInstance::instance().getPedalsSensorData().brake_load_cell);
+    Serial.print("\tbrake high: ");
+    Serial.println(PedalsSystemInstance::instance().getPedalsSensorData().brake_high);
 
     /* Steering System Data */
     Serial.println("Steering Sensor Data: ");
@@ -225,7 +223,7 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getAcceleration2().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getBrake1().raw);
+    Serial.print(ADCInterfaceInstance::instance().getBrakeLoadCell().raw);
     Serial.print("\t");
     Serial.println(ADCInterfaceInstance::instance().getBrake2().raw);
     // Converted values
@@ -240,7 +238,7 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getAcceleration2().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getBrake1().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getBrakeLoadCell().conversion);
     Serial.print("\t");
     Serial.println(ADCInterfaceInstance::instance().getBrake2().conversion);
 

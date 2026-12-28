@@ -53,13 +53,13 @@ namespace VCFInterfaces
     constexpr pin TEENSY_ANALOG_STEERING_2_PIN = 21;
     constexpr pin TEENSY_ACCEL_1_PIN = 22;
     constexpr pin TEENSY_ACCEL_2_PIN = 23;
-    constexpr pin TEENSY_BRAKE_1_PIN = 27;
-    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32;
+    constexpr pin TEENSY_BRAKE_LOAD_CELL_PIN = 27;
+    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32; // digital input: pin 32 has no analog on Teensy 4.1
 
     /* Teensy read scaling and offsets */
     // TODO: calibrate. Old MCP3208 sus pot calibration was scale 0.01396, offset 150.8 (mm); not valid for Teensy analogRead.
-    constexpr float TEENSY_BRAKE_1_SCALE = 1.0f;
-    constexpr float TEENSY_BRAKE_1_OFFSET = 0.0f;
+    constexpr float TEENSY_BRAKE_LOAD_CELL_SCALE = 1.0f;
+    constexpr float TEENSY_BRAKE_LOAD_CELL_OFFSET = 0.0f;
     constexpr float TEENSY_SHDN_E_SCALE = 1.0f;
     constexpr float TEENSY_SHDN_E_OFFSET = 0.0f;
     constexpr float TEENSY_FL_SUSPOT_SCALE = 1.0f;
@@ -78,8 +78,6 @@ namespace VCFInterfaces
     constexpr float TEENSY_ACCEL_1_OFFSET = 0.0f;
     constexpr float TEENSY_ACCEL_2_SCALE = 1.0f;
     constexpr float TEENSY_ACCEL_2_OFFSET = 0.0f;
-    constexpr float TEENSY_BRAKE_HIGH_SCALE = 1.0f;
-    constexpr float TEENSY_BRAKE_HIGH_OFFSET = 0.0f;
 
     /* ADC scaling and offsets */
     // TODO: SHDN scale was calibrated on the MCP3208; re-check against the ADS7953 (2.5 V VREF) divider.
@@ -129,20 +127,12 @@ namespace VCFSystems
     constexpr uint32_t ACCEL_1_MAX_ADDR = 8;
     constexpr uint32_t ACCEL_2_MAX_ADDR = 12;
 
-    constexpr uint32_t BRAKE_1_MIN_ADDR = 16;
-    constexpr uint32_t BRAKE_2_MIN_ADDR = 20;
-    constexpr uint32_t BRAKE_1_MAX_ADDR = 24;
-    constexpr uint32_t BRAKE_2_MAX_ADDR = 28;
+    // Brake load cell. Kept at the old BRAKE_1 addresses; 20 and 28 (old BRAKE_2) are unused so nothing after them moves.
+    constexpr uint32_t BRAKE_MIN_ADDR = 16;
+    constexpr uint32_t BRAKE_MAX_ADDR = 24;
 
-    constexpr uint32_t ACCEL_MIN_SENSOR_PEDAL_1 = 90;
-    constexpr uint32_t ACCEL_MIN_SENSOR_PEDAL_2 = 90;
-    constexpr uint32_t ACCEL_MAX_SENSOR_PEDAL_1 = 4000;
-    constexpr uint32_t ACCEL_MAX_SENSOR_PEDAL_2 = 4000;
+    // APPS / brake electrical fault window: pedals_system_default_params::MIN/MAX_VALID_SENSOR_COUNTS (PedalsSystem.hpp)
 
-    constexpr uint32_t BRAKE_MIN_SENSOR_PEDAL_1 = 90;
-    constexpr uint32_t BRAKE_MIN_SENSOR_PEDAL_2 = 90;
-    constexpr uint32_t BRAKE_MAX_SENSOR_PEDAL_1 = 4000;
-    constexpr uint32_t BRAKE_MAX_SENSOR_PEDAL_2 = 4000;
 
 
     // Steering System Constants
@@ -166,11 +156,9 @@ namespace VCFSystems
 
     /* Pedals System */
     constexpr float ACCEL_ACTIVATION_PERCENTAGE = 0.10f;
-    constexpr float ACCEL_DEADZONE_MARGIN = 0.03f;
-    constexpr float ACCEL_MECHANICAL_ACTIVATION_PERCENTAGE = 0.05f;
     constexpr float BRAKE_ACTIVATION_PERCENTAGE = 0.50f;
-    constexpr float BRAKE_DEADZONE_MARGIN = 0.04f;
     constexpr float BRAKE_MECHANICAL_ACTIVATION_PERCENTAGE = 0.5f;
+    constexpr float BRAKE_HIGH_PLAUSIBILITY_PERCENTAGE = 0.05f; // TODO: tune against the BSPD brake high threshold
 
     /* Load cells */
     constexpr float LBS_TO_NEWTONS = 4.4482216153f;
