@@ -65,6 +65,16 @@ HT_TASK::Task update_brakelight_task(
 HT_TASK::Task teensy_adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_teensy_adc_task, VCRConstants::TEENSY_ADC_PRIORITY, VCRConstants::TEENSY_ADC_SAMPLE_PERIOD_US);
 HT_TASK::Task IOExpander_read_task(HT_TASK::DUMMY_FUNCTION, read_ioexpander, VCRConstants::IOEXPANDER_PRIORITY, VCRConstants::IOEXPANDER_SAMPLE_PERIOD_US);
 HT_TASK::Task mpb_adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_mpb_adc_task, VCRConstants::MPB_ADC_PRIORITY, VCRConstants::MPB_ADC_SAMPLE_PERIOD_US);
+HT_TASK::Task flowmeter_sample_task(
+    HT_TASK::DUMMY_FUNCTION,
+    run_sample_flowmeter_task,
+    VCRConstants::FLOWMETER_SAMPLE_PRIORITY,
+    VCRConstants::FLOWMETER_SAMPLE_PERIOD_US);
+HT_TASK::Task enqueue_flowmeter_CAN_task(
+    HT_TASK::DUMMY_FUNCTION,
+    enqueue_flowmeter_CAN_data,
+    VCRConstants::FLOWMETER_SEND_PRIORITY,
+    VCRConstants::FLOWMETER_SEND_PERIOD_US);
 HT_TASK::Task debug_state_print_task(HT_TASK::DUMMY_FUNCTION, debug_print, VCRConstants::DEBUG_PRIORITY, VCRConstants::DEBUG_PERIOD_US);
 
 void setup()
@@ -78,12 +88,6 @@ void setup()
     pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
 
 
-    // Flowmeter stuff
-    // pinMode(FLOWMETER_PIN, INPUT_PULLUP); //need to change based on aux uart
-    // pinMode(27, OUTPUT);
-    // digitalWrite(27, HIGH);
-
-    // attachInterrupt(digitalPinToInterrupt(FLOWMETER_PIN), countPulse, RISING);
     // pulseCount = 0;
 
     // Scheduler timing function
@@ -106,7 +110,8 @@ void setup()
     scheduler.schedule(enqueue_controls_CAN_task);
     scheduler.schedule(debug_state_print_task);
     scheduler.schedule(update_brakelight_task);
-    // scheduler.schedule(update_sample_flowmeter);
+    scheduler.schedule(flowmeter_sample_task);
+    scheduler.schedule(enqueue_flowmeter_CAN_task);
     scheduler.schedule(IOExpander_read_task);
     scheduler.schedule(run_enable_motor_cooling);
     scheduler.schedule(run_enable_inverter_cooling);

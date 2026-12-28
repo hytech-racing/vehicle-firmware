@@ -99,6 +99,10 @@ void initialize_all_interfaces()
             .thermistor_temp_offset = VCRInterfaces::COOLANT_TEMP_OFFSET});
     ADCInterfaceInstance::instance().init();
 
+    /* ---------- Flowmeter Interface ---------- */
+    FlowmeterInterfaceInstance::create(VCRInterfaces::TEENSY_COOLANT_MASS_FLOWRATE_PIN);
+    FlowmeterInterfaceInstance::instance().init();
+
     /* ---------- Ethernet Interface ---------- */
     VCREthernetInterfaceInstance::create();
     VCREthernetInterfaceInstance::instance().init_ethernet_device();
@@ -251,9 +255,19 @@ HT_TASK::TaskResponse enqueue_suspension_CAN_data(const unsigned long& sysMicros
     return HT_TASK::TaskResponse::YIELD;
 }
 
+HT_TASK::TaskResponse run_sample_flowmeter_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    FlowmeterInterfaceInstance::instance().tick(micros());
+    return HT_TASK::TaskResponse::YIELD;
+}
+
 HT_TASK::TaskResponse enqueue_flowmeter_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    DrivebrainInterfaceInstance::instance().handle_enqueue_flowmeter_CAN_data(FlowmeterInterfaceInstance::instance(), millis());
+    FLOWMETER_DATA_t flowmeter_msg;
+    // TODO: flow_rate is an unscaled int32 in HT_CAN, so this truncates to whole gpm (meter range is 0.53 - 9.2 gpm).
+    //       Add a scale factor to the CAN signal (or send a smaller unit) to keep the decimals.
+    flowmeter_msg.flow_rate = static_cast<int>(FlowmeterInterfaceInstance::instance().getFlowGPM());
+    CAN_util::enqueue_msg(&flowmeter_msg, &Pack_FLOWMETER_DATA_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 

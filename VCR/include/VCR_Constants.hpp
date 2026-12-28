@@ -222,6 +222,12 @@ namespace VCRConstants
     constexpr uint8_t FW_VERSION_CAN_PRIORITY = 17;
     constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz
 
+    constexpr uint8_t FLOWMETER_SAMPLE_PRIORITY = 18;
+    constexpr time_us FLOWMETER_SAMPLE_PERIOD_US = 50000; // 50 000 us = 20 Hz
+
+    constexpr uint8_t FLOWMETER_SEND_PRIORITY = 19;
+    constexpr time_us FLOWMETER_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
+
     constexpr uint8_t DEBUG_PRIORITY = 50;
     constexpr time_us DEBUG_PERIOD_US = 10000; // 10 000 us = 2 Hz
 

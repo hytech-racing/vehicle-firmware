@@ -85,6 +85,11 @@ void initialize_all_interfaces();
 ::HT_TASK::TaskResponse enqueue_suspension_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
 
 /**
+ * Updates the coolant flow rate from the flowmeter pulses counted since the last run.
+ */
+::HT_TASK::TaskResponse run_sample_flowmeter_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+
+/**
  * Handles sending flowmeter CAN message data
  */
 ::HT_TASK::TaskResponse enqueue_flowmeter_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT
