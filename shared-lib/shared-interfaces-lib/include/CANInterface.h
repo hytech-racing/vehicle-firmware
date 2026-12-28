@@ -5,6 +5,7 @@
 #include "etl/delegate.h"
 
 #include <cstdint>
+#include <cstring>
 
 
 /**
@@ -83,6 +84,61 @@ void process_ring_buffer(
     }
 }
 
+/**
+ * @brief CAN FD setup function for FlexCAN FD devices (Teensy 4.x CAN3 is the only FD-capable controller).
+ *
+ * Sets up 64-byte mailboxes so the controller can send and receive full CAN FD frames. Classic CAN frames (<= 8 bytes) are
+ * still sent and received on an FD bus; they arrive as a CANFD_message_t with edl == 0.
+ *
+ * IMPORTANT: setBaudRate(CANFD_timings_t) sets the CAN clock for ALL FlexCAN controllers, so this MUST be called BEFORE
+ * handle_CAN_setup() for the classic buses, or their bit timing will be wrong.
+ *
+ * @tparam CAN_DEVICE the type of FD CAN device being used (FlexCAN_T4FD<CAN3, ...>)
+ * @param CAN_dev ref to the CAN device to be setup
+ * @param timings the CAN FD timings (nominal + data bitrate) to set the device to have
+ * @param on_recv_func the receive function callback that will get registered to be ran on the receive of a CAN message
+ * @return false if no valid bit timing exists for the selected clock
+ */
+template <typename CAN_DEVICE>
+bool handle_CANFD_setup(CAN_DEVICE& CAN_dev, const CANFD_timings_t& timings, void (*on_recv_func)(const CANFD_message_t& msg))
+{
+    constexpr uint8_t MAILBOX_PAYLOAD_BYTES = 64;
+    constexpr uint8_t NUM_RX_MAILBOXES = 10;
+
+    CAN_dev.begin();
+    const bool set_baud = CAN_dev.setBaudRate(timings);
+    const uint8_t num_mailboxes = CAN_dev.setRegions(MAILBOX_PAYLOAD_BYTES);
+    for (uint8_t i = 0; i < num_mailboxes; i++)
+    {
+        CAN_dev.setMB(static_cast<FLEXCAN_MAILBOX>(i), i < NUM_RX_MAILBOXES ? RX : TX, STD);
+    }
+    CAN_dev.enableMBInterrupts();
+    CAN_dev.onReceive(on_recv_func);
+    return set_baud;
+}
+
+/**
+ * @brief Same as process_ring_buffer(), but for an RX buffer that holds CANFD_message_t frames.
+ */
+template <typename BufferType, typename InterfaceContainer>
+void process_ring_buffer_FD(
+    BufferType& rx_buffer,
+    InterfaceContainer& interfaces,
+    unsigned long curr_millis,
+    etl::delegate<void(InterfaceContainer& interfaces, const CANFD_message_t& CAN_msg, unsigned long curr_millis, CANInterfaceType_e interface_type)>
+        recv_switch_func,
+    CANInterfaceType_e interface_type)
+{
+    while (rx_buffer.available())
+    {
+        CANFD_message_t recvd_msg;
+        uint8_t buf[sizeof(CANFD_message_t)];
+        rx_buffer.pop_front(buf, sizeof(CANFD_message_t));
+        memmove(&recvd_msg, buf, sizeof(recvd_msg));
+        recv_switch_func(interfaces, recvd_msg, curr_millis, interface_type);
+    }
+}
+
 namespace CAN_util
 {
     template <typename can_struct, typename queue_type>
@@ -106,6 +162,55 @@ namespace CAN_util
         CAN_msg_out_queue.push_back(buf, sizeof(CAN_message_t));
     }
 
+
+    /**
+     * @brief Packs a CAN FD message and pushes it onto an FD TX buffer. Sets EDL (FD frame) and BRS (data phase at the FD data bitrate).
+     */
+    template <typename can_struct, typename queue_type>
+    void enqueue_fd_msg(can_struct* structure, uint32_t (*pack_function)(can_struct*, uint8_t*, uint8_t*, uint8_t*), queue_type& CAN_msg_out_queue)
+    {
+        CANFD_message_t can_msg;
+        can_msg.id = pack_function(structure, can_msg.buf, &can_msg.len, (uint8_t*)&can_msg.flags.extended);
+        can_msg.edl = 1;
+        can_msg.brs = 1;
+        uint8_t buf[sizeof(CANFD_message_t)] = {};
+        memmove(buf, &can_msg, sizeof(CANFD_message_t));
+        CAN_msg_out_queue.push_back(buf, sizeof(CANFD_message_t));
+    }
+
+    /**
+     * @brief Wraps a classic CAN frame in a CANFD_message_t so it can go in an FD TX buffer. EDL and BRS are cleared, so it
+     *        is still sent as a classic CAN frame.
+     */
+    inline CANFD_message_t to_fd_msg(const CAN_message_t& msg)
+    {
+        CANFD_message_t fd_msg;
+        fd_msg.id = msg.id;
+        fd_msg.flags.extended = msg.flags.extended;
+        fd_msg.edl = 0;
+        fd_msg.brs = 0;
+        fd_msg.len = msg.len;
+        memcpy(fd_msg.buf, msg.buf, msg.len);
+        return fd_msg;
+    }
+
+    /**
+     * @brief Converts a frame received on an FD bus back to a classic CAN_message_t, so the existing classic receive
+     *        handlers can decode it.
+     * @return false if the frame has more than 8 data bytes (a real CAN FD frame), in which case classic_msg is not written.
+     */
+    inline bool to_classic_msg(const CANFD_message_t& msg, CAN_message_t& classic_msg)
+    {
+        if (msg.len > sizeof(classic_msg.buf))
+        {
+            return false;
+        }
+        classic_msg.id = msg.id;
+        classic_msg.flags.extended = msg.flags.extended;
+        classic_msg.len = msg.len;
+        memcpy(classic_msg.buf, msg.buf, msg.len);
+        return true;
+    }
 } // namespace CAN_util
 
 #endif /* CANINTERFACE */

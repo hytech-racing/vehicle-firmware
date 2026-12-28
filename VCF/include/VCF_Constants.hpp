@@ -144,9 +144,7 @@ namespace VCFSystems
     // APPS / brake electrical fault window: pedals_system_default_params::MIN/MAX_VALID_SENSOR_COUNTS (PedalsSystem.hpp)
 
 
-
-    // Steering System Constants
-    /* Steering */
+    /* Steering System */
     constexpr float ANALOG_TOLERANCE = 0.05f;                // +/- 5% sensor tolerance
     constexpr float DIGITAL_TOLERANCE = 0.05f;               // +/- 0.2 degree error
     constexpr degree ERROR_BETWEEN_SENSORS_TOLERANCE = 5.0f; // degrees
@@ -175,7 +173,6 @@ namespace VCFSystems
 
 } // namespace VCFSystems
 
-// software configuration constants
 namespace VCFConstants
 {
     /* Task Times */
@@ -194,29 +191,11 @@ namespace VCFConstants
     constexpr uint8_t LOADCELL_SAMPLE_PRIORITY = 5;
     constexpr time_us LOADCELL_SAMPLE_PERIOD_US = 250; // 250 us = 4 kHz
 
-    constexpr uint8_t PEDALS_SEND_PRIORITY = 6;
-    constexpr time_us PEDALS_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
-
-    constexpr uint8_t STEERING_SEND_PRIORITY = 7;
-    constexpr time_us STEERING_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
-
-    constexpr uint8_t LOADCELL_SEND_PRIORITY = 8;
-    constexpr time_us LOADCELL_SEND_PERIOD_US = 4000; // 4 000 = 250 Hz
-
-    constexpr uint8_t EBS_SEND_PRIORITY = 8;
-    constexpr time_us EBS_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz (same as FDC)
-
-    constexpr uint8_t BRAKE_PRESSURE_SEND_PRIORITY = 8;
-    constexpr time_us BRAKE_PRESSURE_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
-
-    constexpr uint8_t STRAIN_GAUGE_SEND_PRIORITY = 15;
-    constexpr time_us STRAIN_GAUGE_SEND_PERIOD_US = 10000; // 10 000 us = 100 Hz (same as FDC)
+    constexpr uint8_t VCF_DATA_SEND_PRIORITY = 6;
+    constexpr time_us VCF_DATA_SEND_PERIOD_US = 4000; // 4 000 us = 250 Hz
 
     constexpr uint8_t CAN_SEND_PRIORITY = 9;
     constexpr time_us CAN_SEND_PERIOD_US = 2000; // 2 000 us = 500 Hz
-
-    constexpr uint8_t DASH_SEND_PRIORITY = 10;
-    constexpr time_us DASH_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
     constexpr uint8_t DASH_SAMPLE_PRIORITY = 11;
     constexpr time_us DASH_SAMPLE_PERIOD_US = 100000; // 100 000 us = 10 Hz
@@ -236,14 +215,17 @@ namespace VCFConstants
     constexpr uint8_t STEERING_RECALIBRATION_PRIORITY = 21;
     constexpr time_us STEERING_RECALIBRATION_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
-    constexpr uint8_t FW_VERSION_CAN_PRIORITY = 22;
-    constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz
-
     constexpr uint8_t DEBUG_PRIORITY = 50;
     constexpr time_us DEBUG_PERIOD_US = 10000; // 10 000 us = 2 Hz
 
     /* CAN Constants */
-    constexpr uint32_t TELEM_CAN_BAUDRATE = 1000000; // 1 000 000 = 1 Mbit/s
+    // TELEM is CAN FD (Teensy CAN3). Every node on TELEM must use the same nominal + data bitrates.
+    // Timing matches the CAN FD bench test (feat/canfd, VCR/src/canfd_test.cpp).
+    constexpr uint32_t TELEM_CAN_BAUDRATE = 1000000;        // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
+    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5000000; // 5 000 000 = 5 Mbit/s data-phase bitrate
+    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;      // transceiver + bus propagation delay
+    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;        // TODO: set to the real TELEM bus length
+    constexpr uint32_t TELEM_CAN_FD_SAMPLE_POINT_PERCENT = 75;
     constexpr uint32_t FAUX_CAN_BAUDRATE = 1000000;  // 1 000 000 = 1 Mbit/s
 } // namespace VCFConstants
 

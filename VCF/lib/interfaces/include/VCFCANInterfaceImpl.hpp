@@ -22,8 +22,16 @@ constexpr size_t CAN_MSG_SIZE = sizeof(CAN_message_t);
 using CANRXBuffer_t = Circular_Buffer<uint8_t, (uint32_t)16, CAN_MSG_SIZE>;
 using CANTXBuffer_t = Circular_Buffer<uint8_t, (uint32_t)128, CAN_MSG_SIZE>;
 
+/* TELEM is CAN FD, so its buffers hold CANFD_message_t (classic frames on TELEM are stored in the same type) */
+constexpr size_t CANFD_MSG_SIZE = sizeof(CANFD_message_t);
+using CANFDRXBuffer_t = Circular_Buffer<uint8_t, (uint32_t)16, CANFD_MSG_SIZE>;
+using CANFDTXBuffer_t = Circular_Buffer<uint8_t, (uint32_t)128, CANFD_MSG_SIZE>;
+
 template <CAN_DEV_TABLE CAN_DEV>
 using FlexCAN_t = FlexCAN_T4<CAN_DEV, RX_SIZE_256, TX_SIZE_16>;
+
+template <CAN_DEV_TABLE CAN_DEV>
+using FlexCANFD_t = FlexCAN_T4FD<CAN_DEV, RX_SIZE_256, TX_SIZE_16>;
 
 
 /**
@@ -51,9 +59,9 @@ struct VCFCANInterface_s
     {
     }
 
-    FlexCAN_t<CAN1> TELEM_CAN;
-    CANRXBuffer_t telem_can_rx_buffer;
-    CANTXBuffer_t telem_can_tx_buffer;
+    FlexCANFD_t<CAN3> TELEM_CAN; // CAN3 is the only FD-capable controller on the Teensy 4.x
+    CANFDRXBuffer_t telem_can_rx_buffer;
+    CANFDTXBuffer_t telem_can_tx_buffer;
 
     FlexCAN_t<CAN2> FRONT_AUX_CAN;
     CANRXBuffer_t front_aux_can_rx_buffer;
@@ -65,7 +73,7 @@ using VCFCANInterfaceInstance = etl::singleton<VCFCANInterface_s>;
 
 namespace VCFCANInterfaceImpl
 {
-    void on_telem_can_recv(const CAN_message_t& msg);
+    void on_telem_can_recv(const CANFD_message_t& msg);
 
     void on_front_aux_can_recv(const CAN_message_t& msg);
 
@@ -74,7 +82,15 @@ namespace VCFCANInterfaceImpl
      */
     void vcf_recv_switch(CANInterfaces_s& interfaces, const CAN_message_t& msg, uint32_t millis, CANInterfaceType_e interface_type);
 
+    /**
+     * @brief Receive switch for TELEM (CAN FD). Classic frames (<= 8 bytes) are converted to CAN_message_t and passed to
+     *        vcf_recv_switch(). VCF does not receive any CAN FD frames yet, so those are ignored.
+     */
+    void vcf_telem_recv_switch(CANInterfaces_s& interfaces, const CANFD_message_t& msg, unsigned long millis, CANInterfaceType_e interface_type);
+
     void send_all_CAN_msgs(CANTXBuffer_t& buffer, FlexCAN_T4_Base* can_interface);
+
+    void send_all_CAN_msgs(CANFDTXBuffer_t& buffer, FlexCAN_T4_Base* can_interface);
 } // namespace VCFCANInterfaceImpl
 
 #endif // VCFCANINTERFACEIMPL_H

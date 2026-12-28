@@ -15,34 +15,9 @@ HT_TASK::Task sample_CAN(HT_TASK::DUMMY_FUNCTION, &sampleCANTask, VCFConstants::
 HT_TASK::Task adc_sample(HT_TASK::DUMMY_FUNCTION, &readADCTask, VCFConstants::LOADCELL_SAMPLE_PRIORITY, VCFConstants::LOADCELL_SAMPLE_PERIOD_US);
 HT_TASK::Task pedals_sample(HT_TASK::DUMMY_FUNCTION, &samplePedalsTask, VCFConstants::PEDALS_SAMPLE_PRIORITY, VCFConstants::PEDALS_SAMPLE_PERIOD_US);
 HT_TASK::Task
-    pedals_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueuePedalsCANDataTask, VCFConstants::PEDALS_SEND_PRIORITY, VCFConstants::PEDALS_SEND_PERIOD_US);
-HT_TASK::Task
     steering_evaluate(HT_TASK::DUMMY_FUNCTION, &evaluateSteeringTask, VCFConstants::STEERING_SAMPLE_PRIORITY, VCFConstants::STEERING_SAMPLE_PERIOD_US);
-HT_TASK::Task
-    steering_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueSteeringCANDataTask, VCFConstants::STEERING_SEND_PRIORITY, VCFConstants::STEERING_SEND_PERIOD_US);
-HT_TASK::Task front_suspension_message_enqueue(
-    HT_TASK::DUMMY_FUNCTION,
-    &enqueueFrontSuspensionCANDataTask,
-    VCFConstants::LOADCELL_SEND_PRIORITY,
-    VCFConstants::LOADCELL_SEND_PERIOD_US);
-HT_TASK::Task ebs_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueEBSCANDataTask, VCFConstants::EBS_SEND_PRIORITY, VCFConstants::EBS_SEND_PERIOD_US);
-HT_TASK::Task brake_pressure_message_enqueue(
-    HT_TASK::DUMMY_FUNCTION,
-    &enqueueBrakePressureCANDataTask,
-    VCFConstants::BRAKE_PRESSURE_SEND_PRIORITY,
-    VCFConstants::BRAKE_PRESSURE_SEND_PERIOD_US);
-HT_TASK::Task strain_gauge_message_enqueue(
-    HT_TASK::DUMMY_FUNCTION,
-    &enqueueStrainGaugesCANDataTask,
-    VCFConstants::STRAIN_GAUGE_SEND_PRIORITY,
-    VCFConstants::STRAIN_GAUGE_SEND_PERIOD_US);
+HT_TASK::Task vcf_data_message_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueVCFDataTask, VCFConstants::VCF_DATA_SEND_PRIORITY, VCFConstants::VCF_DATA_SEND_PERIOD_US);
 HT_TASK::Task CAN_send(HT_TASK::DUMMY_FUNCTION, &clearCANBuffersTask, VCFConstants::CAN_SEND_PRIORITY, VCFConstants::CAN_SEND_PERIOD_US);
-HT_TASK::Task dash_CAN_enqueue(HT_TASK::DUMMY_FUNCTION, &enqueueDashboardCANDataTask, VCFConstants::DASH_SEND_PRIORITY, VCFConstants::DASH_SEND_PERIOD_US);
-HT_TASK::Task fw_version_CAN_enqueue(
-    HT_TASK::DUMMY_FUNCTION,
-    &enqueueFirmwareVersionCANDataTask,
-    VCFConstants::FW_VERSION_CAN_PRIORITY,
-    VCFConstants::FW_VERSION_CAN_PERIOD_US);
 HT_TASK::Task read_dash_GPIOs_task(HT_TASK::DUMMY_FUNCTION, &run_dash_GPIOs_task, VCFConstants::DASH_SAMPLE_PRIORITY, VCFConstants::DASH_SAMPLE_PERIOD_US);
 HT_TASK::Task ethernet_send_task(&initSendAllETHDataTask, &sendAllETHDataTask, VCFConstants::ETHERNET_SEND_PRIORITY, VCFConstants::ETHERNET_SEND_PERIOD_US);
 HT_TASK::Task buzzer_control_task(&init_buzzer_control_task, &run_buzzer_control_task, VCFConstants::BUZZER_PRIORITY, VCFConstants::BUZZER_WRITE_PERIOD_US);
@@ -72,20 +47,13 @@ void setup()
     HT_SCHED::Scheduler::getInstance().schedule(kick_watchdog_task);
     HT_SCHED::Scheduler::getInstance().schedule(sample_CAN);
     HT_SCHED::Scheduler::getInstance().schedule(CAN_send);
-    HT_SCHED::Scheduler::getInstance().schedule(dash_CAN_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(fw_version_CAN_enqueue);
+    HT_SCHED::Scheduler::getInstance().schedule(vcf_data_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(buzzer_control_task);
-    HT_SCHED::Scheduler::getInstance().schedule(pedals_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(adc_sample);
     HT_SCHED::Scheduler::getInstance().schedule(pedals_sample);
     HT_SCHED::Scheduler::getInstance().schedule(read_dash_GPIOs_task);
     HT_SCHED::Scheduler::getInstance().schedule(neopixels_task);
     HT_SCHED::Scheduler::getInstance().schedule(steering_evaluate);
-    HT_SCHED::Scheduler::getInstance().schedule(steering_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(front_suspension_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(ebs_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(brake_pressure_message_enqueue);
-    HT_SCHED::Scheduler::getInstance().schedule(strain_gauge_message_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(pedals_calibration_task);
     HT_SCHED::Scheduler::getInstance().schedule(steering_calibration_task);
     HT_SCHED::Scheduler::getInstance().schedule(ethernet_send_task);

@@ -105,28 +105,6 @@ HT_TASK::TaskResponse samplePedalsTask(const unsigned long& sys_micros, const HT
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueuePedalsCANDataTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
-{
-    PEDALS_SYSTEM_DATA_t pedals_data = {};
-
-    pedals_data.accel_implausible = PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pedal_implausible;
-    pedals_data.brake_implausible = PedalsSystemInstance::instance().getPedalsSystemData().brake_is_implausible;
-    pedals_data.brake_accel_implausibility = PedalsSystemInstance::instance().getPedalsSystemData().brake_and_accel_pressed_implausibility_high;
-
-    pedals_data.accel_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().is_accel_pressed;
-    pedals_data.brake_pedal_active = PedalsSystemInstance::instance().getPedalsSystemData().is_brake_pressed;
-    pedals_data.mechanical_brake_active = PedalsSystemInstance::instance().getPedalsSystemData().is_mech_brake_active;
-    pedals_data.implaus_exceeded_max_duration = PedalsSystemInstance::instance().getPedalsSystemData().implausibility_has_exceeded_max_duration;
-
-
-    pedals_data.accel_pedal_ro = HT_CAN_accel_pedal_ro_toS(PedalsSystemInstance::instance().getPedalsSystemData().accel_percent);
-    pedals_data.brake_pedal_ro = HT_CAN_brake_pedal_ro_toS(PedalsSystemInstance::instance().getPedalsSystemData().brake_percent);
-
-    CAN_util::enqueue_msg(&pedals_data, &Pack_PEDALS_SYSTEM_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-
 HT_TASK::TaskResponse updatePedalsCalibrationTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     // Observed pedal values (ONLY USED FOR RECALIBRATION)
@@ -164,27 +142,6 @@ HT_TASK::TaskResponse evaluateSteeringTask(const unsigned long& sysMicros, const
         sysMicros);
     return HT_TASK::TaskResponse::YIELD;
 }
-
-HT_TASK::TaskResponse enqueueSteeringCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    STEERING_DATA_t msg_out;
-    SteeringSystemData_s steering_system_data = SteeringSystemInstance::instance().getSteeringSystemData();
-
-    msg_out.steering_analog_oor = steering_system_data.analog_oor_implausibility;
-    msg_out.steering_both_sensors_fail = steering_system_data.both_sensors_fail;
-    msg_out.steering_digital_oor = steering_system_data.digital_oor_implausibility;
-    msg_out.steering_dtheta_exceeded_analog = steering_system_data.dtheta_exceeded_analog;
-    msg_out.steering_dtheta_exceeded_digital = steering_system_data.dtheta_exceeded_digital;
-    msg_out.steering_interface_sensor_error = steering_system_data.interface_sensor_error;
-    msg_out.steering_output_steering_angle_ro = HT_CAN_steering_output_steering_angle_ro_toS(steering_system_data.output_steering_angle);
-    msg_out.steering_sensor_disagreement = steering_system_data.sensor_disagreement_implausibility;
-    msg_out.steering_analog_raw = steering_system_data.analog_raw;
-    msg_out.steering_digital_raw = steering_system_data.digital_raw;
-
-    CAN_util::enqueue_msg(&msg_out, &Pack_STEERING_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
 
 HT_TASK::TaskResponse updateSteeringCalibrationTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {

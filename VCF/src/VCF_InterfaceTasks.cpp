@@ -148,7 +148,18 @@ void initializeAllInterfaces()
     VCFCANInterfaceInstance::create(
         etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<VCFCANInterfaceImpl::vcf_recv_switch>());
 
-    handle_CAN_setup(VCFCANInterfaceInstance::instance().TELEM_CAN, VCFConstants::TELEM_CAN_BAUDRATE, &VCFCANInterfaceImpl::on_telem_can_recv);
+    // TELEM (CAN FD) MUST be set up before the classic buses: the FD setBaudRate() sets the CAN clock for every controller.
+    CANFD_timings_t telem_timings;
+    telem_timings.clock = CLK_80MHz;
+    telem_timings.baudrate = VCFConstants::TELEM_CAN_BAUDRATE;
+    telem_timings.baudrateFD = VCFConstants::TELEM_CAN_FD_DATA_BAUDRATE;
+    telem_timings.propdelay = VCFConstants::TELEM_CAN_FD_PROPDELAY_NS;
+    telem_timings.bus_length = VCFConstants::TELEM_CAN_FD_BUS_LENGTH_M;
+    telem_timings.sample = VCFConstants::TELEM_CAN_FD_SAMPLE_POINT_PERCENT;
+    if (!handle_CANFD_setup(VCFCANInterfaceInstance::instance().TELEM_CAN, telem_timings, &VCFCANInterfaceImpl::on_telem_can_recv))
+    {
+        Serial.println("TELEM CAN FD setup failed: no valid bit timing for the selected clock");
+    }
     handle_CAN_setup(VCFCANInterfaceInstance::instance().FRONT_AUX_CAN, VCFConstants::FAUX_CAN_BAUDRATE, &VCFCANInterfaceImpl::on_front_aux_can_recv);
 
     /* Ethernet */
@@ -205,83 +216,97 @@ HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_
 //     return HT_TASK::TaskResponse::YIELD;
 // }
 
-HT_TASK::TaskResponse enqueueDashboardCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse enqueueVCFDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    CANInterfaces_s can_interfaces = CANInterfacesInstance::instance();
-    DashInputState_s dash_outputs = can_interfaces.dash_interface.getDashboardOutputs();
+    VCF_DATA_t msg_out = {};
+    ADCInterface& adc = ADCInterfaceInstance::instance();
 
-    DASH_INPUT_t msg_out;
+    /* PedalsSystemData_s */
+    const PedalsSystemData_s& pedals_data = PedalsSystemInstance::instance().getPedalsSystemData();
+    msg_out.accel_implausible = pedals_data.is_accel_pedal_implausible;
+    msg_out.brake_implausible = pedals_data.brake_is_implausible;
+    msg_out.brake_accel_implausibility = pedals_data.brake_and_accel_pressed_implausibility_high;
+    msg_out.accel_pedal_active = pedals_data.is_accel_pressed;
+    msg_out.brake_pedal_active = pedals_data.is_brake_pressed;
+    msg_out.mechanical_brake_active = pedals_data.is_mech_brake_active;
+    msg_out.implaus_exceeded_max_duration = pedals_data.implausibility_has_exceeded_max_duration;
+    msg_out.accel_pedal_ro = HT_CAN_accel_pedal_ro_toS(pedals_data.accel_percent);
+    msg_out.brake_pedal_ro = HT_CAN_brake_pedal_ro_toS(pedals_data.brake_percent);
+
+    /* Brake load cell + brake high (raw pedal sensor inputs) */
+    msg_out.brake_load_cell_raw = static_cast<uint16_t>(adc.getBrakeLoadCell().raw);
+    msg_out.brake_high = adc.isBrakeHigh();
+
+    /* SteeringSystemData_s */
+    const SteeringSystemData_s steering_data = SteeringSystemInstance::instance().getSteeringSystemData();
+    msg_out.steering_analog_oor = steering_data.analog_oor_implausibility;
+    msg_out.steering_both_sensors_fail = steering_data.both_sensors_fail;
+    msg_out.steering_digital_oor = steering_data.digital_oor_implausibility;
+    msg_out.steering_dtheta_exceeded_analog = steering_data.dtheta_exceeded_analog;
+    msg_out.steering_dtheta_exceeded_digital = steering_data.dtheta_exceeded_digital;
+    msg_out.steering_interface_sensor_error = steering_data.interface_sensor_error;
+    msg_out.steering_output_steering_angle_ro = HT_CAN_steering_output_steering_angle_ro_toS(steering_data.output_steering_angle);
+    msg_out.steering_sensor_disagreement = steering_data.sensor_disagreement_implausibility;
+    msg_out.steering_analog_raw = steering_data.analog_raw;
+    msg_out.steering_digital_raw = steering_data.digital_raw;
+
+    /* FrontLoadCellData_s + FrontSusPotData_s */
+    msg_out.fl_load_cell = static_cast<uint16_t>(adc.getFilteredFLLoadCell());
+    msg_out.fr_load_cell = static_cast<uint16_t>(adc.getFilteredFRLoadCell());
+    // TODO: sus pots (pins 38/39) need a calibration to mm before they can be sent. Raw counts would overflow the 0.01 mm encoding.
+    msg_out.fl_shock_pot_ro = 0;
+    msg_out.fr_shock_pot_ro = 0;
+
+    /* Front strain gauges (raw ADC counts until calibrated) */
+    msg_out.front_strain_gauge_1 = static_cast<uint16_t>(adc.getStrainGauge1().raw);
+    msg_out.front_strain_gauge_2 = static_cast<uint16_t>(adc.getStrainGauge2().raw);
+    msg_out.front_strain_gauge_3 = static_cast<uint16_t>(adc.getStrainGauge3().raw);
+    msg_out.front_strain_gauge_4 = static_cast<uint16_t>(adc.getStrainGauge4().raw);
+    msg_out.front_strain_gauge_5 = static_cast<uint16_t>(adc.getStrainGauge5().raw);
+
+    /* Track sensors (raw ADC counts until calibrated) */
+    msg_out.track_dist_1 = static_cast<uint16_t>(adc.getTrackDist1().raw);
+    msg_out.track_dist_2 = static_cast<uint16_t>(adc.getTrackDist2().raw);
+    msg_out.track_temp = static_cast<uint16_t>(adc.getTrackTemp().raw);
+
+    /* EBS air pressures (EBS status is owned by RDC) */
+    msg_out.ebs_air_pressure_1 = static_cast<uint8_t>(
+        std::clamp(adc.getEBSPressure1().conversion, VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI));
+    msg_out.ebs_air_pressure_2 = static_cast<uint8_t>(
+        std::clamp(adc.getEBSPressure2().conversion, VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI));
+
+    /* BrakeFluidPressureData_s (raw counts: RDC converts to psi itself) */
+    msg_out.fl_brake_pressure = static_cast<uint16_t>(adc.getFLBrakePressure().raw);
+    msg_out.fr_brake_pressure = static_cast<uint16_t>(adc.getFRBrakePressure().raw);
+
+    /* DashInputState_s */
+    const DashInputState_s dash_outputs = DashboardInterfaceInstance::instance().getDashboardOutputs();
     msg_out.dim_button = dash_outputs.btn_dim_read_is_pressed;
     msg_out.preset_button = dash_outputs.preset_btn_is_pressed;
-    msg_out.mode_button = 0; // dont exist but i dont wanna bother changing can msgs
+    msg_out.mode_button = 0; // no mode button on the dash
     msg_out.motor_controller_cycle_button = dash_outputs.mc_reset_btn_is_pressed;
     msg_out.start_button = dash_outputs.start_btn_is_pressed;
     msg_out.data_button_is_pressed = dash_outputs.data_btn_is_pressed;
     msg_out.left_shifter_button = 0;
     msg_out.right_shifter_button = dash_outputs.BUTTON_2;
     msg_out.led_dimmer_button = dash_outputs.brightness_ctrl_btn_is_pressed;
-    msg_out.dash_dial_mode = static_cast<int>(DashboardInterfaceInstance::instance().getDashboardOutputs().dial_state);
-    CAN_util::enqueue_msg(&msg_out, &Pack_DASH_INPUT_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
+    msg_out.dash_dial_mode = static_cast<uint8_t>(dash_outputs.dial_state);
 
-HT_TASK::TaskResponse enqueueFirmwareVersionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    VCF_FW_VERSION_t msg_out = FirmwareVersionCAN::makeFirmwareVersionMsg<VCF_FW_VERSION_t>();
-    CAN_util::enqueue_msg(&msg_out, &Pack_VCF_FW_VERSION_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
+    /* Shutdown voltages */
+    msg_out.shdn_a_voltage_ro = HT_CAN_shdn_a_voltage_ro_toS(adc.getShdnA().conversion);
+    msg_out.shdn_b_voltage_ro = HT_CAN_shdn_b_voltage_ro_toS(adc.getShdnB().conversion);
+    msg_out.shdn_d_voltage_ro = HT_CAN_shdn_d_voltage_ro_toS(adc.getShdnD().conversion);
+    msg_out.shdn_e_voltage_ro = HT_CAN_shdn_e_voltage_ro_toS(adc.getShdnE().conversion);
+    msg_out.shdn_f_voltage_ro = HT_CAN_shdn_f_voltage_ro_toS(adc.getShdnF().conversion);
+    msg_out.shdn_g_voltage_ro = HT_CAN_shdn_g_voltage_ro_toS(adc.getShdnG().conversion);
+    msg_out.shdn_h_voltage_ro = HT_CAN_shdn_h_voltage_ro_toS(adc.getShdnH().conversion);
 
-HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    FRONT_SUSPENSION_t msg_out;
-    msg_out.fr_load_cell = ADCInterfaceInstance::instance().getFilteredFRLoadCell();
-    msg_out.fl_load_cell = ADCInterfaceInstance::instance().getFilteredFLLoadCell();
-    // TODO: sus pots are no longer on the VCF ADC (rev 4); shock pots are sent as 0 until re-sourced.
-    msg_out.fr_shock_pot_ro = 0;
-    msg_out.fl_shock_pot_ro = 0;
-    CAN_util::enqueue_msg(&msg_out, &Pack_FRONT_SUSPENSION_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
+    /* FWVersionInfo */
+    const VCF_FW_VERSION_t fw_version = FirmwareVersionCAN::makeFirmwareVersionMsg<VCF_FW_VERSION_t>();
+    msg_out.fw_git_hash = fw_version.fw_git_hash;
+    msg_out.fw_on_main_or_master = fw_version.fw_on_main_or_master;
 
-HT_TASK::TaskResponse enqueueEBSCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    EBS_DATA_t msg_out = {};
-    msg_out.ebs_air_pressure_1 = std::clamp(ADCInterfaceInstance::instance().getEBSPressure1().conversion,
-                                            VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI);
-    msg_out.ebs_air_pressure_2 = std::clamp(ADCInterfaceInstance::instance().getEBSPressure2().conversion,
-                                            VCFInterfaces::EBS_PRESSURE_MIN_PSI, VCFInterfaces::EBS_PRESSURE_MAX_PSI);
-    // TODO: EBS engaged / pressure ok / supervisor ok / solenoid 1 + 2 have no pins on rev 4 VCF (FDC read and drove these).
-    //       Sent as 0 until they are wired to VCF or VCR.
-    msg_out.ebs_engaged = 0;
-    msg_out.ebs_pressure_ok = 0;
-    msg_out.ebs_supervisor_ok = 0;
-    msg_out.ebs_solenoid_1_on = 0;
-    msg_out.ebs_solenoid_2_on = 0;
-    CAN_util::enqueue_msg(&msg_out, &Pack_EBS_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse enqueueBrakePressureCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    BRAKE_PRESSURE_t msg_out = {};
-    // Raw counts: RDC converts to psi itself. brake_pressure_1 = FL, brake_pressure_2 = FR (RDC calls them front / rear).
-    msg_out.brake_pressure_1 = static_cast<uint16_t>(ADCInterfaceInstance::instance().getFLBrakePressure().raw);
-    msg_out.brake_pressure_2 = static_cast<uint16_t>(ADCInterfaceInstance::instance().getFRBrakePressure().raw);
-    CAN_util::enqueue_msg(&msg_out, &Pack_BRAKE_PRESSURE_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse enqueueStrainGaugesCANDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    STRAIN_GAUGES_FRONT_t msg_out = {};
-    // Raw ADC counts, same as FDC (strain gauge scales are not calibrated yet)
-    msg_out.F_LowerForeAA_F = ADCInterfaceInstance::instance().getStrainGauge1().raw;
-    msg_out.F_LowerAftAA_F = ADCInterfaceInstance::instance().getStrainGauge2().raw;
-    msg_out.F_UpperForeAA_F = ADCInterfaceInstance::instance().getStrainGauge3().raw;
-    msg_out.F_UpperAftAA_F = ADCInterfaceInstance::instance().getStrainGauge4().raw;
-    msg_out.F_ToeRod_F = ADCInterfaceInstance::instance().getStrainGauge5().raw;
-    CAN_util::enqueue_msg(&msg_out, &Pack_STRAIN_GAUGES_FRONT_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
+    CAN_util::enqueue_fd_msg(&msg_out, &Pack_VCF_DATA_ht_can, VCFCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -295,11 +320,11 @@ HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const 
 
 HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    process_ring_buffer(
+    process_ring_buffer_FD(
         VCFCANInterfaceInstance::instance().telem_can_rx_buffer,
         CANInterfacesInstance::instance(),
         sys_time::hal_millis(),
-        VCFCANInterfaceInstance::instance().can_recv_switch,
+        etl::delegate<void(CANInterfaces_s&, const CANFD_message_t&, unsigned long, CANInterfaceType_e)>::create<VCFCANInterfaceImpl::vcf_telem_recv_switch>(),
         CANInterfaceType_e::TELEM);
     process_ring_buffer(
         VCFCANInterfaceInstance::instance().front_aux_can_rx_buffer,
