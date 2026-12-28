@@ -171,10 +171,14 @@ HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK:
 {
     // Converts the last ADS7953 sweep and starts the next one (all 16 channels, non-blocking).
     ADCInterfaceInstance::instance().tickADC();
+
     // Reads the Teensy-pin signals (blocking analogRead()s; the ADS7953 sweep runs in the background meanwhile).
     ADCInterfaceInstance::instance().tickTeensy();
     ADCInterfaceInstance::instance().updateFilteredValues(VCFInterfaces::LOADCELL_IIR_FILTER_ALPHA);
+
+    // Read the Orbis digital steering sensor data
     OrbisInterfaceInstance::instance().sample();
+
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -333,12 +337,6 @@ HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TAS
         VCFCANInterfaceInstance::instance().can_recv_switch,
         CANInterfaceType_e::FAUX);
 
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse initSendAllETHDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    VCFEthernetInterfaceInstance::instance().initEthernetDevice();
     return HT_TASK::TaskResponse::YIELD;
 }
 

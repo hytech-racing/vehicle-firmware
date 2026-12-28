@@ -25,7 +25,7 @@ namespace VCFInterfaces
     constexpr pin ADC_SCK = 13;
     constexpr int ADC_SPI_SPEED = 4'000'000; // ADS7953 max is 20 MHz
 
-    // channels (0 - 15)
+    // ADC channels (0 - 15)
     constexpr uint8_t ADC_CHANNEL_SHDN_F = 0;
     constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_1 = 1;
     constexpr uint8_t ADC_CHANNEL_STRAIN_GAUGE_2 = 2;
@@ -44,22 +44,22 @@ namespace VCFInterfaces
     constexpr uint8_t ADC_CHANNEL_SHDN_H = 15;
 
     // Teensy read pins
-    constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
-    constexpr pin TEENSY_FL_SUSPOT_PIN = 38;
-    constexpr pin TEENSY_FR_SUSPOT_PIN = 39;
-    constexpr pin TEENSY_FL_BRAKE_PRESSURE_PIN = 40;
-    constexpr pin TEENSY_FR_BRAKE_PRESSURE_PIN = 41;
     constexpr pin TEENSY_EBS_PRESSURE_1_PIN = 14;
     constexpr pin TEENSY_EBS_PRESSURE_2_PIN = 15;
     constexpr pin TEENSY_ANALOG_STEERING_1_PIN = 20;
     constexpr pin TEENSY_ANALOG_STEERING_2_PIN = 21;
     constexpr pin TEENSY_ACCEL_1_PIN = 22;
     constexpr pin TEENSY_ACCEL_2_PIN = 23;
+    constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
     constexpr pin TEENSY_BRAKE_LOAD_CELL_PIN = 27;
-    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32; // digital input: pin 32 has no analog on Teensy 4.1
+    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32;
+    constexpr pin TEENSY_FL_SUSPOT_PIN = 38;
+    constexpr pin TEENSY_FR_SUSPOT_PIN = 39;
+    constexpr pin TEENSY_FL_BRAKE_PRESSURE_PIN = 40;
+    constexpr pin TEENSY_FR_BRAKE_PRESSURE_PIN = 41;
 
     /* Teensy read scaling and offsets */
-    // TODO: calibrate. Old MCP3208 sus pot calibration was scale 0.01396, offset 150.8 (mm); not valid for Teensy analogRead.
+    /// TODO: calibrate
     constexpr float TEENSY_BRAKE_LOAD_CELL_SCALE = 1.0f;
     constexpr float TEENSY_BRAKE_LOAD_CELL_OFFSET = 0.0f;
     constexpr float TEENSY_SHDN_E_SCALE = 1.0f;
@@ -141,9 +141,6 @@ namespace VCFSystems
     constexpr uint32_t BRAKE_MIN_ADDR = 16;
     constexpr uint32_t BRAKE_MAX_ADDR = 24;
 
-    // APPS / brake electrical fault window: pedals_system_default_params::MIN/MAX_VALID_SENSOR_COUNTS (PedalsSystem.hpp)
-
-
     /* Steering System */
     constexpr float ANALOG_TOLERANCE = 0.05f;                // +/- 5% sensor tolerance
     constexpr float DIGITAL_TOLERANCE = 0.05f;               // +/- 0.2 degree error
@@ -219,14 +216,13 @@ namespace VCFConstants
     constexpr time_us DEBUG_PERIOD_US = 10000; // 10 000 us = 2 Hz
 
     /* CAN Constants */
+    constexpr uint32_t FAUX_CAN_BAUDRATE = 1'000'000;           // 1 000 000 = 1 Mbit/s
     // TELEM is CAN FD (Teensy CAN3). Every node on TELEM must use the same nominal + data bitrates.
-    // Timing matches the CAN FD bench test (feat/canfd, VCR/src/canfd_test.cpp).
-    constexpr uint32_t TELEM_CAN_BAUDRATE = 1000000;        // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
-    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5000000; // 5 000 000 = 5 Mbit/s data-phase bitrate
-    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;      // transceiver + bus propagation delay
-    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;        // TODO: set to the real TELEM bus length
+    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;          // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
+    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000;  // 5 000 000 = 5 Mbit/s data-phase bitrate
+    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;         // hmm maybe remove: transceiver + bus propagation delay
+    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;           // hmm maybe remove: TODO: set to the real TELEM bus length
     constexpr uint32_t TELEM_CAN_FD_SAMPLE_POINT_PERCENT = 75;
-    constexpr uint32_t FAUX_CAN_BAUDRATE = 1000000;  // 1 000 000 = 1 Mbit/s
 } // namespace VCFConstants
 
 #endif /* VCF_CONSTANTS */

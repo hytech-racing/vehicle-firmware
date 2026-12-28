@@ -1,5 +1,5 @@
-#ifndef VCF_INTERFACETASKS
-#define VCF_INTERFACETASKS
+#ifndef VCF_INTERFACE_TASKS_HPP
+#define VCF_INTERFACE_TASKS_HPP
 
 #include "VCF_Constants.hpp"
 
@@ -27,45 +27,47 @@
 
 
 /**
- * @brief Create instances of all interfaces and call necessary init methods
+ * @brief Creates every interface singleton and calls its init method if there is one.
  */
 void initializeAllInterfaces();
 
 /**
- * @brief Task will command the ADCInterface to convert the last ADS7953 sweep and start the next one (all 16 channels)
+ * @brief Samples all of VCF's analog inputs. Converts the last ADS7953 sweep and starts the next one (all 16 channels, non-blocking),
+ *        reads the Teensy-pin analog signals, updates the IIR-filtered load cell values, and samples the Orbis digital steering encoder.
  */
 ::HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
+/**
+ * @brief Kicks the external watchdog. Toggles the watchdog pin once every kick interval.
+ */
 ::HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
- * The handle_send_VCF_ethernet_data task will send a protobuf message from VCF
- * to a destination port defined in EthernetAddressDefs. This function relies on
- * the VCF (sending) socket and vcf_data defined in VCFGlobals.h, and Ethernet
- * constants defined in EthernetAddressDefs.h.
- *
+ * @brief Sends VCF's data to VCR over Ethernet. Builds the hytech_msgs_VCFData_s protobuf message and sends it to the VCF data port.
  */
-HT_TASK::TaskResponse initSendAllETHDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 HT_TASK::TaskResponse sendAllETHDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
+/**
+ * @brief TODO
+ */
 HT_TASK::TaskResponse run_dash_GPIOs_task(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info); // NOLINT (capitalization of GPIOs)
 
 /**
- * @brief Enqueues VCF_DATA (CAN FD, 64 bytes) on the telem bus. It holds all VCF data: pedals, brake load cell + brake high,
- *        steering, front load cells + sus pots, front strain gauges, track sensors, EBS air pressures, hydraulic brake
- *        pressures, dash inputs, shutdown voltages and the firmware version.
+ * @brief Packs VCF_DATA (CAN FD, 64 bytes) and puts it in the TELEM TX buffer.
  */
 HT_TASK::TaskResponse enqueueVCFDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
-// this task attempts to send any data that is enqueued at 250hz. this will be the max rate that you can send over the CAN bus.
-// you dont have to enqeue at this rate, but this allows us to have 2 layers of rate limiting on CAN sending
-HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalization of CAN)
+/**
+ * @brief Sends everything in the TELEM and FRONT_AUX TX buffers. Enqueue tasks only fill the buffers, so this task
+ *        sets the max rate at which VCF can put frames on the buses.
+ */
+HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
- * @brief Processes received CAN messages. The CAN receive interrupt only copies each frame into an RX ring buffer
- *        (telem / front aux); this task decodes the buffered frames and hands them to the interfaces (vcf_recv_switch).
+ * @brief Processes received CAN messages. The CAN receive interrupts only copy each frame into an RX ring buffer;
+ *        this task drains both TELEM and FAUX buffers and hands each frame to the interfaces that decode it.
  */
-HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalization of CAN)
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
