@@ -1,3 +1,7 @@
+// Teensy only: every .cpp in shared-interfaces-lib/src is also compiled for the STM32 boards,
+// which have no EventResponder or Teensy DMA SPI.
+#if defined(TEENSYDUINO)
+
 #include "ADS7953Interface.hpp"
 
 void ADS7953::init()
@@ -77,3 +81,5 @@ uint16_t ADS7953::_transferFrameBlocking(uint16_t frame)
     delayMicroseconds(1); // CS high time between frames (min 20 ns)
     return reply;
 }
+
+#endif // TEENSYDUINO

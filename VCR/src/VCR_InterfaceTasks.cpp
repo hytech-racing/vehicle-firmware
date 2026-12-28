@@ -22,57 +22,81 @@ void initialize_all_interfaces()
 
     /* ---------- ADC Interface ---------- */
     ADCInterfaceInstance::create(
-        ADCPinout_s{VCRInterfaces::ADC0_CS, VCRInterfaces::ADC1_CS, VCRInterfaces::BRAKE_HIGH_SENSE_PIN, VCRInterfaces::CURRENT_HIGH_SENSE_PIN},
+        ADCPinout_s{
+            .spi_cs_pin = VCRInterfaces::ADC_CS,
+            .spi_miso_pin = VCRInterfaces::ADC_MISO,
+            .spi_mosi_pin = VCRInterfaces::ADC_MOSI,
+            .spi_sck_pin = VCRInterfaces::ADC_SCK,
+            .spi_speed = VCRInterfaces::ADC_SPI_SPEED},
         ADCChannels_s{
-            VCRInterfaces::GLV_SENSE_CHANNEL,
-            VCRInterfaces::CURRENT_SENSE_CHANNEL,
-            VCRInterfaces::REFERENCE_SENSE_CHANNEL,
-            VCRInterfaces::RL_LOADCELL_CHANNEL,
-            VCRInterfaces::RR_LOADCELL_CHANNEL,
-            VCRInterfaces::RL_SUS_POT_CHANNEL,
-            VCRInterfaces::RR_SUS_POT_CHANNEL,
-            VCRInterfaces::THERMISTOR_0_CHANNEL,
-            VCRInterfaces::THERMISTOR_1_CHANNEL,
-            VCRInterfaces::THERMISTOR_2_CHANNEL,
-            VCRInterfaces::THERMISTOR_3_CHANNEL,
-            VCRInterfaces::THERMISTOR_4_CHANNEL,
-            VCRInterfaces::THERMISTOR_5_CHANNEL,
-            VCRInterfaces::THERMISTOR_6_CHANNEL,
-            VCRInterfaces::THERMISTOR_7_CHANNEL},
+            .shdn_vcr_ok_channel = VCRInterfaces::TEENSY_SHDN_VCR_OK_SENSE_PIN,
+            .bms_ok_channel = VCRInterfaces::TEENSY_BMS_OK_SENSE_PIN,
+            .imd_ok_channel = VCRInterfaces::TEENSY_IMD_OK_SENSE_PIN,
+            .bspd_ok_channel = VCRInterfaces::TEENSY_BSPD_OK_SENSE_PIN,
+            .coolant_mass_flowrate_channel = VCRInterfaces::TEENSY_COOLANT_MASS_FLOWRATE_PIN,
+            .thermistor_3_channel = VCRInterfaces::TEENSY_THERMISTOR_3_PIN,
+            .inv_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_1,
+            .inv_coolant_2_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_2,
+            .motor_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_MOTOR_COOLANT_1,
+            .motor_coolant_2_channel = VCRInterfaces::ADC_CHANNEL_MOTOR_COOLANT_2,
+            .rl_load_cell_channel = VCRInterfaces::ADC_CHANNEL_RL_LOAD_CELL,
+            .rl_sus_pot_channel = VCRInterfaces::ADC_CHANNEL_RL_SUS_POT,
+            .rr_sus_pot_channel = VCRInterfaces::ADC_CHANNEL_RR_SUS_POT,
+            .rr_load_cell_channel = VCRInterfaces::ADC_CHANNEL_RR_LOAD_CELL,
+            .shdn_L_channel = VCRInterfaces::ADC_CHANNEL_SHDN_L,
+            .shdn_K_channel = VCRInterfaces::ADC_CHANNEL_SHDN_K,
+            .shdn_J_channel = VCRInterfaces::ADC_CHANNEL_SHDN_J,
+            .shdn_I_channel = VCRInterfaces::ADC_CHANNEL_SHDN_I,
+            .shdn_H_channel = VCRInterfaces::ADC_CHANNEL_SHDN_H,
+            .thermistor_0_channel = VCRInterfaces::ADC_CHANNEL_THERMISTOR_0,
+            .thermistor_1_channel = VCRInterfaces::ADC_CHANNEL_THERMISTOR_1,
+            .thermistor_2_channel = VCRInterfaces::ADC_CHANNEL_THERMISTOR_2},
         ADCScales_s{
-            VCRInterfaces::GLV_SENSE_SCALE,
-            VCRInterfaces::CURRENT_SENSE_SCALE,
-            VCRInterfaces::REFERENCE_SENSE_SCALE,
-            VCRInterfaces::RL_LOADCELL_SCALE,
-            VCRInterfaces::RR_LOADCELL_SCALE,
-            VCRInterfaces::RL_SUS_POT_SCALE,
-            VCRInterfaces::RR_SUS_POT_SCALE,
-            VCRInterfaces::THERMISTOR_0_SCALE,
-            VCRInterfaces::THERMISTOR_1_SCALE,
-            VCRInterfaces::THERMISTOR_2_SCALE,
-            VCRInterfaces::THERMISTOR_3_SCALE,
-            VCRInterfaces::THERMISTOR_4_SCALE,
-            VCRInterfaces::THERMISTOR_5_SCALE,
-            VCRInterfaces::THERMISTOR_6_SCALE,
-            VCRInterfaces::THERMISTOR_7_SCALE,
-            VCRInterfaces::COOLANT_TEMP_SCALE},
+            .shdn_vcr_ok_scale = VCRInterfaces::TEENSY_SHDN_VCR_OK_SENSE_SCALE,
+            .bms_ok_scale = VCRInterfaces::TEENSY_BMS_OK_SENSE_SCALE,
+            .imd_ok_scale = VCRInterfaces::TEENSY_IMD_OK_SENSE_SCALE,
+            .bspd_ok_scale = VCRInterfaces::TEENSY_BSPD_OK_SENSE_SCALE,
+            .thermistor_3_scale = VCRInterfaces::TEENSY_THERMISTOR_3_SCALE,
+            .inv_coolant_1_scale = VCRInterfaces::INV_COOLANT_SCALE,
+            .inv_coolant_2_scale = VCRInterfaces::INV_COOLANT_SCALE,
+            .motor_coolant_1_scale = VCRInterfaces::MOTOR_COOLANT_SCALE,
+            .motor_coolant_2_scale = VCRInterfaces::MOTOR_COOLANT_SCALE,
+            .rl_load_cell_scale = VCRInterfaces::RL_LOADCELL_SCALE,
+            .rl_sus_pot_scale = VCRInterfaces::RL_SUS_POT_SCALE,
+            .rr_sus_pot_scale = VCRInterfaces::RR_SUS_POT_SCALE,
+            .rr_load_cell_scale = VCRInterfaces::RR_LOADCELL_SCALE,
+            .shdn_L_scale = VCRInterfaces::SHDN_SCALE,
+            .shdn_K_scale = VCRInterfaces::SHDN_SCALE,
+            .shdn_J_scale = VCRInterfaces::SHDN_SCALE,
+            .shdn_I_scale = VCRInterfaces::SHDN_SCALE,
+            .shdn_H_scale = VCRInterfaces::SHDN_SCALE,
+            .thermistor_0_scale = VCRInterfaces::THERMISTOR_SCALE,
+            .thermistor_1_scale = VCRInterfaces::THERMISTOR_SCALE,
+            .thermistor_2_scale = VCRInterfaces::THERMISTOR_SCALE,
+            .thermistor_temp_scale = VCRInterfaces::COOLANT_TEMP_SCALE},
         ADCOffsets_s{
-            VCRInterfaces::GLV_SENSE_OFFSET,
-            VCRInterfaces::CURRENT_SENSE_OFFSET,
-            VCRInterfaces::REFERENCE_SENSE_OFFSET,
-            VCRInterfaces::RL_LOADCELL_OFFSET,
-            VCRInterfaces::RR_LOADCELL_OFFSET,
-            VCRInterfaces::RL_SUS_POT_OFFSET,
-            VCRInterfaces::RR_SUS_POT_OFFSET,
-            VCRInterfaces::THERMISTOR_0_OFFSET,
-            VCRInterfaces::THERMISTOR_1_OFFSET,
-            VCRInterfaces::THERMISTOR_2_OFFSET,
-            VCRInterfaces::THERMISTOR_3_OFFSET,
-            VCRInterfaces::THERMISTOR_4_OFFSET,
-            VCRInterfaces::THERMISTOR_5_OFFSET,
-            VCRInterfaces::THERMISTOR_6_OFFSET,
-            VCRInterfaces::THERMISTOR_7_OFFSET,
-            VCRInterfaces::COOLANT_TEMP_OFFSET});
+            .shdn_vcr_ok_offset = VCRInterfaces::TEENSY_SHDN_VCR_OK_SENSE_OFFSET,
+            .bms_ok_offset = VCRInterfaces::TEENSY_BMS_OK_SENSE_OFFSET,
+            .imd_ok_offset = VCRInterfaces::TEENSY_IMD_OK_SENSE_OFFSET,
+            .bspd_ok_offset = VCRInterfaces::TEENSY_BSPD_OK_SENSE_OFFSET,
+            .thermistor_3_offset = VCRInterfaces::TEENSY_THERMISTOR_3_OFFSET,
+            .inv_coolant_1_offset = VCRInterfaces::INV_COOLANT_OFFSET,
+            .inv_coolant_2_offset = VCRInterfaces::INV_COOLANT_OFFSET,
+            .motor_coolant_1_offset = VCRInterfaces::MOTOR_COOLANT_OFFSET,
+            .motor_coolant_2_offset = VCRInterfaces::MOTOR_COOLANT_OFFSET,
+            .rl_load_cell_offset = VCRInterfaces::RL_LOADCELL_OFFSET,
+            .rl_sus_pot_offset = VCRInterfaces::RL_SUS_POT_OFFSET,
+            .rr_sus_pot_offset = VCRInterfaces::RR_SUS_POT_OFFSET,
+            .rr_load_cell_offset = VCRInterfaces::RR_LOADCELL_OFFSET,
+            .shdn_L_offset = VCRInterfaces::SHDN_OFFSET,
+            .shdn_K_offset = VCRInterfaces::SHDN_OFFSET,
+            .shdn_J_offset = VCRInterfaces::SHDN_OFFSET,
+            .shdn_I_offset = VCRInterfaces::SHDN_OFFSET,
+            .shdn_H_offset = VCRInterfaces::SHDN_OFFSET,
+            .thermistor_0_offset = VCRInterfaces::THERMISTOR_OFFSET,
+            .thermistor_1_offset = VCRInterfaces::THERMISTOR_OFFSET,
+            .thermistor_2_offset = VCRInterfaces::THERMISTOR_OFFSET,
+            .thermistor_temp_offset = VCRInterfaces::COOLANT_TEMP_OFFSET});
     ADCInterfaceInstance::instance().init();
 
     /* ---------- Ethernet Interface ---------- */
@@ -131,16 +155,16 @@ void initialize_all_interfaces()
     handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_auxillary_can_receive);
 }
 
-HT_TASK::TaskResponse run_read_adc0_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse run_read_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    ADCInterfaceInstance::instance().tick_adc0();
-    ADCInterfaceInstance::instance().update_filtered_values(VCRInterfaces::LOADCELL_IIR_FILTER_ALPHA);
+    ADCInterfaceInstance::instance().tickADC(); // non-blocking: converts the last ADS7953 sweep, starts the next
+    ADCInterfaceInstance::instance().updateFilteredValues(VCRInterfaces::LOADCELL_IIR_FILTER_ALPHA);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse run_read_adc1_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse run_read_teensy_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    ADCInterfaceInstance::instance().tick_adc1();
+    ADCInterfaceInstance::instance().tickTeensy(); // blocking analogRead() of the Teensy-pin signals
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -367,8 +391,8 @@ namespace async_tasks
         ret.recvd_pedals_data = vcf_data.stamped_pedals;
         ret.recvd_steering_data = vcf_data.stamped_steering;
         ret.front_loadcell_data = vcf_data.front_loadcell_data;
-        ret.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().get_filtered_RL_load_cell());
-        ret.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().get_filtered_RR_load_cell());
+        ret.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
+        ret.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
         ret.rear_loadcell_data.valid_RL_sample = true;
         ret.rear_loadcell_data.valid_RR_sample = true;
         ret.front_suspot_data = vcf_data.front_suspot_data;
@@ -500,16 +524,16 @@ HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK:
     // Serial.println();
 
     Serial.print("Load Cell RR: ");
-    Serial.println(ADCInterfaceInstance::instance().get_filtered_RR_load_cell());
+    Serial.println(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
 
     Serial.print("Load Cell RL: ");
-    Serial.println(ADCInterfaceInstance::instance().get_filtered_RL_load_cell());
+    Serial.println(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
 
     Serial.print("SusPot RR: ");
-    Serial.println(ADCInterfaceInstance::instance().get_RR_sus_pot().conversion);
+    Serial.println(ADCInterfaceInstance::instance().getRRSusPot().conversion);
 
     Serial.print("SusPot RL: ");
-    Serial.println(ADCInterfaceInstance::instance().get_RL_sus_pot().conversion);
+    Serial.println(ADCInterfaceInstance::instance().getRLSusPot().conversion);
 
     /* Maintenance Panel ADC (ADS112U04) */
     const AnalogConversion_s lv_bat_current = ADS112InterfaceInstance::instance().get_channel(VCRInterfaces::LV_BAT_CURRENT_SENSOR_CHANNEL);

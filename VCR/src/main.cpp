@@ -32,7 +32,7 @@ HT_TASK::Task
     enqueue_inverter_CAN_task(HT_TASK::DUMMY_FUNCTION, enqueue_inverter_CAN_data, VCRConstants::INVERTER_SEND_PRIORITY, VCRConstants::INVERTER_SEND_PERIOD_US);
 HT_TASK::Task
     vcr_data_ethernet_send(HT_TASK::DUMMY_FUNCTION, handle_send_VCR_ethernet_data, VCRConstants::ETHERNET_SEND_PRIORITY, VCRConstants::ETHERNET_SEND_PERIOD_US);
-HT_TASK::Task adc_0_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_adc0_task, VCRConstants::ADC0_PRIORITY, VCRConstants::ADC0_SAMPLE_PERIOD_US);
+HT_TASK::Task adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_adc_task, VCRConstants::ADC_PRIORITY, VCRConstants::ADC_SAMPLE_PERIOD_US);
 HT_TASK::Task
     enqueue_controls_CAN_task(HT_TASK::DUMMY_FUNCTION, enqueue_controls_CAN_data, VCRConstants::CONTROLS_PRIORITY, VCRConstants::CONTROLS_CAN_PERIOD_US);
 HT_TASK::Task enqueue_coolant_temp_CAN_task(
@@ -62,7 +62,7 @@ HT_TASK::Task update_brakelight_task(
     run_update_brakelight_task,
     VCRConstants::UPDATE_BRAKELIGHT_PRIORITY,
     VCRConstants::UPDATE_BRAKELIGHT_PERIOD_US);
-HT_TASK::Task adc_1_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_adc1_task, VCRConstants::ADC1_PRIORITY, VCRConstants::ADC1_SAMPLE_PERIOD_US);
+HT_TASK::Task teensy_adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_teensy_adc_task, VCRConstants::TEENSY_ADC_PRIORITY, VCRConstants::TEENSY_ADC_SAMPLE_PERIOD_US);
 HT_TASK::Task IOExpander_read_task(HT_TASK::DUMMY_FUNCTION, read_ioexpander, VCRConstants::IOEXPANDER_PRIORITY, VCRConstants::IOEXPANDER_SAMPLE_PERIOD_US);
 HT_TASK::Task mpb_adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_mpb_adc_task, VCRConstants::MPB_ADC_PRIORITY, VCRConstants::MPB_ADC_SAMPLE_PERIOD_US);
 HT_TASK::Task debug_state_print_task(HT_TASK::DUMMY_FUNCTION, debug_print, VCRConstants::DEBUG_PRIORITY, VCRConstants::DEBUG_PERIOD_US);
@@ -90,8 +90,8 @@ void setup()
     scheduler.setTimingFunction(micros);
 
     // Schedule scheduler tasks
-    scheduler.schedule(adc_0_sample_task);
-    scheduler.schedule(adc_1_sample_task);
+    scheduler.schedule(adc_sample_task);
+    scheduler.schedule(teensy_adc_sample_task);
     scheduler.schedule(mpb_adc_sample_task);
     scheduler.schedule(kick_watchdog_task);
     scheduler.schedule(ams_system_task); // ensure ACU connection

@@ -49,14 +49,16 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.has_status = true;
 
     // RearLoadCellData_s
-    out.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(adc_interface.get_filtered_RL_load_cell());
-    out.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(adc_interface.get_filtered_RR_load_cell());
+    out.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(adc_interface.getFilteredRLLoadCell());
+    out.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(adc_interface.getFilteredRRLoadCell());
 
     // RearSusPotData_s
-    out.rear_suspot_data.RL_sus_pot_analog = static_cast<uint32_t>(adc_interface.get_RL_sus_pot().conversion);
-    out.rear_suspot_data.RR_sus_pot_analog = static_cast<uint32_t>(adc_interface.get_RR_sus_pot().conversion);
+    out.rear_suspot_data.RL_sus_pot_analog = static_cast<uint32_t>(adc_interface.getRLSusPot().conversion);
+    out.rear_suspot_data.RR_sus_pot_analog = static_cast<uint32_t>(adc_interface.getRRSusPot().conversion);
 
     // ShutdownSensingData_s
+    // TODO: HT11 has SHDN_H-L on the ADS7953 (adc_interface.getShdnH()..getShdnL()) and BSPD/VCR/BMS/IMD OK senses on
+    //       Teensy pins (getTeensyReads()). Wire these once the thresholds are known.
     out.vcr_shutdown_data.i_shutdown_in = false;    // shared_state.interface_data.shutdown_sensing_data.i_shutdown_in;
     out.vcr_shutdown_data.j_bspd_relay = false;     // shared_state.interface_data.shutdown_sensing_data.j_bspd_relay;
     out.vcr_shutdown_data.k_watchdog_relay = false; // shared_state.interface_data.shutdown_sensing_data.k_watchdog_relay;
@@ -89,11 +91,13 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.inverter_data.has_RR = true;
 
     // CurrentSensorData_s
-    out.current_sensor_data.twentyfour_volt_sensor = adc_interface.get_glv().conversion;
-    out.current_sensor_data.current_sensor_unfiltered = adc_interface.get_bspd_current().conversion;
-    out.current_sensor_data.current_refererence_unfiltered = adc_interface.get_bspd_reference_current().conversion;
-    out.current_sensor_data.bpsd_brake_high_sense = adc_interface.is_brake_sense_high();
-    out.current_sensor_data.bspd_current_high_sense = adc_interface.is_current_sense_high();
+    // TODO: GLV sense, BSPD current / reference, and brake / current high senses are no longer wired to the VCR ADC
+    //       on HT11. Send 0 until they have a new source (or remove the fields).
+    out.current_sensor_data.twentyfour_volt_sensor = 0.0f;
+    out.current_sensor_data.current_sensor_unfiltered = 0.0f;
+    out.current_sensor_data.current_refererence_unfiltered = 0.0f;
+    out.current_sensor_data.bpsd_brake_high_sense = false;
+    out.current_sensor_data.bspd_current_high_sense = false;
     out.current_sensor_data.lv_bat_current_sensor_A = lv_bat_current_sensor_amp;
 
 
@@ -113,7 +117,7 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.tcmux_status.output_is_bypassing_limits = vcr_controls.get_tc_mux_status().output_is_bypassing_limits;
 
     // Buzzer
-    out.buzzer_is_active = adc_interface.get_glv().conversion;
+    out.buzzer_is_active = false; // TODO: was get_glv().conversion (GLV sense is no longer on the ADC); needs a real buzzer source
 
     /* Firmware Version */
     out.has_firmware_version_info = true;

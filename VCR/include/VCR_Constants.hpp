@@ -15,49 +15,63 @@ namespace VCRInterfaces
     constexpr int ANALOG_RESOLUTION = 12;
 
     /* Misc. Pin Definitions */
-    constexpr int INVERTER_ENABLE_PIN = 5;
-    constexpr int FLOWMETER_PIN = 7;
-    constexpr int BRAKELIGHT_CONTROL_PIN = 9;
-    constexpr int MOTOR_COOLING_CONTROL_PIN = 33;
-    constexpr int INVERTER_COOLING_CONTROL_PIN = 37;
-    constexpr int BRAKE_HIGH_SENSE_PIN = 38;
-    constexpr int CURRENT_HIGH_SENSE_PIN = 39;
+    constexpr int BRAKELIGHT_CONTROL_PIN = 3;
+    constexpr int DSMS_ENABLE_PIN = 19;
+    constexpr int INVERTER_ENABLE_PIN = 28; // called INV_INPUT_MCU on schematic
 
 
     /* ---------- ADC Interface ---------- */
-    constexpr unsigned int CHANNELS_WITHIN_MCP_ADC = 8;
+    // ADS7953 (SPI0)
+    constexpr pin ADC_CS = 27;
+    constexpr pin ADC_MOSI = 11;
+    constexpr pin ADC_MISO = 12;
+    constexpr pin ADC_SCK = 13;
+    constexpr int ADC_SPI_SPEED = 4'000'000; // ADS7953 max SCLK is 20 MHz
 
-    // Chip Selects
-    constexpr int ADC0_CS = 10; // MCP3208. ADC0 in VCR schematic. Used for valuable telem data.
-    constexpr int ADC1_CS = 36; // MCP3208. ADC1 in VCR schematic. Used for extra thermistors or extra sensors while testing.
+    // ADS7953 channels
+    constexpr uint8_t ADC_CHANNEL_INV_COOLANT_1 = 0;
+    constexpr uint8_t ADC_CHANNEL_INV_COOLANT_2 = 1;
+    constexpr uint8_t ADC_CHANNEL_MOTOR_COOLANT_1 = 2;
+    constexpr uint8_t ADC_CHANNEL_MOTOR_COOLANT_2 = 3;
+    constexpr uint8_t ADC_CHANNEL_RL_LOAD_CELL = 4;
+    constexpr uint8_t ADC_CHANNEL_RL_SUS_POT = 5;
+    constexpr uint8_t ADC_CHANNEL_RR_SUS_POT = 6;
+    constexpr uint8_t ADC_CHANNEL_RR_LOAD_CELL = 7;
+    constexpr uint8_t ADC_CHANNEL_SHDN_L = 8;
+    constexpr uint8_t ADC_CHANNEL_SHDN_K = 9;
+    constexpr uint8_t ADC_CHANNEL_SHDN_J = 10;
+    constexpr uint8_t ADC_CHANNEL_SHDN_I = 11;
+    constexpr uint8_t ADC_CHANNEL_SHDN_H = 12;
+    constexpr uint8_t ADC_CHANNEL_THERMISTOR_0 = 13;
+    constexpr uint8_t ADC_CHANNEL_THERMISTOR_1 = 14;
+    constexpr uint8_t ADC_CHANNEL_THERMISTOR_2 = 15;
 
-    // Channels on ADC_0
-    constexpr int RL_LOADCELL_CHANNEL = 0;
-    constexpr int RR_LOADCELL_CHANNEL = 1;
-    constexpr int RL_SUS_POT_CHANNEL = 2;
-    constexpr int RR_SUS_POT_CHANNEL = 3;
-    constexpr int GLV_SENSE_CHANNEL = 4;
-    constexpr int CURRENT_SENSE_CHANNEL = 5;
-    constexpr int REFERENCE_SENSE_CHANNEL = 6;
-    // const int UNUSED_CHANNEL       = 7;
+    // Teensy reads (analogRead pins)
+    constexpr pin TEENSY_SHDN_VCR_OK_SENSE_PIN = 38; // A14
+    constexpr pin TEENSY_BMS_OK_SENSE_PIN = 39;      // A15
+    constexpr pin TEENSY_IMD_OK_SENSE_PIN = 40;      // A16
+    constexpr pin TEENSY_BSPD_OK_SENSE_PIN = 41;     // A17
+    constexpr pin TEENSY_COOLANT_MASS_FLOWRATE_PIN = 2; // D2, digital pulse input (no analog on this pin)
+    constexpr pin TEENSY_THERMISTOR_3_PIN = 20;         // A6
 
-    // Channels on ADC_1
-    constexpr int THERMISTOR_0_CHANNEL = 0;
-    constexpr int THERMISTOR_1_CHANNEL = 1;
-    constexpr int THERMISTOR_2_CHANNEL = 2;
-    constexpr int THERMISTOR_3_CHANNEL = 3;
-    constexpr int THERMISTOR_4_CHANNEL = 4;
-    constexpr int THERMISTOR_5_CHANNEL = 5;
-    constexpr int THERMISTOR_6_CHANNEL = 6;
-    constexpr int THERMISTOR_7_CHANNEL = 7;
+    // TODO: calibrate Teensy reads (raw analogRead counts, 0 - 3.3 V)
+    constexpr float TEENSY_SHDN_VCR_OK_SENSE_SCALE = 1.0f;
+    constexpr float TEENSY_SHDN_VCR_OK_SENSE_OFFSET = 0.0f;
+    constexpr float TEENSY_BMS_OK_SENSE_SCALE = 1.0f;
+    constexpr float TEENSY_BMS_OK_SENSE_OFFSET = 0.0f;
+    constexpr float TEENSY_IMD_OK_SENSE_SCALE = 1.0f;
+    constexpr float TEENSY_IMD_OK_SENSE_OFFSET = 0.0f;
+    constexpr float TEENSY_BSPD_OK_SENSE_SCALE = 1.0f;
+    constexpr float TEENSY_BSPD_OK_SENSE_OFFSET = 0.0f;
+    constexpr float TEENSY_THERMISTOR_3_SCALE = 1.0f;
+    constexpr float TEENSY_THERMISTOR_3_OFFSET = 0.0f;
 
-    // Scaling and Offsets
-    constexpr float GLV_SENSE_SCALE = (float)(24.0 / ((2.77149877 / 3.3) * 4096.0));   // unsure about the multiplication by 4.0865
-    constexpr int GLV_SENSE_OFFSET = 0;                                                // No offset for GLV
-    constexpr float CURRENT_SENSE_SCALE = (float)(24 / ((2.77149877 / 3.3) * 4096));   // unsure about the multiplication by 4.0865
-    constexpr int CURRENT_SENSE_OFFSET = 0;                                            // No offset for CURRENT_SENSE
-    constexpr float REFERENCE_SENSE_SCALE = (float)(24 / ((2.77149877 / 3.3) * 4096)); // unsure about the multiplication by 4.0865
-    constexpr int REFERENCE_SENSE_OFFSET = 0;                                          // No offset for REFERENCE_SENSE
+    // ADS7953 scales / offsets. 1 LSB = 1.22 mV (0 - 5 V range).
+    // TODO: calibrate coolant temps
+    constexpr float INV_COOLANT_SCALE = 1.0f;
+    constexpr float INV_COOLANT_OFFSET = 0.0f;
+    constexpr float MOTOR_COOLANT_SCALE = 1.0f;
+    constexpr float MOTOR_COOLANT_OFFSET = 0.0f;
 
     constexpr float LOADCELL_IIR_FILTER_ALPHA = 0.01f;
     constexpr float LBS_TO_NEWTONS = 4.4482216153;
@@ -67,34 +81,25 @@ namespace VCRInterfaces
     constexpr float RR_LOADCELL_OFFSET = 0;
 
     // Calibrated values measured from bolt to bolt
+    // TODO: re-check, these were calibrated on the MCP3208 (3.3 V / 4096 per count)
     constexpr float RL_SUS_POT_SCALE = 0.01459;
     constexpr float RL_SUS_POT_OFFSET = 148.5;
     constexpr float RR_SUS_POT_SCALE = 0.01337;
     constexpr float RR_SUS_POT_OFFSET = 152.5;
 
-    // TODO: Figure out values
-    const float THERMISTOR_0_SCALE = 1;
-    const float THERMISTOR_0_OFFSET = 0;
-    const float THERMISTOR_1_SCALE = 1;
-    const float THERMISTOR_1_OFFSET = 0;
-    const float THERMISTOR_2_SCALE = 1;
-    const float THERMISTOR_2_OFFSET = 0;
-    const float THERMISTOR_3_SCALE = 1;
-    const float THERMISTOR_3_OFFSET = 0;
-    const float THERMISTOR_4_SCALE = 1;
-    const float THERMISTOR_4_OFFSET = 0;
-    const float THERMISTOR_5_SCALE = 1;
-    const float THERMISTOR_5_OFFSET = 0;
-    const float THERMISTOR_6_SCALE = 1;
-    const float THERMISTOR_6_OFFSET = 0;
-    const float THERMISTOR_7_SCALE = 1;
-    const float THERMISTOR_7_OFFSET = 0;
+    // TODO: calibrate SHDN senses (divider ratio for H - L)
+    constexpr float SHDN_SCALE = 1.0f;
+    constexpr float SHDN_OFFSET = 0.0f;
 
-    // Coolant Temperature Sensor scale / offsets
-    constexpr const float COOLANT_TEMP_SCALE = -31.3;
-    constexpr const float COOLANT_TEMP_OFFSET = 242;
-    constexpr const float TEST_TEMP_SCALE = -46.8;
-    constexpr const float TEST_TEMP_OFFSET = 386;
+    // TODO: Figure out values
+    constexpr float THERMISTOR_SCALE = 1.0f;
+    constexpr float THERMISTOR_OFFSET = 0.0f;
+
+    // Thermistor raw -> deg C: offset + scale * ln(raw)
+    constexpr float COOLANT_TEMP_SCALE = -31.3;
+    constexpr float COOLANT_TEMP_OFFSET = 242;
+    constexpr float TEST_TEMP_SCALE = -46.8;
+    constexpr float TEST_TEMP_OFFSET = 386;
 
 
     /* ---------- Maintenance Panel ADC (ADS112U04, on Serial8) ---------- */
@@ -190,8 +195,8 @@ namespace VCRConstants
     constexpr time_us ETHERNET_SEND_PRIORITY = 8;
     constexpr time_us ETHERNET_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
-    constexpr time_us ADC0_PRIORITY = 9;
-    constexpr time_us ADC0_SAMPLE_PERIOD_US = 250; // 250 us = 4 kHz
+    constexpr time_us ADC_PRIORITY = 9;
+    constexpr time_us ADC_SAMPLE_PERIOD_US = 250; // 250 us = 4 kHz
 
     constexpr time_us CONTROLS_PRIORITY = 10;
     constexpr time_us CONTROLS_CAN_PERIOD_US = 4000; // 4 000 us = 250 Hz
@@ -205,8 +210,8 @@ namespace VCRConstants
     constexpr uint8_t UPDATE_BRAKELIGHT_PRIORITY = 13;
     constexpr time_us UPDATE_BRAKELIGHT_PERIOD_US = 50000; // 50 000 us = 20 Hz
 
-    constexpr uint8_t ADC1_PRIORITY = 14;
-    constexpr time_us ADC1_SAMPLE_PERIOD_US = 10000; // 10 000 us = 100 Hz
+    constexpr uint8_t TEENSY_ADC_PRIORITY = 14;
+    constexpr time_us TEENSY_ADC_SAMPLE_PERIOD_US = 10000; // 10 000 us = 100 Hz
 
     constexpr uint8_t IOEXPANDER_PRIORITY = 15;
     constexpr time_us IOEXPANDER_SAMPLE_PERIOD_US = 5000; // 5 000 us = 200 Hz

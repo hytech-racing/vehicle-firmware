@@ -1,244 +1,262 @@
 #ifndef ADC_INTERFACE_HPP
 #define ADC_INTERFACE_HPP
 
-/* ETL Library */
+/* ETL Library Includes */
 #include <etl/singleton.h>
 
 /* External Includes */
-#include "MCP_ADC.hpp"
+#include <ADS7953Interface.hpp>
 
 #include <array>
-#include <optional>
 
-namespace adc_default_parameters
+namespace vcr_adc_default_parameters
 {
-    constexpr const unsigned int channels_within_mcp_adc = 8;
-}
+    constexpr const unsigned int NUM_CHANNELS = ads7953_defaults_parameters::NUM_CHANNELS;
+    constexpr uint8_t TEENSY_ADC_RESOLUTION_BITS = 12;                                     // Teensy analogRead() -> 0..4095
+    constexpr const uint8_t ADC_LAST_CHANNEL = ads7953_defaults_parameters::LAST_CHANNEL; // all 16 channels used
+} // namespace vcr_adc_default_parameters
 
+/**
+ * @brief SPI pinout for the ADS7953 on VCR
+ */
 struct ADCPinout_s
 {
-    int adc0_spi_cs_pin;
-    int adc1_spi_cs_pin;
-
-    int brake_high_sense_pin;
-    int current_high_sense_pin;
+    uint8_t spi_cs_pin;
+    uint8_t spi_miso_pin;
+    uint8_t spi_mosi_pin;
+    uint8_t spi_sck_pin;
+    int spi_speed;
 };
 
 struct ADCChannels_s
 {
-    /* ADC 0 */
-    int glv_sense_channel;
-    int current_sense_channel;
-    int reference_sense_channel;
-    int RL_load_cell_channel;
-    int RR_load_cell_channel;
-    int RL_sus_pot_channel;
-    int RR_sus_pot_channel;
+    // Teensy reads (these hold Teensy pin numbers, not ADS7953 channels)
+    uint8_t shdn_vcr_ok_channel;
+    uint8_t bms_ok_channel;
+    uint8_t imd_ok_channel;
+    uint8_t bspd_ok_channel;
+    uint8_t coolant_mass_flowrate_channel;
+    uint8_t thermistor_3_channel;
 
-    /* ADC 1 */
-    int thermistor0_channel;
-    int thermistor1_channel;
-    int thermistor2_channel;
-    int thermistor3_channel;
-    int thermistor4_channel;
-    int thermistor5_channel;
-    int thermistor6_channel;
-    int thermistor7_channel;
+    // ADS7953
+    uint8_t inv_coolant_1_channel;
+    uint8_t inv_coolant_2_channel;
+    uint8_t motor_coolant_1_channel;
+    uint8_t motor_coolant_2_channel;
+    uint8_t rl_load_cell_channel;
+    uint8_t rl_sus_pot_channel;
+    uint8_t rr_sus_pot_channel;
+    uint8_t rr_load_cell_channel;
+    uint8_t shdn_L_channel;
+    uint8_t shdn_K_channel;
+    uint8_t shdn_J_channel;
+    uint8_t shdn_I_channel;
+    uint8_t shdn_H_channel;
+    uint8_t thermistor_0_channel;
+    uint8_t thermistor_1_channel;
+    uint8_t thermistor_2_channel;
 };
 
 struct ADCScales_s
 {
-    float glv_sense_scale;
-    float current_sense_scale;
-    float reference_sense_scale;
-    float RL_load_cell_scale;
-    float RR_load_cell_scale;
-    float RL_sus_pot_scale;
-    float RR_sus_pot_scale;
+    // Teensy reads
+    float shdn_vcr_ok_scale;
+    float bms_ok_scale;
+    float imd_ok_scale;
+    float bspd_ok_scale;
+    float thermistor_3_scale;
 
-    float thermistor0_scale;
-    float thermistor1_scale;
-    float thermistor2_scale;
-    float thermistor3_scale;
-    float thermistor4_scale;
-    float thermistor5_scale;
-    float thermistor6_scale;
-    float thermistor7_scale;
+    // ADS7953
+    float inv_coolant_1_scale;
+    float inv_coolant_2_scale;
+    float motor_coolant_1_scale;
+    float motor_coolant_2_scale;
+    float rl_load_cell_scale;
+    float rl_sus_pot_scale;
+    float rr_sus_pot_scale;
+    float rr_load_cell_scale;
+    float shdn_L_scale;
+    float shdn_K_scale;
+    float shdn_J_scale;
+    float shdn_I_scale;
+    float shdn_H_scale;
+    float thermistor_0_scale;
+    float thermistor_1_scale;
+    float thermistor_2_scale;
 
-    float coolant_temp_scale;
+    // Thermistor raw -> deg C: offset + scale * ln(raw)
+    float thermistor_temp_scale;
 };
 
 struct ADCOffsets_s
 {
-    float glv_sense_offset;
-    float current_sense_offset;
-    float reference_sense_offset;
-    float RL_load_cell_offset;
-    float RR_load_cell_offset;
-    float RL_sus_pot_offset;
-    float RR_sus_pot_offset;
+    // Teensy reads
+    float shdn_vcr_ok_offset;
+    float bms_ok_offset;
+    float imd_ok_offset;
+    float bspd_ok_offset;
+    float thermistor_3_offset;
 
-    float thermistor0_offset;
-    float thermistor1_offset;
-    float thermistor2_offset;
-    float thermistor3_offset;
-    float thermistor4_offset;
-    float thermistor5_offset;
-    float thermistor6_offset;
-    float thermistor7_offset;
+    // ADS7953
+    float inv_coolant_1_offset;
+    float inv_coolant_2_offset;
+    float motor_coolant_1_offset;
+    float motor_coolant_2_offset;
+    float rl_load_cell_offset;
+    float rl_sus_pot_offset;
+    float rr_sus_pot_offset;
+    float rr_load_cell_offset;
+    float shdn_L_offset;
+    float shdn_K_offset;
+    float shdn_J_offset;
+    float shdn_I_offset;
+    float shdn_H_offset;
+    float thermistor_0_offset;
+    float thermistor_1_offset;
+    float thermistor_2_offset;
 
-    float coolant_temp_offset;
+    // Thermistor raw -> deg C: offset + scale * ln(raw)
+    float thermistor_temp_offset;
 };
 
 struct ADCInterfaceParams_s
 {
-    ADCPinout_s pinouts;
+    ADCPinout_s pinout;
     ADCChannels_s channels;
     ADCScales_s scales;
     ADCOffsets_s offsets;
 };
 
+// Latest conversions of the signals read directly on Teensy pins (updated by ADCInterface::tickTeensy()).
+struct TeensyReads_s
+{
+    AnalogConversion_s shdn_vcr_ok;
+    AnalogConversion_s bms_ok;
+    AnalogConversion_s imd_ok;
+    AnalogConversion_s bspd_ok;
+    AnalogConversion_s thermistor_3;
+};
+
 class ADCInterface
 {
   public:
-    ADCInterface(ADCPinout_s pinouts, ADCChannels_s channels, ADCScales_s scales, ADCOffsets_s offsets)
-        : _adc_parameters{pinouts, channels, scales, offsets},
-          _adc0(_adc_parameters.pinouts.adc0_spi_cs_pin, MCP_ADC_DEFAULT_SPI_SPEED, adc0_scales().data(), adc0_offsets().data()),
-          _adc1(_adc_parameters.pinouts.adc1_spi_cs_pin, MCP_ADC_DEFAULT_SPI_SPEED, adc1_scales().data(), adc1_offsets().data()) {};
+    ADCInterface(ADCPinout_s pinout, ADCChannels_s channels, ADCScales_s scales, ADCOffsets_s offsets)
+        : _adc_parameters{.pinout = pinout, .channels = channels, .scales = scales, .offsets = offsets},
+          _adc(
+              SPIParams_s{
+                  .spiPinCS = pinout.spi_cs_pin,
+                  .spiPinSDI = pinout.spi_miso_pin,
+                  .spiPinSDO = pinout.spi_mosi_pin,
+                  .spiPinCLK = pinout.spi_sck_pin,
+                  .spiSpeed = pinout.spi_speed},
+              _spi_event,
+              _adcScales().data(),
+              _adcOffsets().data(),
+              vcr_adc_default_parameters::ADC_LAST_CHANNEL) {};
 
     /**
-     * Init function for pin modes
+     * @brief Sets the Teensy read pins to INPUT and analogRead() to 12 bits, then programs the ADS7953.
+     *        Call once after SPI.begin() and before the first tickADC() / tickTeensy().
      */
     void init();
 
     /**
-     * Samples from ADC0
+     * @brief ADS7953: converts the last finished sweep and starts the next one (non-blocking).
      */
-    void tick_adc0();
+    void tickADC() { _adc.tick(); }
 
     /**
-     * Samples from ADC1
+     * @brief Teensy pins: reads every Teensy-read signal with analogRead() and applies its scale/offset (blocking).
      */
-    void tick_adc1();
-
-    const ADCInterfaceParams_s& get_adc_params() const;
-
-    /* -------------------- ADC0 -------------------- */
+    void tickTeensy();
 
     /**
-     * @return The reading of the 24V sensor analog channel
+     * @return Number of ADS7953 sweeps finished since init().
      */
-    AnalogConversion_s get_glv() const;
+    uint32_t getSweepCount() const { return _adc.getSweepCount(); }
+
+    const ADCInterfaceParams_s &getADCParams() const { return _adc_parameters; }
+
+    /* -------------------- Teensy reads -------------------- */
+    AnalogConversion_s getShdnVCROk() const;
+    AnalogConversion_s getBMSOk() const;
+    AnalogConversion_s getIMDOk() const;
+    AnalogConversion_s getBSPDOk() const;
+    AnalogConversion_s getThermistor3() const;
+    const TeensyReads_s &getTeensyReads() const { return _teensy_reads; }
+
+    /* -------------------- Coolant temps (ADC) -------------------- */
+    AnalogConversion_s getInvCoolant1() const;
+    AnalogConversion_s getInvCoolant2() const;
+    AnalogConversion_s getMotorCoolant1() const;
+    AnalogConversion_s getMotorCoolant2() const;
+
+    /* -------------------- Load cells / sus pots (ADC) -------------------- */
+    AnalogConversion_s getRLLoadCell() const;
+    AnalogConversion_s getRRLoadCell() const;
+    AnalogConversion_s getRLSusPot() const;
+    AnalogConversion_s getRRSusPot() const;
+
+    /* -------------------- Shutdown senses (ADC) -------------------- */
+    AnalogConversion_s getShdnH() const;
+    AnalogConversion_s getShdnI() const;
+    AnalogConversion_s getShdnJ() const;
+    AnalogConversion_s getShdnK() const;
+    AnalogConversion_s getShdnL() const;
+
+    /* -------------------- Thermistors (THERMISTOR_0-2 on ADC, THERMISTOR_3 on Teensy) -------------------- */
+    AnalogConversion_s getThermistor0() const;
+    AnalogConversion_s getThermistor1() const;
+    AnalogConversion_s getThermistor2() const;
 
     /**
-     * @return The reading of the BSPD current analog channel
+     * Converts a thermistor reading to degrees C: deg C = offset + (scale * ln(raw)).
+     * @param n which thermistor (0-3) to convert
+     * @return -1 if an invalid thermistor number is given
      */
-    AnalogConversion_s get_bspd_current() const;
+    float getThermistorDegreesC(int n) const;
 
     /**
-     * @return The reading of the BSPD reference current analog channel
+     * @brief Update the filtered values for the load cells and sus pots. Uses IIR filter.
      */
-    AnalogConversion_s get_bspd_reference_current() const;
+    void updateFilteredValues(float alpha);
 
-    /**
-     * @return The reading of the rear left load cell analog channel
-     */
-    AnalogConversion_s get_RL_load_cell() const;
-
-    /**
-     * @return The reading of the rear right load cell analog channel
-     */
-    AnalogConversion_s get_RR_load_cell() const;
-
-    /**
-     * @return The reading of the rear left suspension potentiometer analog channel
-     */
-    AnalogConversion_s get_RL_sus_pot() const;
-
-    /**
-     * @return The reading of the rear right suspension potentiometer analog channel
-     */
-    AnalogConversion_s get_RR_sus_pot() const;
-
-    /**
-     * Update filtered signals based on given alpha
-     */
-    void update_filtered_values(float alpha);
-
-    /**
-     * @return The filtered value of the RL load cell
-     */
-    float get_filtered_RL_load_cell() const;
-
-    /**
-     * @return The filtered value of the RR load cell
-     */
-    float get_filtered_RR_load_cell() const;
-
-    /**
-     * @return The filtered value of the RL sus pot
-     */
-    float get_filtered_RL_sus_pot() const;
-
-    /**
-     * @return The filtered value of the RR sus pot
-     */
-    float get_filtered_RR_sus_pot() const;
-
-    /* -------------------- ADC1 -------------------- */
-
-    AnalogConversion_s get_thermistor_0() const;
-
-    AnalogConversion_s get_thermistor_1() const;
-
-    AnalogConversion_s get_thermistor_2() const;
-
-    AnalogConversion_s get_thermistor_3() const;
-
-    AnalogConversion_s get_thermistor_4() const;
-
-    AnalogConversion_s get_thermistor_5() const;
-
-    AnalogConversion_s get_thermistor_6() const;
-
-    AnalogConversion_s get_thermistor_7() const;
-
-    /**
-     * Converts the output of the ADC to a temperature in degrees following the function:
-     * deg C = offset + (scale * ln(raw analog value))
-     * @param n which thermistor to convert into degrees
-     * @return defaults to -1 if incorrect thermistor number is given
-     */
-    float get_thermistor_n_degrees_C(int n) const;
-
-    bool is_brake_sense_high() const;
-
-    bool is_current_sense_high() const;
+    float getFilteredRLLoadCell() const;
+    float getFilteredRRLoadCell() const;
+    float getFilteredRLSusPot() const;
+    float getFilteredRRSusPot() const;
 
   private:
-    const size_t _digital_high_threshold = 2048;
-
     ADCInterfaceParams_s _adc_parameters = {};
+    EventResponder _spi_event;
 
-    MCP_ADC<adc_default_parameters::channels_within_mcp_adc> _adc0;
-    MCP_ADC<adc_default_parameters::channels_within_mcp_adc> _adc1;
+    // ADS7953 on VCR. Used for coolant temps, load cells, sus pots, SHDN senses, and thermistors 0-2.
+    ADS7953 _adc;
 
-    float _RL_load_cell_filtered;
-    float _RR_load_cell_filtered;
-    float _RL_sus_pot_filtered;
-    float _RR_sus_pot_filtered;
+    // Latest Teensy reads, updated by tickTeensy().
+    TeensyReads_s _teensy_reads = {};
 
-    std::array<float, adc_default_parameters::channels_within_mcp_adc> adc0_scales();
-    std::array<float, adc_default_parameters::channels_within_mcp_adc> adc0_offsets();
-    std::array<float, adc_default_parameters::channels_within_mcp_adc> adc1_scales();
-    std::array<float, adc_default_parameters::channels_within_mcp_adc> adc1_offsets();
+    float _rl_load_cell_filtered = 0.0f;
+    float _rr_load_cell_filtered = 0.0f;
+    float _rl_sus_pot_filtered = 0.0f;
+    float _rr_sus_pot_filtered = 0.0f;
+
+    std::array<float, vcr_adc_default_parameters::NUM_CHANNELS> _adcScales();
+    std::array<float, vcr_adc_default_parameters::NUM_CHANNELS> _adcOffsets();
+
+    AnalogConversion_s _getChannel(uint8_t channel) const;
 
     /**
-     * @return updated filtered value based on given alpha, previous value, and new value
+     * @return Helper method that calls analogRead() on the given Teensy pin; converts as well, raw * scale + offset.
      */
-    static float _apply_iir_filter(float alpha, float old_value, float new_value);
+    static AnalogConversion_s _readTeensyPin(uint8_t pin, float scale, float offset);
+
+    /**
+     * @return updated filtered value based on given alpha, previous filtered value, and new measured value
+     */
+    static float _applyIIRFilter(float alpha, float prev_value, float new_value);
 };
 
 using ADCInterfaceInstance = etl::singleton<ADCInterface>;
 
-#endif
+#endif // ADC_INTERFACE_HPP

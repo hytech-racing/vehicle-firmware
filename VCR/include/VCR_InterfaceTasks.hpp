@@ -37,21 +37,15 @@
 void initialize_all_interfaces();
 
 /**
- * The read_adc0 task will command adc0 to sample all eight channels, convert the outputs, and
- * store them in structs defined in shared_firmware_types. This function relies on adc_0 being
- * defined in VCRGlobals.h.
+ * Ticks the ADS7953: converts the last finished sweep (all 16 channels) and starts the next one
+ * (non-blocking, DMA). Also updates the filtered load cell / sus pot values.
  */
-::HT_TASK::TaskResponse run_read_adc0_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+::HT_TASK::TaskResponse run_read_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
- * NOTE: These channels are UNUSED BY DEFAULT and exist ONLY FOR TESTING. You may edit this
- * manually to add sensors.
- *
- * The read_adc1 task will command adc1 to sample all eight channels, convert the outputs, and
- * store them in a struct defined in shared_firmware_types. This function relies on adc_1 being
- * defined in VCRGlobals.h.
+ * Reads the signals wired directly to Teensy pins (OK senses, THERM_3) with analogRead() (blocking).
  */
-::HT_TASK::TaskResponse run_read_adc1_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+::HT_TASK::TaskResponse run_read_teensy_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * @brief Task will tick the maintenance panel ADC (ADS112U04) state machine

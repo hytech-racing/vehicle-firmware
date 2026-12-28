@@ -85,10 +85,10 @@ void DrivebrainInterface::handle_enqueue_suspension_CAN_data(const ADCInterface&
     REAR_SUSPENSION_t rear_sus_msg;
 
     rear_sus_msg.rl_load_cell =
-        adc_instance.get_filtered_RL_load_cell(); // TODO: probably want to make the CAN msg preserve some decimal points like the sus pots
-    rear_sus_msg.rr_load_cell = adc_instance.get_filtered_RR_load_cell();
-    rear_sus_msg.rl_shock_pot_ro = HT_CAN_rl_shock_pot_ro_toS(adc_instance.get_filtered_RL_sus_pot());
-    rear_sus_msg.rr_shock_pot_ro = HT_CAN_rr_shock_pot_ro_toS(adc_instance.get_filtered_RR_sus_pot());
+        adc_instance.getFilteredRLLoadCell(); // TODO: probably want to make the CAN msg preserve some decimal points like the sus pots
+    rear_sus_msg.rr_load_cell = adc_instance.getFilteredRRLoadCell();
+    rear_sus_msg.rl_shock_pot_ro = HT_CAN_rl_shock_pot_ro_toS(adc_instance.getFilteredRLSusPot());
+    rear_sus_msg.rr_shock_pot_ro = HT_CAN_rr_shock_pot_ro_toS(adc_instance.getFilteredRRSusPot());
 
     CAN_util::enqueue_msg(&rear_sus_msg, &Pack_REAR_SUSPENSION_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
 }
@@ -96,9 +96,9 @@ void DrivebrainInterface::handle_enqueue_suspension_CAN_data(const ADCInterface&
 void DrivebrainInterface::handle_enqueue_coolant_temp_CAN_data(const ADCInterface& adc_instance)
 {
     REAR_THERMISTORS_DATA_t thermistor_msg;
-    thermistor_msg.thermistor_0_deg_C_ro = HT_CAN_thermistor_0_deg_C_ro_toS(adc_instance.get_thermistor_n_degrees_C(0));
-    thermistor_msg.thermistor_1_deg_C_ro = HT_CAN_thermistor_1_deg_C_ro_toS(adc_instance.get_thermistor_n_degrees_C(1));
-    thermistor_msg.thermistor_2_deg_C_ro = HT_CAN_thermistor_2_deg_C_ro_toS(adc_instance.get_thermistor_n_degrees_C(2));
+    thermistor_msg.thermistor_0_deg_C_ro = HT_CAN_thermistor_0_deg_C_ro_toS(adc_instance.getThermistorDegreesC(0));
+    thermistor_msg.thermistor_1_deg_C_ro = HT_CAN_thermistor_1_deg_C_ro_toS(adc_instance.getThermistorDegreesC(1));
+    thermistor_msg.thermistor_2_deg_C_ro = HT_CAN_thermistor_2_deg_C_ro_toS(adc_instance.getThermistorDegreesC(2));
     CAN_util::enqueue_msg(&thermistor_msg, &Pack_REAR_THERMISTORS_DATA_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
 }
 
