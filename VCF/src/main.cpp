@@ -11,7 +11,7 @@ HT_SCHED::Scheduler& scheduler = HT_SCHED::Scheduler::getInstance();
 
 /* Task Declarations */
 HT_TASK::Task kick_watchdog_task(HT_TASK::DUMMY_FUNCTION, &kickWatchdogTask, VCFConstants::WATCHDOG_PRIORITY, VCFConstants::WATCHDOG_KICK_PERIOD_US);
-HT_TASK::Task async_main(HT_TASK::DUMMY_FUNCTION, &async_tasks::handle_async_main, VCFConstants::ASYNC_MAIN_PRIORITY, VCFConstants::ASYNC_MAIN_PERIOD_US);
+HT_TASK::Task sample_CAN(HT_TASK::DUMMY_FUNCTION, &sampleCANTask, VCFConstants::SAMPLE_CAN_DATA_PRIORITY, VCFConstants::SAMPLE_CAN_DATA_PERIOD_US);
 HT_TASK::Task adc_sample(HT_TASK::DUMMY_FUNCTION, &readADCTask, VCFConstants::LOADCELL_SAMPLE_PRIORITY, VCFConstants::LOADCELL_SAMPLE_PERIOD_US);
 HT_TASK::Task pedals_sample(HT_TASK::DUMMY_FUNCTION, &samplePedalsTask, VCFConstants::PEDALS_SAMPLE_PRIORITY, VCFConstants::PEDALS_SAMPLE_PERIOD_US);
 HT_TASK::Task
@@ -64,7 +64,7 @@ void setup()
 
     // Schedule Tasks
     HT_SCHED::Scheduler::getInstance().schedule(kick_watchdog_task);
-    HT_SCHED::Scheduler::getInstance().schedule(async_main);
+    HT_SCHED::Scheduler::getInstance().schedule(sample_CAN);
     HT_SCHED::Scheduler::getInstance().schedule(CAN_send);
     HT_SCHED::Scheduler::getInstance().schedule(dash_CAN_enqueue);
     HT_SCHED::Scheduler::getInstance().schedule(fw_version_CAN_enqueue);
@@ -90,39 +90,6 @@ void loop()
     HT_SCHED::Scheduler::getInstance().run();
 }
 
-
-namespace async_tasks
-{
-    // these are async tasks. we want these to run as fast as possible p much
-    void handle_async_CAN_receive() // NOLINT caps for CAN
-    {
-        process_ring_buffer(
-            VCFCANInterfaceInstance::instance().telem_can_rx_buffer,
-            CANInterfacesInstance::instance(),
-            sys_time::hal_millis(),
-            VCFCANInterfaceInstance::instance().can_recv_switch,
-            CANInterfaceType_e::TELEM);
-        process_ring_buffer(
-            VCFCANInterfaceInstance::instance().front_aux_can_rx_buffer,
-            CANInterfacesInstance::instance(),
-            sys_time::hal_millis(),
-            VCFCANInterfaceInstance::instance().can_recv_switch,
-            CANInterfaceType_e::FAUX);
-    }
-
-    void handle_async_recvs()
-    {
-        // ethernet, etc...
-
-        handle_async_CAN_receive();
-    }
-
-    HT_TASK::TaskResponse handle_async_main(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
-    {
-        handle_async_recvs();
-        return HT_TASK::TaskResponse::YIELD;
-    }
-}; // namespace async_tasks
 
 HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {

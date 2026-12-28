@@ -244,6 +244,24 @@ HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const 
     return HT_TASK::TaskResponse::YIELD;
 }
 
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    process_ring_buffer(
+        VCFCANInterfaceInstance::instance().telem_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        VCFCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::TELEM);
+    process_ring_buffer(
+        VCFCANInterfaceInstance::instance().front_aux_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        VCFCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::FAUX);
+
+    return HT_TASK::TaskResponse::YIELD;
+}
+
 HT_TASK::TaskResponse initSendAllETHDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     VCFEthernetInterfaceInstance::instance().initEthernetDevice();

@@ -61,13 +61,12 @@ HT_TASK::TaskResponse enqueueFrontSuspensionCANDataTask(const unsigned long& sys
 // you dont have to enqeue at this rate, but this allows us to have 2 layers of rate limiting on CAN sending
 HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalization of CAN)
 
+/**
+ * @brief Processes received CAN messages. The CAN receive interrupt only copies each frame into an RX ring buffer
+ *        (telem / front aux); this task decodes the buffered frames and hands them to the interfaces (vcf_recv_switch).
+ */
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalization of CAN)
 
 HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
-namespace async_tasks
-{
-    // the others in the VCF Tasks can just stay there, they dont need forward declarations.
-    HT_TASK::TaskResponse handle_async_main(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-} // namespace async_tasks
 
 #endif

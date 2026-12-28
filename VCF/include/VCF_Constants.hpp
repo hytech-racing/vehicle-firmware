@@ -172,8 +172,8 @@ namespace VCFConstants
     constexpr uint8_t WATCHDOG_PRIORITY = 1;
     constexpr time_us WATCHDOG_KICK_PERIOD_US = 10000; // 10 000 us = 100 Hz
 
-    constexpr uint8_t ASYNC_MAIN_PRIORITY = 2;
-    constexpr time_us ASYNC_MAIN_PERIOD_US = 100; // 100 us = 10 kHz
+    constexpr uint8_t SAMPLE_CAN_DATA_PRIORITY = 2;
+    constexpr time_us SAMPLE_CAN_DATA_PERIOD_US = 100; // 100 us = 10 kHz
 
     constexpr uint8_t PEDALS_SAMPLE_PRIORITY = 3;
     constexpr time_us PEDALS_SAMPLE_PERIOD_US = 500; // 500 us = 2 kHz
