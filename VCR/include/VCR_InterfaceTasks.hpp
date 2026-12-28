@@ -113,9 +113,15 @@ void initialize_all_interfaces();
 ::HT_TASK::TaskResponse enqueue_dashboard_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
 
 /**
- * Sends all CAN data from the TX buffers of both telem and inverter CAN lines.
+ * Sends all CAN data from the TX buffers of the inverter, telem and rear aux CAN lines.
  */
-::HT_TASK::TaskResponse handle_send_all_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
+::HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
+
+/**
+ * @brief Processes received CAN messages. The CAN receive interrupts only copy each frame into an RX ring buffer
+ *        (inverter / telem / rear aux); this task decodes the buffered frames and hands them to the interfaces (recvSwitch).
+ */
+::HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
 
 /**
  * Task for sending all ethernet data
@@ -124,11 +130,13 @@ void initialize_all_interfaces();
 
 ::HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
-namespace async_tasks
-{
-    ::HT_TASK::TaskResponse handle_async_main(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-    VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces);
-} // namespace async_tasks
+/**
+ * @brief Main vehicle update: gathers the latest data received from the other boards (inverters, VCF, ACU, drivebrain),
+ *        handles the torque mode button, and ticks the vehicle state machine. Runs right after sampleCANTask.
+ */
+::HT_TASK::TaskResponse updateVehicleStateTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces);
 
 
 #endif /* VCR_INTERFACETASKS */

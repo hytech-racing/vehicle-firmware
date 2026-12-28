@@ -16,10 +16,11 @@ HT_SCHED::Scheduler& scheduler = HT_SCHED::Scheduler::getInstance();
 
 /* Task Declarations */
 HT_TASK::Task kick_watchdog_task(HT_TASK::DUMMY_FUNCTION, &run_kick_watchdog, VCRConstants::WATCHDOG_PRIORITY, VCRConstants::WATCHDOG_KICK_PERIOD_US);
-HT_TASK::Task async_main_task(HT_TASK::DUMMY_FUNCTION, &async_tasks::handle_async_main, VCRConstants::ASYNC_MAIN_PRIORITY, VCRConstants::ASYNC_MAIN_PERIOD_US);
+HT_TASK::Task sample_CAN_task(HT_TASK::DUMMY_FUNCTION, &sampleCANTask, VCRConstants::SAMPLE_CAN_PRIORITY, VCRConstants::SAMPLE_CAN_PERIOD_US);
+HT_TASK::Task update_vehicle_state_task(HT_TASK::DUMMY_FUNCTION, &updateVehicleStateTask, VCRConstants::UPDATE_VEHICLE_STATE_PRIORITY, VCRConstants::UPDATE_VEHICLE_STATE_PERIOD_US);
 HT_TASK::Task send_CAN_task(
     HT_TASK::DUMMY_FUNCTION,
-    handle_send_all_CAN_data,
+    clearCANBuffersTask,
     VCRConstants::SEND_CAN_PRIORITY,
     VCRConstants::SEND_CAN_PERIOD_US); // Sends all messages from the CAN queue
 HT_TASK::Task ams_system_task(HT_TASK::DUMMY_FUNCTION, update_acu_heartbeat, VCRConstants::AMS_PRIORITY, VCRConstants::AMS_UPDATE_PERIOD_US);
@@ -104,7 +105,8 @@ void setup()
     scheduler.schedule(enqueue_inverter_CAN_task);
     scheduler.schedule(enqueue_coolant_temp_CAN_task);
     scheduler.schedule(enqueue_FW_version_CAN_task);
-    scheduler.schedule(async_main_task);
+    scheduler.schedule(sample_CAN_task);
+    scheduler.schedule(update_vehicle_state_task);
     scheduler.schedule(enqueue_controls_CAN_task);
     scheduler.schedule(debug_state_print_task);
     scheduler.schedule(update_brakelight_task);

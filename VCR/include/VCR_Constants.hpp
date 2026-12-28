@@ -140,55 +140,60 @@ namespace VCRConstants
     constexpr uint8_t WATCHDOG_PRIORITY = 1;
     constexpr time_us WATCHDOG_KICK_PERIOD_US = 10000; // 10 000 us = 100 Hz
 
-    constexpr uint8_t ASYNC_MAIN_PRIORITY = 2;
-    constexpr time_us ASYNC_MAIN_PERIOD_US = 100; // 100 us = 10 kHz
+    // Same 10 kHz period; the lower priority number runs first each cycle, so CAN messages are processed right before the
+    // vehicle state update that uses them.
+    constexpr uint8_t SAMPLE_CAN_PRIORITY = 2;
+    constexpr time_us SAMPLE_CAN_PERIOD_US = 100; // 100 us = 10 kHz
 
-    constexpr uint8_t SEND_CAN_PRIORITY = 3;
+    constexpr uint8_t UPDATE_VEHICLE_STATE_PRIORITY = 3;
+    constexpr time_us UPDATE_VEHICLE_STATE_PERIOD_US = 100; // 100 us = 10 kHz
+
+    constexpr uint8_t SEND_CAN_PRIORITY = 4;
     constexpr time_us SEND_CAN_PERIOD_US = 1000; // 1 000 us = 1 000 Hz
 
-    constexpr uint8_t AMS_PRIORITY = 4;
+    constexpr uint8_t AMS_PRIORITY = 5;
     constexpr time_us AMS_UPDATE_PERIOD_US = 5000; // 5 000 us = 200 Hz
 
-    constexpr uint8_t BUZZER_PRIORITY = 5;
+    constexpr uint8_t BUZZER_PRIORITY = 6;
     constexpr time_us UPDATE_BUZZER_CONTROLLER_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
-    constexpr uint8_t SUSPENSION_PRIORITY = 6;
+    constexpr uint8_t SUSPENSION_PRIORITY = 7;
     constexpr time_us SUSPENSION_CAN_PERIOD_US = 4000; // 4 000 us = 250 Hz
 
-    constexpr uint8_t INVERTER_SEND_PRIORITY = 7;
+    constexpr uint8_t INVERTER_SEND_PRIORITY = 8;
     constexpr time_us INVERTER_SEND_PERIOD_US = 5000; // 5 000 us = 200 Hz
 
-    constexpr time_us ETHERNET_SEND_PRIORITY = 8;
+    constexpr time_us ETHERNET_SEND_PRIORITY = 9;
     constexpr time_us ETHERNET_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
-    constexpr time_us ADC_PRIORITY = 9;
+    constexpr time_us ADC_PRIORITY = 10;
     constexpr time_us ADC_SAMPLE_PERIOD_US = 250; // 250 us = 4 kHz
 
-    constexpr time_us CONTROLS_PRIORITY = 10;
+    constexpr time_us CONTROLS_PRIORITY = 11;
     constexpr time_us CONTROLS_CAN_PERIOD_US = 4000; // 4 000 us = 250 Hz
 
-    constexpr uint8_t COOLANT_TEMP_SEND_PRIORITY = 11;
+    constexpr uint8_t COOLANT_TEMP_SEND_PRIORITY = 12;
     constexpr time_us COOLANT_TEMP_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
-    constexpr uint8_t DASHBOARD_SEND_PRIORITY = 12;
+    constexpr uint8_t DASHBOARD_SEND_PRIORITY = 13;
     constexpr time_us DASHBOARD_SEND_PERIOD_US = 200000; // 200 000 us = 5 Hz
 
-    constexpr uint8_t UPDATE_BRAKELIGHT_PRIORITY = 13;
+    constexpr uint8_t UPDATE_BRAKELIGHT_PRIORITY = 14;
     constexpr time_us UPDATE_BRAKELIGHT_PERIOD_US = 50000; // 50 000 us = 20 Hz
 
-    constexpr uint8_t TEENSY_ADC_PRIORITY = 14;
+    constexpr uint8_t TEENSY_ADC_PRIORITY = 15;
     constexpr time_us TEENSY_ADC_SAMPLE_PERIOD_US = 10000; // 10 000 us = 100 Hz
 
-    constexpr uint8_t IOEXPANDER_PRIORITY = 15;
+    constexpr uint8_t IOEXPANDER_PRIORITY = 16;
     constexpr time_us IOEXPANDER_SAMPLE_PERIOD_US = 5000; // 5 000 us = 200 Hz
 
-    constexpr uint8_t FW_VERSION_CAN_PRIORITY = 17;
+    constexpr uint8_t FW_VERSION_CAN_PRIORITY = 18;
     constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz
 
-    constexpr uint8_t FLOWMETER_SAMPLE_PRIORITY = 18;
+    constexpr uint8_t FLOWMETER_SAMPLE_PRIORITY = 19;
     constexpr time_us FLOWMETER_SAMPLE_PERIOD_US = 50000; // 50 000 us = 20 Hz
 
-    constexpr uint8_t FLOWMETER_SEND_PRIORITY = 19;
+    constexpr uint8_t FLOWMETER_SEND_PRIORITY = 20;
     constexpr time_us FLOWMETER_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
     constexpr uint8_t DEBUG_PRIORITY = 50;

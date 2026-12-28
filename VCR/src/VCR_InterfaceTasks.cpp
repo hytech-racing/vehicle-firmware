@@ -148,11 +148,11 @@ void initialize_all_interfaces()
         VCRIRTempInterfaceInstance::instance());
 
     VCRCANInterfaceInstance::create(
-        etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<VCRCANInterfaceImpl::vcr_recv_switch>());
+        etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<VCRCANInterfaceImpl::recvSwitch>());
 
-    handle_CAN_setup(VCRCANInterfaceInstance::instance().INVERTER_CAN, VCRConstants::INVERTER_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_inverter_can_receive);
-    handle_CAN_setup(VCRCANInterfaceInstance::instance().TELEM_CAN, VCRConstants::TELEM_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_telem_can_receive);
-    handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::on_auxillary_can_receive);
+    handle_CAN_setup(VCRCANInterfaceInstance::instance().INVERTER_CAN, VCRConstants::INVERTER_CAN_BAUDRATE, &VCRCANInterfaceImpl::onInverterCANReceive);
+    handle_CAN_setup(VCRCANInterfaceInstance::instance().TELEM_CAN, VCRConstants::TELEM_CAN_BAUDRATE, &VCRCANInterfaceImpl::onTelemCANReceive);
+    handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::onRearAuxCANReceive);
 }
 
 HT_TASK::TaskResponse run_read_adc_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
@@ -306,11 +306,11 @@ HT_TASK::TaskResponse enqueue_dashboard_CAN_data(const unsigned long& sysMicros,
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse handle_send_all_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    VCRCANInterfaceImpl::send_all_CAN_msgs(VCRCANInterfaceInstance::instance().inverter_can_tx_buffer, &VCRCANInterfaceInstance::instance().INVERTER_CAN);
-    VCRCANInterfaceImpl::send_all_CAN_msgs(VCRCANInterfaceInstance::instance().telem_can_tx_buffer, &VCRCANInterfaceInstance::instance().TELEM_CAN);
-    VCRCANInterfaceImpl::send_all_CAN_msgs(VCRCANInterfaceInstance::instance().rear_aux_can_tx_buffer, &VCRCANInterfaceInstance::instance().REAR_AUX_CAN);
+    VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().inverter_can_tx_buffer, &VCRCANInterfaceInstance::instance().INVERTER_CAN);
+    VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().telem_can_tx_buffer, &VCRCANInterfaceInstance::instance().TELEM_CAN);
+    VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().rear_aux_can_tx_buffer, &VCRCANInterfaceInstance::instance().REAR_AUX_CAN);
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -331,113 +331,103 @@ HT_TASK::TaskResponse handle_send_VCR_ethernet_data(const unsigned long& sysMicr
     return HT_TASK::TaskResponse::YIELD;
 }
 
-namespace async_tasks
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    void handle_async_CAN_receive()
+    process_ring_buffer(
+        VCRCANInterfaceInstance::instance().inverter_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        VCRCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::INVERTER);
+    process_ring_buffer(
+        VCRCANInterfaceInstance::instance().telem_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        VCRCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::TELEM);
+    process_ring_buffer(
+        VCRCANInterfaceInstance::instance().rear_aux_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        VCRCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::RAUX);
+
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces)
+{
+    VCRInterfaceData_s ret = vcr_data.interface_data;
+
+    auto vcf_data = can_interfaces.vcf_interface.get_latest_data();
+    auto acu_data = can_interfaces.acu_interface.get_latest_data(sys_time::hal_millis());
+    auto drivebrain_telem_data = can_interfaces.db_interface.get_latest_telem_drivebrain_command();
+    auto drivebrain_auxillary_data = can_interfaces.db_interface.get_latest_auxillary_drivebrain_command();
+
+    auto fl_inv_mechanics = can_interfaces.fl_inverter_interface.get_motor_mechanics();
+    auto fr_inv_mechanics = can_interfaces.fr_inverter_interface.get_motor_mechanics();
+    auto rl_inv_mechanics = can_interfaces.rl_inverter_interface.get_motor_mechanics();
+    auto rr_inv_mechanics = can_interfaces.rr_inverter_interface.get_motor_mechanics();
+
+    auto fl_inv_status = can_interfaces.fl_inverter_interface.get_status();
+    auto fr_inv_status = can_interfaces.fr_inverter_interface.get_status();
+    auto rl_inv_status = can_interfaces.rl_inverter_interface.get_status();
+    auto rr_inv_status = can_interfaces.rr_inverter_interface.get_status();
+
+    ret.inverter_data.FL.speed_rpm = fl_inv_mechanics.actual_speed;
+    ret.inverter_data.FR.speed_rpm = fr_inv_mechanics.actual_speed;
+    ret.inverter_data.RL.speed_rpm = rl_inv_mechanics.actual_speed;
+    ret.inverter_data.RR.speed_rpm = rr_inv_mechanics.actual_speed;
+
+    ret.inverter_data.FL.dc_bus_voltage = fl_inv_status.dc_bus_voltage;
+    ret.inverter_data.FR.dc_bus_voltage = fr_inv_status.dc_bus_voltage;
+    ret.inverter_data.RL.dc_bus_voltage = rl_inv_status.dc_bus_voltage;
+    ret.inverter_data.RR.dc_bus_voltage = rr_inv_status.dc_bus_voltage;
+
+    ret.recvd_pedals_data = vcf_data.stamped_pedals;
+    ret.recvd_steering_data = vcf_data.stamped_steering;
+    ret.front_loadcell_data = vcf_data.front_loadcell_data;
+    ret.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
+    ret.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
+    ret.rear_loadcell_data.valid_RL_sample = true;
+    ret.rear_loadcell_data.valid_RR_sample = true;
+    ret.front_suspot_data = vcf_data.front_suspot_data;
+    ret.dash_input_state = vcf_data.dash_input_state;
+    ret.latest_drivebrain_telem_command = drivebrain_telem_data;
+    ret.latest_drivebrain_auxillary_command = drivebrain_auxillary_data;
+
+    return ret;
+}
+
+HT_TASK::TaskResponse updateVehicleStateTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+{
+    bool torque_mode_cycle_button_was_pressed = vcr_data.interface_data.dash_input_state.BUTTON_2;
+
+    VCRInterfaceData_s new_interface_data = gather_latest_interface_data(CANInterfacesInstance::instance());
+
+    vcr_data.system_data.drivetrain_data.measuredSpeeds = {
+        new_interface_data.inverter_data.FL.speed_rpm,
+        new_interface_data.inverter_data.FR.speed_rpm,
+        new_interface_data.inverter_data.RL.speed_rpm,
+        new_interface_data.inverter_data.RR.speed_rpm};
+
+    vcr_data.system_data.drivetrain_data.measuredInverterFLPackVoltage = new_interface_data.inverter_data.FL.dc_bus_voltage;
+
+    if (torque_mode_cycle_button_was_pressed && !new_interface_data.dash_input_state.BUTTON_2)
     {
-        process_ring_buffer(
-            VCRCANInterfaceInstance::instance().inverter_can_rx_buffer,
-            CANInterfacesInstance::instance(),
-            sys_time::hal_millis(),
-            VCRCANInterfaceInstance::instance().can_recv_switch,
-            CANInterfaceType_e::INVERTER);
-        process_ring_buffer(
-            VCRCANInterfaceInstance::instance().telem_can_rx_buffer,
-            CANInterfacesInstance::instance(),
-            sys_time::hal_millis(),
-            VCRCANInterfaceInstance::instance().can_recv_switch,
-            CANInterfaceType_e::TELEM);
-        process_ring_buffer(
-            VCRCANInterfaceInstance::instance().rear_aux_can_rx_buffer,
-            CANInterfacesInstance::instance(),
-            sys_time::hal_millis(),
-            VCRCANInterfaceInstance::instance().can_recv_switch,
-            CANInterfaceType_e::RAUX);
+        VCRControlsInstance::instance().cycle_torque_limit();
+        VCFInterfaceInstance::instance().enqueue_torque_mode_LED_message(VCRControlsInstance::instance().get_current_torque_limit());
     }
 
-    void handle_async_recvs()
-    {
-        // ethernet, etc...
+    vcr_data.system_data.tc_mux_status = VCRControlsInstance::instance().get_tc_mux_status();
+    vcr_data.system_data.vehicle_state_machine_state = VehicleStateMachineInstance::instance().tick_state_machine(sys_time::hal_millis());
+    vcr_data.system_data.drivetrain_state_machine_state = DrivetrainInstance::instance().get_state();
+    vcr_data.interface_data = new_interface_data;
+    vcr_data.system_data.db_cntrl_status.drivebrain_is_in_control = VCRControlsInstance::instance().drivebrain_is_in_control();
+    vcr_data.system_data.db_cntrl_status.drivebrain_controller_timing_failure = VCRControlsInstance::instance().drivebrain_timing_failure();
 
-        handle_async_CAN_receive();
-    }
-
-    VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces)
-    {
-        VCRInterfaceData_s ret = vcr_data.interface_data;
-
-        auto vcf_data = can_interfaces.vcf_interface.get_latest_data();
-        auto acu_data = can_interfaces.acu_interface.get_latest_data(sys_time::hal_millis());
-        auto drivebrain_telem_data = can_interfaces.db_interface.get_latest_telem_drivebrain_command();
-        auto drivebrain_auxillary_data = can_interfaces.db_interface.get_latest_auxillary_drivebrain_command();
-
-        auto fl_inv_mechanics = can_interfaces.fl_inverter_interface.get_motor_mechanics();
-        auto fr_inv_mechanics = can_interfaces.fr_inverter_interface.get_motor_mechanics();
-        auto rl_inv_mechanics = can_interfaces.rl_inverter_interface.get_motor_mechanics();
-        auto rr_inv_mechanics = can_interfaces.rr_inverter_interface.get_motor_mechanics();
-
-        auto fl_inv_status = can_interfaces.fl_inverter_interface.get_status();
-        auto fr_inv_status = can_interfaces.fr_inverter_interface.get_status();
-        auto rl_inv_status = can_interfaces.rl_inverter_interface.get_status();
-        auto rr_inv_status = can_interfaces.rr_inverter_interface.get_status();
-
-        ret.inverter_data.FL.speed_rpm = fl_inv_mechanics.actual_speed;
-        ret.inverter_data.FR.speed_rpm = fr_inv_mechanics.actual_speed;
-        ret.inverter_data.RL.speed_rpm = rl_inv_mechanics.actual_speed;
-        ret.inverter_data.RR.speed_rpm = rr_inv_mechanics.actual_speed;
-
-        ret.inverter_data.FL.dc_bus_voltage = fl_inv_status.dc_bus_voltage;
-        ret.inverter_data.FR.dc_bus_voltage = fr_inv_status.dc_bus_voltage;
-        ret.inverter_data.RL.dc_bus_voltage = rl_inv_status.dc_bus_voltage;
-        ret.inverter_data.RR.dc_bus_voltage = rr_inv_status.dc_bus_voltage;
-
-        ret.recvd_pedals_data = vcf_data.stamped_pedals;
-        ret.recvd_steering_data = vcf_data.stamped_steering;
-        ret.front_loadcell_data = vcf_data.front_loadcell_data;
-        ret.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
-        ret.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
-        ret.rear_loadcell_data.valid_RL_sample = true;
-        ret.rear_loadcell_data.valid_RR_sample = true;
-        ret.front_suspot_data = vcf_data.front_suspot_data;
-        ret.dash_input_state = vcf_data.dash_input_state;
-        ret.latest_drivebrain_telem_command = drivebrain_telem_data;
-        ret.latest_drivebrain_auxillary_command = drivebrain_auxillary_data;
-
-        return ret;
-    }
-
-    HT_TASK::TaskResponse handle_async_main(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
-    {
-        handle_async_recvs();
-
-        bool torque_mode_cycle_button_was_pressed = vcr_data.interface_data.dash_input_state.BUTTON_2;
-
-        VCRInterfaceData_s new_interface_data = gather_latest_interface_data(CANInterfacesInstance::instance());
-
-        vcr_data.system_data.drivetrain_data.measuredSpeeds = {
-            new_interface_data.inverter_data.FL.speed_rpm,
-            new_interface_data.inverter_data.FR.speed_rpm,
-            new_interface_data.inverter_data.RL.speed_rpm,
-            new_interface_data.inverter_data.RR.speed_rpm};
-
-        vcr_data.system_data.drivetrain_data.measuredInverterFLPackVoltage = new_interface_data.inverter_data.FL.dc_bus_voltage;
-
-        if (torque_mode_cycle_button_was_pressed && !new_interface_data.dash_input_state.BUTTON_2)
-        {
-            VCRControlsInstance::instance().cycle_torque_limit();
-            VCFInterfaceInstance::instance().enqueue_torque_mode_LED_message(VCRControlsInstance::instance().get_current_torque_limit());
-        }
-
-        vcr_data.system_data.tc_mux_status = VCRControlsInstance::instance().get_tc_mux_status();
-        vcr_data.system_data.vehicle_state_machine_state = VehicleStateMachineInstance::instance().tick_state_machine(sys_time::hal_millis());
-        vcr_data.system_data.drivetrain_state_machine_state = DrivetrainInstance::instance().get_state();
-        vcr_data.interface_data = new_interface_data;
-        vcr_data.system_data.db_cntrl_status.drivebrain_is_in_control = VCRControlsInstance::instance().drivebrain_is_in_control();
-        vcr_data.system_data.db_cntrl_status.drivebrain_controller_timing_failure = VCRControlsInstance::instance().drivebrain_timing_failure();
-
-        return HT_TASK::TaskResponse::YIELD;
-    }
-} // namespace async_tasks
+    return HT_TASK::TaskResponse::YIELD;
+}
 
 HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
