@@ -30,9 +30,9 @@ class MCP23017IOExpanderInterface : public IOExpanderInterface
 
     void read() override;
 
-    bool getBitPortA(uint8_t bit) override;
+    bool getBitPortA(uint8_t bit) const override;
 
-    bool getBitPortB(uint8_t bit) override;
+    bool getBitPortB(uint8_t bit) const override;
 
   private:
     MCP23017 _io_expander;

@@ -24,8 +24,8 @@ class IOExpanderInterface
 
     virtual void read() = 0;
 
-    virtual bool getBitPortA(uint8_t bit) = 0;
+    virtual bool getBitPortA(uint8_t bit) const = 0;
 
-    virtual bool getBitPortB(uint8_t bit) = 0;
+    virtual bool getBitPortB(uint8_t bit) const = 0;
 };
 #endif

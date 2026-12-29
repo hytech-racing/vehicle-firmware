@@ -35,6 +35,11 @@ void DashboardInterface::setDialState(ControllerMode_e mode)
 void DashboardInterface::readIOExpander()
 {
     _io_expander.read();
+    if (!_io_expander.isConnected())
+    {
+        return; // jumper set to Dashboard STM or expander unplugged, keep last dial state
+    }
+
     ControllerMode_e new_mode = ControllerMode_e::MODE_0; // default to mode 0
 
     // check for value of dial

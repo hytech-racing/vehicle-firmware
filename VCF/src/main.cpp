@@ -108,7 +108,7 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.print("analog adc: ");
     Serial.print(SteeringSystemInstance::instance().getSteeringSystemData().analog_raw);
     Serial.print(" ");
-    Serial.print(ADCInterfaceInstance::instance().getSteeringDegreesCW().raw);
+    Serial.print(ADCInterfaceInstance::instance().getAnalogSteering1().raw);
     Serial.print("|");
     Serial.println(SteeringSystemInstance::instance().getSteeringSystemData().analog_steering_angle);
     Serial.print("digital adc: ");
@@ -151,52 +151,48 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
 
     /* ADC Values */
     Serial.println("\nADC Vals:");
-    // ADC 0
-    Serial.println("ADC 0\t\t  Steering");
-    Serial.println("\t2V5 Ref CW \tCCW \tAccel 1 Accel 2 Brake 1 Brake 2");
+    // Steering + pedals
+    Serial.println("\t  Steering \t  Pedals");
+    Serial.println("\tAnlg 1 \tAnlg 2 \tAccel 1 Accel 2 Brk LC \tBrk High");
     // Raw values
     Serial.print("Raw\t");
-    Serial.print(ADCInterfaceInstance::instance().getPedalReference().raw);
+    Serial.print(ADCInterfaceInstance::instance().getAnalogSteering1().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getSteeringDegreesCW().raw);
+    Serial.print(ADCInterfaceInstance::instance().getAnalogSteering2().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getSteeringDegreesCCW().raw);
+    Serial.print(ADCInterfaceInstance::instance().getAccel1().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getAcceleration1().raw);
-    Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getAcceleration2().raw);
+    Serial.print(ADCInterfaceInstance::instance().getAccel2().raw);
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getBrakeLoadCell().raw);
     Serial.print("\t");
-    Serial.println(ADCInterfaceInstance::instance().getBrake2().raw);
+    Serial.println(ADCInterfaceInstance::instance().isBrakeHigh());
     // Converted values
     Serial.print("Convert\t");
-    Serial.print(ADCInterfaceInstance::instance().getPedalReference().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getAnalogSteering1().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getSteeringDegreesCW().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getAnalogSteering2().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getSteeringDegreesCCW().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getAccel1().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getAcceleration1().conversion);
-    Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getAcceleration2().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getAccel2().conversion);
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getBrakeLoadCell().conversion);
     Serial.print("\t");
-    Serial.println(ADCInterfaceInstance::instance().getBrake2().conversion);
+    Serial.println(ADCInterfaceInstance::instance().isBrakeHigh());
 
-    // ADC 1
-    Serial.println("\nADC 1\t\t\t  Load Cells \t  Sus Pots \t Brake Pressure");
-    Serial.println("\tSHDN H \tSHDN D \tFL \tFR \tFR \tFL \tFront \tRear");
+    // Shutdown, suspension, brake pressure
+    Serial.println("\n\t\t\t  Load Cells \t  Sus Pots \t Brake Pressure");
+    Serial.println("\tSHDN H \tSHDN D \tFL \tFR \tFR \tFL \tFL \tFR");
     // Raw ADC
     Serial.print("Raw\t");
-    Serial.print(ADCInterfaceInstance::instance().getShutdownH().raw);
+    Serial.print(ADCInterfaceInstance::instance().getShdnH().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getShutdownD().raw);
+    Serial.print(ADCInterfaceInstance::instance().getShdnD().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFLLoadcell().raw);
+    Serial.print(ADCInterfaceInstance::instance().getFLLoadCell().raw);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFRLoadcell().raw);
+    Serial.print(ADCInterfaceInstance::instance().getFRLoadCell().raw);
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getFRSuspot().raw);
     Serial.print("\t");
@@ -207,17 +203,17 @@ HT_TASK::TaskResponse debugPrints(const unsigned long& sysMicros, const HT_TASK:
     Serial.println(ADCInterfaceInstance::instance().getFRBrakePressure().raw);
     // Conversion ADC
     Serial.print("Convert\t");
-    Serial.print(ADCInterfaceInstance::instance().getShutdownH().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getShdnH().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getShutdownD().conversion);
+    Serial.print(ADCInterfaceInstance::instance().getShdnD().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFilteredFLLoadcell());
+    Serial.print(ADCInterfaceInstance::instance().getFilteredFLLoadCell());
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFilteredFRLoadcell());
+    Serial.print(ADCInterfaceInstance::instance().getFilteredFRLoadCell());
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFilteredFRSuspot());
+    Serial.print(ADCInterfaceInstance::instance().getFRSuspot().conversion);
     Serial.print("\t");
-    Serial.print(ADCInterfaceInstance::instance().getFilteredFLSuspot());
+    Serial.print(ADCInterfaceInstance::instance().getFLSuspot().conversion);
     Serial.print("\t");
     Serial.print(ADCInterfaceInstance::instance().getFLBrakePressure().conversion);
     Serial.print("\t");
