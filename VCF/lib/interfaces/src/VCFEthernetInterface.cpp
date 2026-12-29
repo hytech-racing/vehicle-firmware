@@ -2,29 +2,22 @@
 
 #include "hytech_msgs_version.h"
 
-#define hytech_msgs_VCFData_s_fields &hytech_msgs_VCFData_s_msg
 
-
-void VCFEthernetInterface::initEthernetDevice()
+void VCFEthernetInterface::init()
 {
     EthernetIPDefsInstance::create();
     Ethernet.begin(
         EthernetIPDefsInstance::instance().vcf_ip,
         EthernetIPDefsInstance::instance().car_subnet,
         EthernetIPDefsInstance::instance().default_gateway);
-    _vcf_send_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
-    _vcr_recv_socket.begin(EthernetIPDefsInstance::instance().VCRData_port);
+    _vcf_data_send_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
+    _vcr_data_recv_socket.begin(EthernetIPDefsInstance::instance().VCRData_port);
 }
 
 
-hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
-    ADCInterface& adc_int,
-    DashboardInterface& dash_int,
-    PedalsSystem& pedals_sys,
-    SteeringSystem& steering_sys,
-    VCFIRTempInterface& ir_temp_int)
+hytech_msgs_VCFData_s VCFEthernetInterface::makeVCFDataETHMsg(ADCInterface& adc_int, DashboardInterface& dash_int, PedalsSystem& pedals_sys,
+                                                            SteeringSystem& steering_sys, VCFIRTempInterface& ir_temp_int)
 {
-    auto fw_version_hash = convert_version_to_char_arr(device_status_t::firmware_version);
     hytech_msgs_VCFData_s out = {};
 
     // has_value
@@ -40,22 +33,23 @@ hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
     out.has_brake_rotor_temp_data = true;
 
     // ADC: Load cells
-    out.front_loadcell_data.FL_loadcell_analog = static_cast<uint32_t>(adc_int.getFilteredFLLoadcell());
-    out.front_loadcell_data.FR_loadcell_analog = static_cast<uint32_t>(adc_int.getFilteredFRLoadcell());
+    out.front_loadcell_data.FL_loadcell_analog = static_cast<uint32_t>(adc_int.getFilteredFLLoadCell());
+    out.front_loadcell_data.FR_loadcell_analog = static_cast<uint32_t>(adc_int.getFilteredFRLoadCell());
 
-    // ADC: Sus pots
-    out.front_suspot_data.FL_sus_pot_analog = static_cast<uint32_t>(adc_int.getFilteredFLSuspot());
-    out.front_suspot_data.FR_sus_pot_analog = static_cast<uint32_t>(adc_int.getFilteredFRSuspot());
+    // ADC: Sus pots (raw counts)
+    out.front_suspot_data.FL_sus_pot_analog = static_cast<uint32_t>(adc_int.getFLSuspot().raw);
+    out.front_suspot_data.FR_sus_pot_analog = static_cast<uint32_t>(adc_int.getFRSuspot().raw);
 
     // ADC: Steering
-    out.steering_data.analog_steering_degrees = adc_int.getSteeringDegreesCW().conversion;
-    out.steering_data.digital_steering_analog = adc_int.getSteeringDegreesCCW().conversion;
+    // uhh this might be wrong??
+    out.steering_data.analog_steering_degrees = adc_int.getAnalogSteering1().conversion;
+    out.steering_data.digital_steering_analog = adc_int.getAnalogSteering2().conversion;
 
-    // ADC: Brake pressure
-    out.brake_pressure_data.front_brake_pressure = adc_int.getBrakePressureFront().conversion;
-    out.brake_pressure_data.rear_brake_pressure = adc_int.getBrakePressureRear().conversion;
+    // ADC: Brake pressure. The proto still says front / rear, they now hold FL / FR
+    out.brake_pressure_data.front_brake_pressure = adc_int.getFLBrakePressure().conversion;
+    out.brake_pressure_data.rear_brake_pressure = adc_int.getFRBrakePressure().conversion;
 
-    // Brake rotor temps (left = FL, right = FR)
+    // Brake rotor temps
     const IRTempAllSensorData_s ir_temp_data = ir_temp_int.getIRTempData();
     out.brake_rotor_temp_data.fl_max_brake_rotor_temp = ir_temp_data.left_sensor.max_temp;
     out.brake_rotor_temp_data.fl_avg_brake_rotor_temp = ir_temp_data.left_sensor.avg_temp;
@@ -74,8 +68,7 @@ hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
     out.dash_input_state.dial_state = (hytech_msgs_ControllerMode_e)(dash_int.getDashboardOutputs().dial_state);
 
     // Ethernet link data
-    /*** Ethernet link data values initialized to 1 in VCFDataInstance_s ***/
-    out.vcf_ethernet_link_data.vcr_link = 1;
+    out.vcf_ethernet_link_data.vcr_link = isVCRLinked(sys_time::hal_millis());
     out.vcf_ethernet_link_data.teensy_link = 1;
     out.vcf_ethernet_link_data.dash_link = 1;
 
@@ -108,16 +101,16 @@ hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
     out.pedals_system_data.regen_percent = pedals_sys.getPedalsSystemData().regen_percent;
 
     // Shutdown Senses
-    out.vcf_shutdown_data.d_inertia_switch_out_read = adc_int.getShutdownD().conversion;
-    out.vcf_shutdown_data.d_inertia_switch = adc_int.getShutdownD().conversion > SHDN_HIGH_THRESHOLD ? true : false;
-    out.vcf_shutdown_data.h_driver_brb_out_read = adc_int.getShutdownH().conversion;
-    out.vcf_shutdown_data.h_driver_brb = adc_int.getShutdownH().conversion > SHDN_HIGH_THRESHOLD ? true : false;
+    out.vcf_shutdown_data.d_inertia_switch_out_read = adc_int.getShdnD().conversion;
+    out.vcf_shutdown_data.d_inertia_switch = adc_int.getShdnD().conversion > SHDN_HIGH_THRESHOLD;
+    out.vcf_shutdown_data.h_driver_brb_out_read = adc_int.getShdnH().conversion;
+    out.vcf_shutdown_data.h_driver_brb = adc_int.getShdnH().conversion > SHDN_HIGH_THRESHOLD;
 
     /* Firmware Version */
     out.has_firmware_version_info = true;
     out.firmware_version_info.project_is_dirty = device_status_t::project_is_dirty;
     out.firmware_version_info.project_on_main_or_master = device_status_t::project_on_main_or_master;
-    std::array<char, VER_HASH_LEN> ver_hash = convert_version_to_char_arr(device_status_t::firmware_version);
+    const auto ver_hash = convert_version_to_char_arr(device_status_t::firmware_version);
     std::copy(ver_hash.begin(), ver_hash.end(), std::begin(out.firmware_version_info.git_hash));
     out.has_msg_versions = true;
     out.msg_versions.ht_can_version = HT_CAN_VERSION;
@@ -131,17 +124,30 @@ hytech_msgs_VCFData_s VCFEthernetInterface::make_vcf_data_msg(
     return out;
 }
 
-void VCFEthernetInterface::receiveVCRETHMsg(const hytech_msgs_VCRData_s& msg_in, VCFData_s& shared_state, unsigned long curr_millis)
+void VCFEthernetInterface::sendVCFDataETHMsg(const hytech_msgs_VCFData_s& msg)
 {
-    shared_state.system_data.buzzer_is_active = msg_in.buzzer_is_active;
-}
-
-void VCFEthernetInterface::handleSendVCFETHData(const hytech_msgs_VCFData_s& data)
-{
-    handle_ethernet_socket_send_pb<hytech_msgs_VCFData_s_size>(
+    handleEthernetSocketSend<hytech_msgs_VCFData_s_size>(
         EthernetIPDefsInstance::instance().vcr_ip,
         EthernetIPDefsInstance::instance().VCFData_port,
-        &_vcf_send_socket,
-        data,
+        &_vcf_data_send_socket,
+        msg,
         hytech_msgs_VCFData_s_fields);
+}
+
+void VCFEthernetInterface::receiveVCRDataETHMsg(unsigned long curr_millis)
+{
+    const etl::optional<hytech_msgs_VCRData_s> msg =
+        handleEthernetSocketReceive<hytech_msgs_VCRData_s_size, hytech_msgs_VCRData_s>(&_vcr_data_recv_socket, hytech_msgs_VCRData_s_fields);
+
+    if (msg)
+    {
+        _latest_vcr_data = *msg;
+        _last_vcr_data_recv_millis = curr_millis;
+        _has_received_vcr_data = true;
+    }
+}
+
+bool VCFEthernetInterface::isVCRLinked(unsigned long curr_millis) const
+{
+    return _has_received_vcr_data && (curr_millis - _last_vcr_data_recv_millis) <= VCR_LINK_TIMEOUT_MS;
 }

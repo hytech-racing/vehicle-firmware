@@ -164,7 +164,7 @@ void initializeAllInterfaces()
 
     /* Ethernet */
     VCFEthernetInterfaceInstance::create();
-    VCFEthernetInterfaceInstance::instance().initEthernetDevice();
+    VCFEthernetInterfaceInstance::instance().init();
 }
 
 HT_TASK::TaskResponse readADCTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
@@ -340,31 +340,23 @@ HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TAS
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse sendAllETHDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse sendEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    hytech_msgs_VCFData_s msg = VCFEthernetInterfaceInstance::instance().make_vcf_data_msg(
+    const hytech_msgs_VCFData_s msg = VCFEthernetInterfaceInstance::instance().makeVCFDataETHMsg(
         ADCInterfaceInstance::instance(),
         DashboardInterfaceInstance::instance(),
         PedalsSystemInstance::instance(),
         SteeringSystemInstance::instance(),
         VCFIRTempInterfaceInstance::instance());
-    VCFEthernetInterfaceInstance::instance().handleSendVCFETHData(msg);
+    VCFEthernetInterfaceInstance::instance().sendVCFDataETHMsg(msg);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-// HT_TASK::TaskResponse init_handle_receive_vcr_ethernet_data() {
-//     VCFEthernetInterface::VCF_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
-
-//     return HT_TASK::TaskResponse::YIELD;
-// }
-
-// HT_TASK::TaskResponse run_handle_receive_vcr_ethernet_data() {
-//     etl::optional<hytech_msgs_VCRData_s> protoc_struct = handle_ethernet_socket_receive<hytech_msgs_VCRData_s_size,
-//     hytech_msgs_VCRData_s>(&VCFEthernetInterface::VCF_socket, &hytech_msgs_VCRData_s_msg);
-
-//     return HT_TASK::TaskResponse::YIELD;
-// }
-
+HT_TASK::TaskResponse receiveEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    VCFEthernetInterfaceInstance::instance().receiveVCRDataETHMsg(sys_time::hal_millis());
+    return HT_TASK::TaskResponse::YIELD;
+}
 
 HT_TASK::TaskResponse run_dash_GPIOs_task(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {

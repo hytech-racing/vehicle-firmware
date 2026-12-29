@@ -108,20 +108,21 @@ namespace VCFInterfaces
     constexpr float TRACK_TEMP_OFFSET = 0.0f;
 
     /* Dashboard GPIO */
-    constexpr int BRIGHTNESS_CONTROL_PIN = 26; // BUTTON_1 on schematic
-    constexpr int BUTTON_2 = 27;               // BUTTON_2 on schematic
-    constexpr int BTN_PRESET_READ = 28;        // Pedals recal button
-    constexpr int BTN_START_READ = 29;         // RTD on schematic
-    constexpr int BTN_DATA_READ = 30;          // DATA_MARK on schematic
-    constexpr int BTN_MC_CYCLE_READ = 31;      // DB/MC_RESET on schematic
-    constexpr int BUZZER_CONTROL_PIN = 32;
+    // erm this might not be complete
+    constexpr int DB_MC_RESET_BUTTON_PIN = 3;
+    constexpr int BRIGHTNESS_CONTROL_PIN = 24;
+    constexpr int BUTTON_1_PIN = 34;
+    constexpr int BUTTON_2_PIN = 35;
+    constexpr int RTD_BUTTON_PIN = 36;
+    constexpr int DATA_MARK_BUTTON_PIN = 37;
 
     /* Watchdog Interface */
-    constexpr pin WATCHDOG_KICK_PIN = 36;
-    constexpr pin SOFTWARE_OK_PIN = 37; // Watchdog's !MR pin
+    constexpr pin WATCHDOG_IN_PIN = 9;
+    constexpr pin SOFTWARE_OK_PIN = 8; // Watchdog's !MR pin
 
     /* Neopixel Interface */
-    constexpr int NEOPIXEL_CONTROL_PIN = 33;
+    constexpr int NEOPIXEL_CONTROL_PIN = 2;
+
 } // namespace VCFInterfaces
 namespace VCFSystems
 {
@@ -129,14 +130,11 @@ namespace VCFSystems
     constexpr uint8_t IO_EXPANDER_ADDR = 0x20;
 
     /* Neopixel Controller */
-    constexpr int NEOPIXEL_COUNT = 16;
+    constexpr int NEOPIXEL_COUNT = 22;
 
     /**
      * EEPROM layout. Each calibration is one struct stored with a magic number (see TeensyEEPROMInterface).
      * Change a struct's magic whenever its layout changes, so old bytes are not read as the new layout.
-     *
-     *     PEDALS_CALIBRATION_ADDR    [0,  16)  magic + PedalsCalibrationEEPROM_s (12 B)
-     *     STEERING_CALIBRATION_ADDR  [32, 68)  magic + SteeringCalibrationEEPROM_s (32 B)
      */
     struct PedalsCalibrationEEPROM_s
     {
@@ -162,21 +160,19 @@ namespace VCFSystems
 
     constexpr uint32_t PEDALS_CALIBRATION_ADDR = 0;
     constexpr uint32_t PEDALS_CALIBRATION_MAGIC = 0x50454431; // "PED1"
-
     constexpr uint32_t STEERING_CALIBRATION_ADDR = 32;
     constexpr uint32_t STEERING_CALIBRATION_MAGIC = 0x53544531; // "STE1"
 
-    // All zeros = uncalibrated. Pedals read 0% (min == max) and steering is out of range until a calibration is saved.
     constexpr PedalsCalibrationEEPROM_s DEFAULT_PEDALS_CALIBRATION = {};
     constexpr SteeringCalibrationEEPROM_s DEFAULT_STEERING_CALIBRATION = {};
 
     /* Steering System */
-    constexpr float ANALOG_TOLERANCE = 0.05f;                // +/- 5% sensor tolerance
-    constexpr float DIGITAL_TOLERANCE = 0.05f;               // +/- 0.2 degree error
-    constexpr degree ERROR_BETWEEN_SENSORS_TOLERANCE = 5.0f; // degrees
-    constexpr degree MAX_DTHETA_THRESHOLD = 50.0f;           // max angle change per sample (degrees)
-    constexpr degree DEG_PER_COUNT_DIGITAL = 360.0f / 16384.0f;
-    constexpr degree DEG_PER_COUNT_ANALOG = 360.0f / 3686.4f;
+    constexpr float ANALOG_TOLERANCE = 0.05F;                   // +/- 5% sensor tolerance
+    constexpr float DIGITAL_TOLERANCE = 0.05F;                  // +/- 0.2 degree error
+    constexpr degree ERROR_BETWEEN_SENSORS_TOLERANCE = 5.0F;    // degrees
+    constexpr degree MAX_DTHETA_THRESHOLD = 50.0F;              // max angle change per sample (degrees)
+    constexpr degree DEG_PER_COUNT_DIGITAL = 360.0F / 16384.0F;
+    constexpr degree DEG_PER_COUNT_ANALOG = 360.0F / 3686.4F;
 
     /* Pedals System */
     constexpr float ACCEL_ACTIVATION_PERCENTAGE = 0.10f;
@@ -218,6 +214,9 @@ namespace VCFConstants
 
     constexpr uint8_t ETHERNET_SEND_PRIORITY = 12;
     constexpr time_us ETHERNET_SEND_PERIOD_US = 100000; // 100 000 us = 10Hz
+
+    constexpr uint8_t ETHERNET_RECEIVE_PRIORITY = 10;
+    constexpr time_us ETHERNET_RECEIVE_PERIOD_US = 10000; // 10 000 us = 100 Hz, faster than VCR sends so packets do not queue up
 
     constexpr uint8_t BUZZER_PRIORITY = 13;
     constexpr time_us BUZZER_WRITE_PERIOD_US = 100000; // 100 000 us = 10 Hz

@@ -1,25 +1,23 @@
-#ifndef PROTOBUFMSGINTERFACE
-#define PROTOBUFMSGINTERFACE
+#ifndef PROTOBUF_MSG_INTERFACE_HPP
+#define PROTOBUF_MSG_INTERFACE_HPP
 
-#include "circular_buffer.h"
-#include "etl/optional.h"
-#include "pb_common.h"
-#include "pb_decode.h"
-#include "pb_encode.h"
-
+#include <etl/optional.h>
+#include <pb_common.h>
+#include <pb_decode.h>
+#include <pb_encode.h>
 #include <QNEthernet.h>
 
+
 template <size_t buffer_size, typename pb_msg_type>
-etl::optional<pb_msg_type> handle_ethernet_socket_receive(qindesign::network::EthernetUDP* socket, const pb_msgdesc_t* desc_pointer)
+etl::optional<pb_msg_type> handleEthernetSocketReceive(qindesign::network::EthernetUDP* socket, const pb_msgdesc_t* desc_pointer)
 {
     int packet_size = socket->parsePacket();
     if (packet_size > 0)
     {
         uint8_t buffer[buffer_size];
-        size_t read_bytes = socket->read(buffer, sizeof(buffer));
-        socket->read(buffer, buffer_size); // remove?
+        const size_t read_bytes = socket->read(buffer, sizeof(buffer)); // never more than the buffer, even if the packet is bigger
 
-        pb_istream_t stream = pb_istream_from_buffer(buffer, packet_size);
+        pb_istream_t stream = pb_istream_from_buffer(buffer, read_bytes);
         pb_msg_type msg = {};
         if (pb_decode(&stream, desc_pointer, &msg))
         {
@@ -30,7 +28,7 @@ etl::optional<pb_msg_type> handle_ethernet_socket_receive(qindesign::network::Et
 }
 
 template <size_t buffer_size, typename pb_struct>
-bool handle_ethernet_socket_send_pb(IPAddress addr, uint16_t port, qindesign::network::EthernetUDP* socket, const pb_struct& msg, const pb_msgdesc_t* msg_desc)
+bool handleEthernetSocketSend(IPAddress addr, uint16_t port, qindesign::network::EthernetUDP* socket, const pb_struct& msg, const pb_msgdesc_t* msg_desc)
 {
     socket->beginPacket(addr, port);
     uint8_t buffer[buffer_size];
