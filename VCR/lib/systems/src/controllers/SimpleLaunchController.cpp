@@ -1,16 +1,16 @@
 #include "controllers/SimpleLaunchController.hpp"
 
 
-DrivetrainCommand_s SimpleLaunchController::evaluate(const VCRData_s& vcr_data, uint32_t curr_millis)
+DrivetrainCommand_s SimpleLaunchController::evaluate(const TorqueControllerInputs_s& inputs, uint32_t curr_millis)
 {
     DrivetrainCommand_s out = {{0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}};
 
-    const PedalsSystemData_s& pedalsData = vcr_data.interface_data.recvd_pedals_data.pedals_data;
+    const PedalsSystemData_s& pedalsData = inputs.pedals_data;
 
     int16_t brake_torque_req = static_cast<int16_t>(pedalsData.brake_percent * PhysicalParameters::MAX_REGEN_TORQUE);
 
     float max_speed = 0;
-    veh_vec<speed_rpm> measured_speeds = vcr_data.system_data.drivetrain_data.measuredSpeeds;
+    veh_vec<speed_rpm> measured_speeds = inputs.drivetrain_data.measuredSpeeds;
     std::array<float, 4> wheel_rpms = measured_speeds.as_array();
     for (int i = 0; i < 4; i++)
     {

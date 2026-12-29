@@ -2,7 +2,6 @@
 #define VCR_INTERFACE_TASKS_HPP
 
 #include "VCR_Constants.hpp"
-#include "VCR_Globals.hpp"
 #include "VCR_Inverters.hpp"
 #include "controls.hpp"
 
@@ -136,7 +135,10 @@ void initialize_all_interfaces();
  */
 ::HT_TASK::TaskResponse updateVehicleStateTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
-VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces);
+/**
+ * @brief Builds this tick's torque controller inputs from the VCF, drivebrain and inverter interfaces and the VCR ADC.
+ */
+TorqueControllerInputs_s buildControllerInputs(CANInterfaces_s& can_interfaces);
 
 
 #endif /* VCR_INTERFACETASKS */

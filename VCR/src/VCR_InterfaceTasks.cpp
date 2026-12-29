@@ -184,27 +184,8 @@ HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT
 HT_TASK::TaskResponse
 read_ioexpander(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo) // TODO: make all of this in a separate IO Expander Interface
 {
+    // Shutdown sense and ethernet link bits are read from the expander where they are used (see VCREthernetInterface)
     IOExpanderInterfaceInstance::instance().read();
-
-    // Inputs on Port A (0)
-    vcr_data.interface_data.shutdown_sensing_data.bspd_is_ok = IOExpanderInterfaceInstance::instance().getBitPortA(0);
-    // nothing = IOExpanderInterfaceInstance::instance().getBitPortA(1);
-    // vcr_data.interface_data.shutdown_sensing_data.bspd_fault = IOExpanderInterfaceInstance::instance().getBitPortA(2);
-    vcr_data.interface_data.ethernet_is_linked.vn_link = IOExpanderInterfaceInstance::instance().getBitPortA(3);
-    vcr_data.interface_data.ethernet_is_linked.drivebrain_link = IOExpanderInterfaceInstance::instance().getBitPortA(4);
-    vcr_data.interface_data.ethernet_is_linked.ubiquiti_link = IOExpanderInterfaceInstance::instance().getBitPortA(5);
-    // vcr_data.interface_data.shutdown_sensing_data.bspd_missing = IOExpanderInterfaceInstance::instance().getBitPortA(6);
-    // nothing = IOExpanderInterfaceInstance::instance().getBitPortA(7);
-
-    // Inputs on Port B (1)
-    // vcr_data.interface_data.shutdown_sensing_data.lv_present = IOExpanderInterfaceInstance::instance().getBitPortB(0);
-    vcr_data.interface_data.shutdown_sensing_data.bms_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(1);
-    vcr_data.interface_data.shutdown_sensing_data.imd_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(2);
-    vcr_data.interface_data.shutdown_sensing_data.vcr_sw_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(3);
-    vcr_data.interface_data.ethernet_is_linked.acu_link = IOExpanderInterfaceInstance::instance().getBitPortB(4);
-    vcr_data.interface_data.ethernet_is_linked.teensy_link = IOExpanderInterfaceInstance::instance().getBitPortB(5);
-    vcr_data.interface_data.ethernet_is_linked.vcf_link = IOExpanderInterfaceInstance::instance().getBitPortB(6);
-    // nothing = IOExpanderInterfaceInstance::instance().getBitPortB(7);
 
     return HT_TASK::TaskResponse::YIELD;
 }
@@ -319,7 +300,7 @@ HT_TASK::TaskResponse handle_send_VCR_ethernet_data(const unsigned long& sysMicr
     DrivebrainInterfaceInstance::instance().handle_send_ethernet_data(
         VCREthernetInterfaceInstance::instance().make_vcr_data_msg(
             ADCInterfaceInstance::instance(),
-            vcr_data.system_data.drivetrain_data,
+            VCRControlsInstance::instance().getControllerInputs().drivetrain_data,
             VCFInterfaceInstance::instance(),
             VehicleStateMachineInstance::instance(),
             DrivetrainInstance::instance(),
@@ -355,94 +336,69 @@ HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TAS
     return HT_TASK::TaskResponse::YIELD;
 }
 
-VCRInterfaceData_s gather_latest_interface_data(CANInterfaces_s& can_interfaces)
+TorqueControllerInputs_s buildControllerInputs(CANInterfaces_s& can_interfaces)
 {
-    VCRInterfaceData_s ret = vcr_data.interface_data;
+    const VCFCANInterfaceData_s vcf_data = can_interfaces.vcf_interface.get_latest_data();
 
-    auto vcf_data = can_interfaces.vcf_interface.get_latest_data();
-    auto acu_data = can_interfaces.acu_interface.get_latest_data(sys_time::hal_millis());
-    auto drivebrain_telem_data = can_interfaces.db_interface.get_latest_telem_drivebrain_command();
-    auto drivebrain_auxillary_data = can_interfaces.db_interface.get_latest_auxillary_drivebrain_command();
+    TorqueControllerInputs_s inputs = {};
+    inputs.pedals_data = vcf_data.stamped_pedals.pedals_data;
+    inputs.dash_input_state = vcf_data.dash_input_state;
+    inputs.drivebrain_telem_command = can_interfaces.db_interface.get_latest_telem_drivebrain_command();
+    inputs.drivebrain_auxillary_command = can_interfaces.db_interface.get_latest_auxillary_drivebrain_command();
+    inputs.front_loadcell_data = vcf_data.front_loadcell_data;
 
-    auto fl_inv_mechanics = can_interfaces.fl_inverter_interface.get_motor_mechanics();
-    auto fr_inv_mechanics = can_interfaces.fr_inverter_interface.get_motor_mechanics();
-    auto rl_inv_mechanics = can_interfaces.rl_inverter_interface.get_motor_mechanics();
-    auto rr_inv_mechanics = can_interfaces.rr_inverter_interface.get_motor_mechanics();
+    inputs.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
+    inputs.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
+    inputs.rear_loadcell_data.valid_RL_sample = true;
+    inputs.rear_loadcell_data.valid_RR_sample = true;
 
-    auto fl_inv_status = can_interfaces.fl_inverter_interface.get_status();
-    auto fr_inv_status = can_interfaces.fr_inverter_interface.get_status();
-    auto rl_inv_status = can_interfaces.rl_inverter_interface.get_status();
-    auto rr_inv_status = can_interfaces.rr_inverter_interface.get_status();
+    inputs.drivetrain_data.measuredSpeeds = {
+        can_interfaces.fl_inverter_interface.get_motor_mechanics().actual_speed,
+        can_interfaces.fr_inverter_interface.get_motor_mechanics().actual_speed,
+        can_interfaces.rl_inverter_interface.get_motor_mechanics().actual_speed,
+        can_interfaces.rr_inverter_interface.get_motor_mechanics().actual_speed};
+    inputs.drivetrain_data.measuredInverterFLPackVoltage = can_interfaces.fl_inverter_interface.get_status().dc_bus_voltage;
 
-    ret.inverter_data.FL.speed_rpm = fl_inv_mechanics.actual_speed;
-    ret.inverter_data.FR.speed_rpm = fr_inv_mechanics.actual_speed;
-    ret.inverter_data.RL.speed_rpm = rl_inv_mechanics.actual_speed;
-    ret.inverter_data.RR.speed_rpm = rr_inv_mechanics.actual_speed;
-
-    ret.inverter_data.FL.dc_bus_voltage = fl_inv_status.dc_bus_voltage;
-    ret.inverter_data.FR.dc_bus_voltage = fr_inv_status.dc_bus_voltage;
-    ret.inverter_data.RL.dc_bus_voltage = rl_inv_status.dc_bus_voltage;
-    ret.inverter_data.RR.dc_bus_voltage = rr_inv_status.dc_bus_voltage;
-
-    ret.recvd_pedals_data = vcf_data.stamped_pedals;
-    ret.recvd_steering_data = vcf_data.stamped_steering;
-    ret.front_loadcell_data = vcf_data.front_loadcell_data;
-    ret.rear_loadcell_data.RL_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRLLoadCell());
-    ret.rear_loadcell_data.RR_loadcell_analog = static_cast<uint32_t>(ADCInterfaceInstance::instance().getFilteredRRLoadCell());
-    ret.rear_loadcell_data.valid_RL_sample = true;
-    ret.rear_loadcell_data.valid_RR_sample = true;
-    ret.front_suspot_data = vcf_data.front_suspot_data;
-    ret.dash_input_state = vcf_data.dash_input_state;
-    ret.latest_drivebrain_telem_command = drivebrain_telem_data;
-    ret.latest_drivebrain_auxillary_command = drivebrain_auxillary_data;
-
-    return ret;
+    return inputs;
 }
 
 HT_TASK::TaskResponse updateVehicleStateTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
-    bool torque_mode_cycle_button_was_pressed = vcr_data.interface_data.dash_input_state.BUTTON_2;
+    const TorqueControllerInputs_s controller_inputs = buildControllerInputs(CANInterfacesInstance::instance());
 
-    VCRInterfaceData_s new_interface_data = gather_latest_interface_data(CANInterfacesInstance::instance());
-
-    vcr_data.system_data.drivetrain_data.measuredSpeeds = {
-        new_interface_data.inverter_data.FL.speed_rpm,
-        new_interface_data.inverter_data.FR.speed_rpm,
-        new_interface_data.inverter_data.RL.speed_rpm,
-        new_interface_data.inverter_data.RR.speed_rpm};
-
-    vcr_data.system_data.drivetrain_data.measuredInverterFLPackVoltage = new_interface_data.inverter_data.FL.dc_bus_voltage;
-
-    if (torque_mode_cycle_button_was_pressed && !new_interface_data.dash_input_state.BUTTON_2)
+    // Cycle the torque limit on the falling edge (release) of the torque mode button
+    static bool was_torque_mode_button_pressed = false;
+    const bool is_torque_mode_button_pressed = controller_inputs.dash_input_state.BUTTON_2;
+    if (was_torque_mode_button_pressed && !is_torque_mode_button_pressed)
     {
         VCRControlsInstance::instance().cycle_torque_limit();
         VCFInterfaceInstance::instance().enqueue_torque_mode_LED_message(VCRControlsInstance::instance().get_current_torque_limit());
     }
+    was_torque_mode_button_pressed = is_torque_mode_button_pressed;
 
-    vcr_data.system_data.tc_mux_status = VCRControlsInstance::instance().get_tc_mux_status();
-    vcr_data.system_data.vehicle_state_machine_state = VehicleStateMachineInstance::instance().tick_state_machine(sys_time::hal_millis());
-    vcr_data.system_data.drivetrain_state_machine_state = DrivetrainInstance::instance().get_state();
-    vcr_data.interface_data = new_interface_data;
-    vcr_data.system_data.db_cntrl_status.drivebrain_is_in_control = VCRControlsInstance::instance().drivebrain_is_in_control();
-    vcr_data.system_data.db_cntrl_status.drivebrain_controller_timing_failure = VCRControlsInstance::instance().drivebrain_timing_failure();
+    // Inputs must be set before the tick: the state machine runs the controllers through handle_drivetrain_command()
+    VCRControlsInstance::instance().setControllerInputs(controller_inputs);
+    VehicleStateMachineInstance::instance().tick_state_machine(sys_time::hal_millis());
 
     return HT_TASK::TaskResponse::YIELD;
 }
 
 HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
+    const VCFCANInterfaceData_s vcf_data = VCFInterfaceInstance::instance().get_latest_data();
+
     Serial.println("time\t:\taccel\t:\tbrake");
-    Serial.print(vcr_data.interface_data.recvd_pedals_data.last_recv_millis);
+    Serial.print(vcf_data.stamped_pedals.last_recv_millis);
     Serial.print("\t:\t");
-    Serial.print(vcr_data.interface_data.recvd_pedals_data.pedals_data.accel_percent);
+    Serial.print(vcf_data.stamped_pedals.pedals_data.accel_percent);
     Serial.print("\t:\t");
-    Serial.print(vcr_data.interface_data.recvd_pedals_data.pedals_data.brake_percent);
+    Serial.print(vcf_data.stamped_pedals.pedals_data.brake_percent);
     Serial.println();
     Serial.print("pedals heartbeat good: ");
-    Serial.print(vcr_data.interface_data.recvd_pedals_data.heartbeat_ok);
+    Serial.print(vcf_data.stamped_pedals.heartbeat_ok);
     Serial.println();
     Serial.print("steering heartbeat good: ");
-    Serial.print(vcr_data.interface_data.recvd_steering_data.heartbeat_ok);
+    Serial.print(vcf_data.stamped_steering.heartbeat_ok);
     Serial.println();
     Serial.print("Pedals Brake Is Active: ");
     Serial.print(VCFInterfaceInstance::instance().is_brake_pressed() ? "YES" : "NO");
@@ -472,16 +428,16 @@ HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK:
     Serial.println(static_cast<int>(VCRControlsInstance::instance().get_launch_controller().get_launch_state()));
 
     Serial.print("Start button pressed: ");
-    Serial.println(vcr_data.interface_data.dash_input_state.start_btn_is_pressed);
+    Serial.println(vcf_data.dash_input_state.start_btn_is_pressed);
 
     Serial.print("pedal recalibrate button pressed: ");
-    Serial.println(vcr_data.interface_data.dash_input_state.preset_btn_is_pressed);
+    Serial.println(vcf_data.dash_input_state.preset_btn_is_pressed);
 
     Serial.print("mc reset button pressed: ");
-    Serial.println(vcr_data.interface_data.dash_input_state.mc_reset_btn_is_pressed);
+    Serial.println(vcf_data.dash_input_state.mc_reset_btn_is_pressed);
 
     // Serial.print("torque mode cycle button pressed: ");
-    // Serial.println(vcr_data.interface_data.dash_input_state.);
+    // Serial.println(vcf_data.dash_input_state.);
 
     // Serial.println("IOExpander testing");
     // auto& s = vcr_data.interface_data.shutdown_sensing_data;
@@ -561,7 +517,7 @@ HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK:
     Serial.println();
 
     Serial.print("Current Controller Mode: ");
-    Serial.println(static_cast<uint8_t>(vcr_data.interface_data.dash_input_state.dial_state));
+    Serial.println(static_cast<uint8_t>(vcf_data.dash_input_state.dial_state));
 
     /* Thermistor Data */
     // Serial.print("Thermistor 0 Analog: ");

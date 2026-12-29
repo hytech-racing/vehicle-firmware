@@ -27,7 +27,7 @@ class LoadCellVectoringTorqueController
     LoadCellVectoringTorqueController()
         : LoadCellVectoringTorqueController(1.0, 0.3) {};
 
-    DrivetrainCommand_s evaluate(const VCRData_s& vcr_data, unsigned long curr_millis);
+    DrivetrainCommand_s evaluate(const TorqueControllerInputs_s& inputs, unsigned long curr_millis);
 
   private:
     const float _front_torque_scale = 1.0;

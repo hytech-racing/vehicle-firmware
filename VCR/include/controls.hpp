@@ -1,8 +1,6 @@
 #ifndef CONTROLS_IMPL_HPP
 #define CONTROLS_IMPL_HPP
 
-#include "VCR_Globals.hpp"
-
 /* ETL Library */
 #include <etl/singleton.h>
 
@@ -39,6 +37,14 @@ class VCRControls
      */
     void handle_drivetrain_command(bool wanting_ready_to_drive, bool ready_to_drive);
 
+    /**
+     * @brief Stores this tick's controller inputs. Call before ticking the vehicle state machine, since the state
+     *        machine calls handle_drivetrain_command(), which evaluates the controllers on these inputs.
+     */
+    void setControllerInputs(const TorqueControllerInputs_s& inputs) { _controller_inputs = inputs; }
+
+    const TorqueControllerInputs_s& getControllerInputs() const { return _controller_inputs; }
+
     bool drivebrain_is_in_control() const;
 
     bool drivebrain_timing_failure() const;
@@ -70,6 +76,7 @@ class VCRControls
     TCMuxType _tc_mux;
     TorqueLimit_e _torque_limit = TorqueLimit_e::TCMUX_FULL_TORQUE;
     DrivetrainSystem* _dt_system = nullptr;
+    TorqueControllerInputs_s _controller_inputs = {};
 };
 
 using VCRControlsInstance = etl::singleton<VCRControls>;

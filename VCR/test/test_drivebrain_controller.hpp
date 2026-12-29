@@ -31,11 +31,11 @@ auto runTick(
     pedals_data.brake_percent = brakePercent;
     pedals_data.accel_percent = accelPercent;
 
-    VCRData_s state;
-    state.interface_data.dash_input_state.mc_reset_btn_is_pressed = reset_button_pressed;
-    state.interface_data.latest_drivebrain_telem_command = data;
-    state.interface_data.latest_drivebrain_auxillary_command = data;
-    state.interface_data.recvd_pedals_data.pedals_data = pedals_data;
+    TorqueControllerInputs_s state;
+    state.dash_input_state.mc_reset_btn_is_pressed = reset_button_pressed;
+    state.drivebrain_telem_command = data;
+    state.drivebrain_auxillary_command = data;
+    state.pedals_data = pedals_data;
 
     return controller->evaluate(state, curr_millis);
 }

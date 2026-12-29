@@ -1,5 +1,4 @@
 #include "VCR_Constants.hpp"
-#include "VCR_Globals.hpp"
 #include "VCR_InterfaceTasks.hpp"
 #include "VCR_SystemTasks.hpp"
 
@@ -87,8 +86,6 @@ void setup()
     pinMode(VCRInterfaces::INVERTER_COOLING_CONTROL_PIN, OUTPUT);
     pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
 
-
-    // pulseCount = 0;
 
     // Scheduler timing function
     scheduler.setTimingFunction(micros);

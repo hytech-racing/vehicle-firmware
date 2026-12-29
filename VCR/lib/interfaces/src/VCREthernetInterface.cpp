@@ -16,7 +16,7 @@ void VCREthernetInterface::init_ethernet_device()
 
 hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     const ADCInterface& adc_interface,
-    DrivetrainDynamicReport_s& DrivetrainData,
+    const DrivetrainDynamicReport_s& DrivetrainData,
     const VCFInterface& vcf_interface,
     const VehicleStateMachine& vehicle_state_machine,
     const DrivetrainSystem& drivetrain_system,
@@ -143,27 +143,6 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.status.pedals_heartbeat_ok = vcf_interface.get_latest_data().stamped_pedals.heartbeat_ok;
 
     return out;
-}
-
-void VCREthernetInterface::receive_pb_msg_db(const hytech_msgs_MCUCommandData& msg_in, VCRData_s& shared_state, unsigned long curr_millis)
-{
-    // TODO: Finish this function. This function could parse the message and put it into shared_state, but depending
-    //       on where things are defined, it might be cleaner for this function to simply return the new data. I do
-    //       not know yet. Definitely worth asking Ben.
-}
-
-void VCREthernetInterface::receive_pb_msg_vcf(const hytech_msgs_VCFData_s& msg_in, VCRData_s& shared_state, unsigned long curr_millis)
-{
-    // //DashInputState_s
-    // shared_state.interface_data.dash_input_state.data_btn_is_pressed = msg_in.dash_input_state.data_btn_is_pressed;
-    // shared_state.interface_data.dash_input_state.dial_state = (ControllerMode_e) msg_in.dash_input_state.dial_state;
-    // shared_state.interface_data.dash_input_state.dim_btn_is_pressed = msg_in.dash_input_state.dim_btn_is_pressed;
-    // shared_state.interface_data.dash_input_state.left_paddle_is_pressed = msg_in.dash_input_state.left_paddle_is_pressed;
-    // shared_state.interface_data.dash_input_state.right_paddle_is_pressed = msg_in.dash_input_state.right_paddle_is_pressed;
-    // shared_state.interface_data.dash_input_state.mc_reset_btn_is_pressed = msg_in.dash_input_state.mc_reset_btn_is_pressed;
-    // shared_state.interface_data.dash_input_state.mode_btn_is_pressed = msg_in.dash_input_state.mode_btn_is_pressed;
-    // shared_state.interface_data.dash_input_state.preset_btn_is_pressed = msg_in.dash_input_state.preset_btn_is_pressed;
-    // shared_state.interface_data.dash_input_state.start_btn_is_pressed = msg_in.dash_input_state.start_btn_is_pressed;
 }
 
 void VCREthernetInterface::copy_inverter_data(const InverterFeedbackData_s& original, hytech_msgs_InverterData_s& destination)

@@ -90,7 +90,7 @@ class TorqueControllerMux
     /// @param num_motors the number of motors. defaults to 4.
     /// @note TC Mux must be created with at least 1 controller.
     explicit TorqueControllerMux(
-        std::array<std::function<DrivetrainCommand_s(const VCRData_s& state, unsigned long curr_millis)>, num_controllers> controller_evals,
+        std::array<std::function<DrivetrainCommand_s(const TorqueControllerInputs_s& inputs, unsigned long curr_millis)>, num_controllers> controller_evals,
         std::array<bool, num_controllers> mux_bypass_limits,
         float max_change_speed = TC_MUX_DEFAULT_PARAMS::MAX_SPEED_FOR_MODE_CHANGE,
         float max_torque_pos_change_delta = TC_MUX_DEFAULT_PARAMS::MAX_TORQUE_DELTA_FOR_MODE_CHANGE,
@@ -108,14 +108,14 @@ class TorqueControllerMux
     /// @brief function that evaluates the mux, controllers and gets the active command
     /// @param requested_controller_type the requested controller type from the dial state
     /// @param controller_command_torque_limit the torque limit state enum set by dashboard
-    /// @param input_state the active state of the car
+    /// @param inputs this tick's controller inputs
     /// @return the active DrivetrainCommand_s to be sent to the drivetrain to command increases and
     /// decreases in torque
     DrivetrainCommand_s
-    get_drivetrain_command(ControllerMode_e requested_controller_type, TorqueLimit_e controller_command_torque_limit, const VCRData_s& input_state);
+    get_drivetrain_command(ControllerMode_e requested_controller_type, TorqueLimit_e controller_command_torque_limit, const TorqueControllerInputs_s& inputs);
 
   private:
-    std::array<std::function<DrivetrainCommand_s(const VCRData_s& state, unsigned long curr_millis)>, num_controllers> _controller_evals;
+    std::array<std::function<DrivetrainCommand_s(const TorqueControllerInputs_s& inputs, unsigned long curr_millis)>, num_controllers> _controller_evals;
 
     std::array<bool, num_controllers> _mux_bypass_limits;
 
@@ -170,7 +170,7 @@ class TorqueControllerMux
     /// @param const DrivetrainDynamicReport_s &drivetrain_data provides RPMs
     /// @return DrivetrainCommand_s to update the drivetrain command in the getDrivetrainCommand
     /// method
-    DrivetrainCommand_s _apply_regen_limit(const DrivetrainCommand_s& command, const DrivetrainDynamicReport_s& drivetrain_data, const ACUCoreData_s acu_data);
+    DrivetrainCommand_s _apply_regen_limit(const DrivetrainCommand_s& command, const DrivetrainDynamicReport_s& drivetrain_data);
 };
 
 const int number_of_controllers = 5;

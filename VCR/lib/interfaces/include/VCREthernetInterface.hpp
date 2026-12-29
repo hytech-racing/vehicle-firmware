@@ -42,7 +42,7 @@ class VCREthernetInterface
      */
     hytech_msgs_VCRData_s make_vcr_data_msg(
         const ADCInterface& adc_interface,
-        DrivetrainDynamicReport_s& DrivetrainData,
+        const DrivetrainDynamicReport_s& DrivetrainData,
         const VCFInterface& vcf_interface,
         const VehicleStateMachine& vehicle_state_machine,
         const DrivetrainSystem& drivetrain_system,
@@ -51,26 +51,6 @@ class VCREthernetInterface
         const InverterInterface& rl_inverter,
         const InverterInterface& rr_inverter,
         const VCRControls& vcr_controls);
-
-    /**
-     * Function to take a populated protoc struct from the drivebrain and update the VCR state.
-     *
-     * @param msg_in A reference to a populated protoc struct.
-     * @param shared_state A reference to the VCR state.
-     *
-     * @post After this function completes, shared_state will have updated contents of ACUAllData.
-     */
-    void receive_pb_msg_db(const hytech_msgs_MCUCommandData& msg_in, VCRData_s& shared_state, unsigned long curr_millis);
-
-    /**
-     * Function to take a populated protoc struct from VCF and update the VCR state.
-     *
-     * @param msg_in A reference to a populated protoc struct.
-     * @param shared_state A reference to the VCR state.
-     *
-     * @post After this function completes, shared_state will have updated contents of ACUAllData.
-     */
-    void receive_pb_msg_vcf(const hytech_msgs_VCFData_s& msg_in, VCRData_s& shared_state, unsigned long curr_millis);
 
     /**
      * Helper function to copy an instance of InverterData_s to the protoc struct hytech_msgs_InverterData_s.

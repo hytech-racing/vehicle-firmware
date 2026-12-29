@@ -4,7 +4,7 @@
 template <std::size_t num_controllers>
 DrivetrainCommand_s TorqueControllerMux<num_controllers>::get_drivetrain_command(ControllerMode_e requested_controller_type,
                                                                                TorqueLimit_e requested_torque_limit,
-                                                                               const VCRData_s &input_state
+                                                                               const TorqueControllerInputs_s& inputs
 )
 {
 
@@ -29,7 +29,7 @@ DrivetrainCommand_s TorqueControllerMux<num_controllers>::get_drivetrain_command
         return empty_command;
     }
 
-    current_output = _controller_evals[active_controller_mode_index](input_state, sys_time::hal_millis());
+    current_output = _controller_evals[active_controller_mode_index](inputs, sys_time::hal_millis());
 
     // std::cout << "output torques " << current_output.inverter_torque_limit[0] << " " << current_output.inverter_torque_limit[1] << " " << current_output.command.inverter_torque_limit[2] << " " << current_output.command.inverter_torque_limit[3] << std::endl;
 
@@ -37,8 +37,8 @@ DrivetrainCommand_s TorqueControllerMux<num_controllers>::get_drivetrain_command
 
     if (requesting_controller_change)
     {
-        DrivetrainCommand_s proposed_output = _controller_evals[req_controller_mode_index](input_state, sys_time::hal_millis());
-        TorqueControllerMuxError_e error_state = can_switch_controller(input_state.system_data.drivetrain_data, current_output, proposed_output);
+        DrivetrainCommand_s proposed_output = _controller_evals[req_controller_mode_index](inputs, sys_time::hal_millis());
+        TorqueControllerMuxError_e error_state = can_switch_controller(inputs.drivetrain_data, current_output, proposed_output);
 
         //successful change
         if (error_state == TorqueControllerMuxError_e::NO_ERROR)
@@ -56,7 +56,7 @@ DrivetrainCommand_s TorqueControllerMux<num_controllers>::get_drivetrain_command
         // Occurs when the desired speed is 0 (braking) and we want to allow regen -- need to apply limits so that the pack voltage doesn't spike too high
         if (current_output.desired_speeds.FL == 0.0f && current_output.desired_speeds.FR == 0.0f && current_output.desired_speeds.RL == 0.0f && current_output.desired_speeds.RR == 0.0f)
         {
-            current_output = _apply_regen_limit(current_output, input_state.system_data.drivetrain_data, input_state.interface_data.stamped_acu_core_data.acu_data);
+            current_output = _apply_regen_limit(current_output, inputs.drivetrain_data);
         }
 
         current_output = _apply_torque_limit(current_output, _torque_limit_map[requested_torque_limit]);
@@ -65,7 +65,7 @@ DrivetrainCommand_s TorqueControllerMux<num_controllers>::get_drivetrain_command
         // Applied power limit when accelerating
         if (current_output.desired_speeds.FL != 0.0f || current_output.desired_speeds.FR != 0.0f || current_output.desired_speeds.RL != 0.0f || current_output.desired_speeds.RR != 0.0f)
         {
-            current_output = _apply_power_limit(current_output, input_state.system_data.drivetrain_data, _max_power_limit, _torque_limit_map[requested_torque_limit]);
+            current_output = _apply_power_limit(current_output, inputs.drivetrain_data, _max_power_limit, _torque_limit_map[requested_torque_limit]);
         }
 
         // std::cout << "output torques after pw " << current_output.inverter_torque_limit[0] << " " << current_output.inverter_torque_limit[1] << " " << current_output.command.inverter_torque_limit[2] << " " << current_output.command.inverter_torque_limit[3] << std::endl;
@@ -212,7 +212,7 @@ DrivetrainCommand_s TorqueControllerMux<num_controllers>::_apply_power_limit(con
 }
 
 template <std::size_t num_controllers>
-DrivetrainCommand_s TorqueControllerMux<num_controllers>::_apply_regen_limit(const DrivetrainCommand_s &command, const DrivetrainDynamicReport_s &drivetrain_data, const ACUCoreData_s acu_data)
+DrivetrainCommand_s TorqueControllerMux<num_controllers>::_apply_regen_limit(const DrivetrainCommand_s &command, const DrivetrainDynamicReport_s &drivetrain_data)
 {
     DrivetrainCommand_s out = command;
     const float no_regen_limit_kph = 10.0;

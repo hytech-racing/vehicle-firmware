@@ -40,7 +40,7 @@ class DrivebrainController
     /// @param state the current state of the car
     /// @param curr_millis
     /// @return torque controller output that gets passed through the TC MUX
-    DrivetrainCommand_s evaluate(const VCRData_s& state, unsigned long curr_millis);
+    DrivetrainCommand_s evaluate(const TorqueControllerInputs_s& inputs, unsigned long curr_millis);
 
     MessageLatencyInfo_s get_aux_latency_data() { return _aux_latency_info; }
 

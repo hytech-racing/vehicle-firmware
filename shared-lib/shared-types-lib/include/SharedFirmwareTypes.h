@@ -492,6 +492,22 @@ struct DrivetrainDynamicReport_s
 };
 
 /**
+ * @brief Everything the VCR torque controllers and the TC mux read in one evaluation.
+ *        Built from the interfaces once per tick in updateVehicleStateTask and handed to VCRControls before the
+ *        state machine ticks, so the controllers always run on the current tick's data.
+ */
+struct TorqueControllerInputs_s
+{
+    PedalsSystemData_s pedals_data = {};                          // from VCF
+    DashInputState_s dash_input_state = {};                       // dial_state picks the controller, mc reset re-arms drivebrain
+    StampedDrivetrainCommand_s drivebrain_telem_command = {};     // DrivebrainController
+    StampedDrivetrainCommand_s drivebrain_auxillary_command = {}; // DrivebrainController
+    FrontLoadCellData_s front_loadcell_data = {};                 // from VCF, LoadCellVectoringTorqueController
+    RearLoadCellData_s rear_loadcell_data = {};                   // from VCR, LoadCellVectoringTorqueController
+    DrivetrainDynamicReport_s drivetrain_data = {};               // measured speeds and pack voltage, TC mux limits + launch
+};
+
+/**
  * Output data for the ACU Heartbeat. This struct is different from ACUCoreData and
  * ACUAllData because those contain information that is processed and sent by the
  * ACU. All values are calculated FROM ACUAllData.
