@@ -17,11 +17,13 @@
 
 /* Local System Includes */
 #include "BuzzerController.hpp"
-#include "EEPROMUtilities.hpp"
 #include "MCP23017Interface.hpp"
 #include "NeopixelController.hpp"
 #include "PedalsSystem.hpp"
 #include "SteeringSystem.hpp"
+
+/* Shared Interface Includes */
+#include "TeensyEEPROMInterface.hpp"
 
 extern etl::delegate<void(uint16_t, uint32_t)> setPixelColor;
 extern etl::delegate<void(uint8_t)> setBrightness;

@@ -13,18 +13,24 @@ void initializeAllSystems()
     NeopixelControllerInstance::instance().init();
 
     /* Pedals System */
+    VCFSystems::PedalsCalibrationEEPROM_s pedals_calibration{};
+    TeensyEEPROMInterface::readOrInit(VCFSystems::PEDALS_CALIBRATION_ADDR,
+                                      VCFSystems::PEDALS_CALIBRATION_MAGIC,
+                                      VCFSystems::DEFAULT_PEDALS_CALIBRATION,
+                                      pedals_calibration);
+
     AccelPedalParams_s accel_params = {
-        .apps_1_min_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR)),
-        .apps_1_max_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR)),
-        .apps_2_min_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR)),
-        .apps_2_max_pedal_travel_counts = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR)),
+        .apps_1_min_pedal_travel_counts = pedals_calibration.apps_1_min_pedal_travel_counts,
+        .apps_1_max_pedal_travel_counts = pedals_calibration.apps_1_max_pedal_travel_counts,
+        .apps_2_min_pedal_travel_counts = pedals_calibration.apps_2_min_pedal_travel_counts,
+        .apps_2_max_pedal_travel_counts = pedals_calibration.apps_2_max_pedal_travel_counts,
         .activation_threshold_percentage = VCFSystems::ACCEL_ACTIVATION_PERCENTAGE,
         .deadzone_margin = pedals_system_default_params::ACCEL_DEADZONE_MARGIN,
         .implausibility_margin = pedals_system_default_params::ACCEL_IMPLAUSIBILITY_MARGIN};
 
     BrakePedalParams_s brake_params = {
-        .min_brake = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_MIN_ADDR)),
-        .max_brake = static_cast<uint16_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::BRAKE_MAX_ADDR)),
+        .min_brake = pedals_calibration.min_brake,
+        .max_brake = pedals_calibration.max_brake,
         .activation_threshold_percentage = VCFSystems::BRAKE_ACTIVATION_PERCENTAGE,
         .deadzone_margin = pedals_system_default_params::BRAKE_DEADZONE_MARGIN,
         .mechanical_activation_percentage = VCFSystems::BRAKE_MECHANICAL_ACTIVATION_PERCENTAGE,
@@ -39,6 +45,12 @@ void initializeAllSystems()
     PedalsSystemInstance::create(pedal_system_params);
 
     /* Steering System */
+    VCFSystems::SteeringCalibrationEEPROM_s steering_calibration{};
+    TeensyEEPROMInterface::readOrInit(VCFSystems::STEERING_CALIBRATION_ADDR,
+                                      VCFSystems::STEERING_CALIBRATION_MAGIC,
+                                      VCFSystems::DEFAULT_STEERING_CALIBRATION,
+                                      steering_calibration);
+
     SteeringSystemParams_s steering_params = {
         .analog =
             {
@@ -46,13 +58,13 @@ void initializeAllSystems()
                 .oor_tolerance_fraction = VCFSystems::ANALOG_TOLERANCE,
                 .calibration_snapshot =
                     {
-                        .min_raw = EEPROMUtilities::read_eeprom_32bit(VCFSystems::MIN_STEERING_SIGNAL_ANALOG_ADDR),
-                        .max_raw = EEPROMUtilities::read_eeprom_32bit(VCFSystems::MAX_STEERING_SIGNAL_ANALOG_ADDR),
+                        .min_raw = steering_calibration.analog_min_raw,
+                        .max_raw = steering_calibration.analog_max_raw,
                     },
                 .oor_bounds =
                     {
-                        .min_valid_raw = static_cast<int32_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ANALOG_MIN_WITH_MARGINS_ADDR)),
-                        .max_valid_raw = static_cast<int32_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::ANALOG_MAX_WITH_MARGINS_ADDR)),
+                        .min_valid_raw = steering_calibration.analog_min_valid_raw,
+                        .max_valid_raw = steering_calibration.analog_max_valid_raw,
                     },
             },
         .digital =
@@ -61,13 +73,13 @@ void initializeAllSystems()
                 .oor_tolerance_fraction = VCFSystems::DIGITAL_TOLERANCE,
                 .calibration_snapshot =
                     {
-                        .min_raw = EEPROMUtilities::read_eeprom_32bit(VCFSystems::MIN_STEERING_SIGNAL_DIGITAL_ADDR),
-                        .max_raw = EEPROMUtilities::read_eeprom_32bit(VCFSystems::MAX_STEERING_SIGNAL_DIGITAL_ADDR),
+                        .min_raw = steering_calibration.digital_min_raw,
+                        .max_raw = steering_calibration.digital_max_raw,
                     },
                 .oor_bounds =
                     {
-                        .min_valid_raw = static_cast<int32_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::DIGITAL_MIN_WITH_MARGINS_ADDR)),
-                        .max_valid_raw = static_cast<int32_t>(EEPROMUtilities::read_eeprom_32bit(VCFSystems::DIGITAL_MAX_WITH_MARGINS_ADDR)),
+                        .min_valid_raw = steering_calibration.digital_min_valid_raw,
+                        .max_valid_raw = steering_calibration.digital_max_valid_raw,
                     },
             },
         .max_steering_rate_deg_per_s = VCFSystems::MAX_DTHETA_THRESHOLD,
@@ -122,13 +134,17 @@ HT_TASK::TaskResponse updatePedalsCalibrationTask(const unsigned long& sysMicros
     {
         // A sensor whose observed span is too small keeps its old calibration (see recalibrateMinMax()), so rewriting its
         // EEPROM values below just writes the same values back.
-        PedalsSystemInstance::instance().recalibrateMinMax(PedalsSystemInstance::instance().getPedalsSensorData());
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_1_min_pedal_travel_counts);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_1_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_1_max_pedal_travel_counts);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MIN_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_2_min_pedal_travel_counts);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ACCEL_2_MAX_ADDR, PedalsSystemInstance::instance().getAccelParams().apps_2_max_pedal_travel_counts);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_MIN_ADDR, PedalsSystemInstance::instance().getBrakeParams().min_brake);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::BRAKE_MAX_ADDR, PedalsSystemInstance::instance().getBrakeParams().max_brake);
+        PedalsSystem& pedals_system = PedalsSystemInstance::instance();
+        pedals_system.recalibrateMinMax(pedals_system.getPedalsSensorData());
+
+        const VCFSystems::PedalsCalibrationEEPROM_s pedals_calibration = {
+            .apps_1_min_pedal_travel_counts = pedals_system.getAccelParams().apps_1_min_pedal_travel_counts,
+            .apps_1_max_pedal_travel_counts = pedals_system.getAccelParams().apps_1_max_pedal_travel_counts,
+            .apps_2_min_pedal_travel_counts = pedals_system.getAccelParams().apps_2_min_pedal_travel_counts,
+            .apps_2_max_pedal_travel_counts = pedals_system.getAccelParams().apps_2_max_pedal_travel_counts,
+            .min_brake = pedals_system.getBrakeParams().min_brake,
+            .max_brake = pedals_system.getBrakeParams().max_brake};
+        TeensyEEPROMInterface::writeWithMagic(VCFSystems::PEDALS_CALIBRATION_ADDR, VCFSystems::PEDALS_CALIBRATION_MAGIC, pedals_calibration);
     }
 
     return HT_TASK::TaskResponse::YIELD;
@@ -158,15 +174,16 @@ HT_TASK::TaskResponse updateSteeringCalibrationTask(const unsigned long& sysMicr
 
         const SteeringSystemParams_s& steering_params = steering_system.getSteeringParams();
 
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::MIN_STEERING_SIGNAL_ANALOG_ADDR, steering_params.analog.calibration_snapshot.min_raw);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::MAX_STEERING_SIGNAL_ANALOG_ADDR, steering_params.analog.calibration_snapshot.max_raw);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::MIN_STEERING_SIGNAL_DIGITAL_ADDR, steering_params.digital.calibration_snapshot.min_raw);
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::MAX_STEERING_SIGNAL_DIGITAL_ADDR, steering_params.digital.calibration_snapshot.max_raw);
-
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ANALOG_MIN_WITH_MARGINS_ADDR, static_cast<uint32_t>(steering_params.analog.oor_bounds.min_valid_raw));
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::ANALOG_MAX_WITH_MARGINS_ADDR, static_cast<uint32_t>(steering_params.analog.oor_bounds.max_valid_raw));
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::DIGITAL_MIN_WITH_MARGINS_ADDR, static_cast<uint32_t>(steering_params.digital.oor_bounds.min_valid_raw));
-        EEPROMUtilities::write_eeprom_32bit(VCFSystems::DIGITAL_MAX_WITH_MARGINS_ADDR, static_cast<uint32_t>(steering_params.digital.oor_bounds.max_valid_raw));
+        const VCFSystems::SteeringCalibrationEEPROM_s steering_calibration = {
+            .analog_min_raw = steering_params.analog.calibration_snapshot.min_raw,
+            .analog_max_raw = steering_params.analog.calibration_snapshot.max_raw,
+            .digital_min_raw = steering_params.digital.calibration_snapshot.min_raw,
+            .digital_max_raw = steering_params.digital.calibration_snapshot.max_raw,
+            .analog_min_valid_raw = steering_params.analog.oor_bounds.min_valid_raw,
+            .analog_max_valid_raw = steering_params.analog.oor_bounds.max_valid_raw,
+            .digital_min_valid_raw = steering_params.digital.oor_bounds.min_valid_raw,
+            .digital_max_valid_raw = steering_params.digital.oor_bounds.max_valid_raw};
+        TeensyEEPROMInterface::writeWithMagic(VCFSystems::STEERING_CALIBRATION_ADDR, VCFSystems::STEERING_CALIBRATION_MAGIC, steering_calibration);
     }
 
     return HT_TASK::TaskResponse::YIELD;

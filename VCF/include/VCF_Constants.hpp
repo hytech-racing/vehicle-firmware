@@ -131,15 +131,44 @@ namespace VCFSystems
     /* Neopixel Controller */
     constexpr int NEOPIXEL_COUNT = 16;
 
-    /* EEPROM addresses */
-    constexpr uint32_t ACCEL_1_MIN_ADDR = 0;
-    constexpr uint32_t ACCEL_2_MIN_ADDR = 4;
-    constexpr uint32_t ACCEL_1_MAX_ADDR = 8;
-    constexpr uint32_t ACCEL_2_MAX_ADDR = 12;
+    /**
+     * EEPROM layout. Each calibration is one struct stored with a magic number (see TeensyEEPROMInterface).
+     * Change a struct's magic whenever its layout changes, so old bytes are not read as the new layout.
+     *
+     *     PEDALS_CALIBRATION_ADDR    [0,  16)  magic + PedalsCalibrationEEPROM_s (12 B)
+     *     STEERING_CALIBRATION_ADDR  [32, 68)  magic + SteeringCalibrationEEPROM_s (32 B)
+     */
+    struct PedalsCalibrationEEPROM_s
+    {
+        uint16_t apps_1_min_pedal_travel_counts;
+        uint16_t apps_1_max_pedal_travel_counts;
+        uint16_t apps_2_min_pedal_travel_counts;
+        uint16_t apps_2_max_pedal_travel_counts;
+        uint16_t min_brake;
+        uint16_t max_brake;
+    };
 
-    // Brake load cell. Kept at the old BRAKE_1 addresses; 20 and 28 (old BRAKE_2) are unused so nothing after them moves.
-    constexpr uint32_t BRAKE_MIN_ADDR = 16;
-    constexpr uint32_t BRAKE_MAX_ADDR = 24;
+    struct SteeringCalibrationEEPROM_s
+    {
+        uint32_t analog_min_raw;
+        uint32_t analog_max_raw;
+        uint32_t digital_min_raw;
+        uint32_t digital_max_raw;
+        int32_t analog_min_valid_raw;
+        int32_t analog_max_valid_raw;
+        int32_t digital_min_valid_raw;
+        int32_t digital_max_valid_raw;
+    };
+
+    constexpr uint32_t PEDALS_CALIBRATION_ADDR = 0;
+    constexpr uint32_t PEDALS_CALIBRATION_MAGIC = 0x50454431; // "PED1"
+
+    constexpr uint32_t STEERING_CALIBRATION_ADDR = 32;
+    constexpr uint32_t STEERING_CALIBRATION_MAGIC = 0x53544531; // "STE1"
+
+    // All zeros = uncalibrated. Pedals read 0% (min == max) and steering is out of range until a calibration is saved.
+    constexpr PedalsCalibrationEEPROM_s DEFAULT_PEDALS_CALIBRATION = {};
+    constexpr SteeringCalibrationEEPROM_s DEFAULT_STEERING_CALIBRATION = {};
 
     /* Steering System */
     constexpr float ANALOG_TOLERANCE = 0.05f;                // +/- 5% sensor tolerance
@@ -148,16 +177,6 @@ namespace VCFSystems
     constexpr degree MAX_DTHETA_THRESHOLD = 50.0f;           // max angle change per sample (degrees)
     constexpr degree DEG_PER_COUNT_DIGITAL = 360.0f / 16384.0f;
     constexpr degree DEG_PER_COUNT_ANALOG = 360.0f / 3686.4f;
-
-    constexpr uint32_t MIN_STEERING_SIGNAL_ANALOG_ADDR = 56;
-    constexpr uint32_t MAX_STEERING_SIGNAL_ANALOG_ADDR = 60;
-    constexpr uint32_t MIN_STEERING_SIGNAL_DIGITAL_ADDR = 32;
-    constexpr uint32_t MAX_STEERING_SIGNAL_DIGITAL_ADDR = 36;
-
-    constexpr int32_t ANALOG_MIN_WITH_MARGINS_ADDR = 40;
-    constexpr int32_t ANALOG_MAX_WITH_MARGINS_ADDR = 44;
-    constexpr int32_t DIGITAL_MIN_WITH_MARGINS_ADDR = 48;
-    constexpr int32_t DIGITAL_MAX_WITH_MARGINS_ADDR = 52;
 
     /* Pedals System */
     constexpr float ACCEL_ACTIVATION_PERCENTAGE = 0.10f;
