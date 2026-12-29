@@ -63,7 +63,6 @@ HT_TASK::Task update_brakelight_task(
     VCRConstants::UPDATE_BRAKELIGHT_PRIORITY,
     VCRConstants::UPDATE_BRAKELIGHT_PERIOD_US);
 HT_TASK::Task teensy_adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_teensy_adc_task, VCRConstants::TEENSY_ADC_PRIORITY, VCRConstants::TEENSY_ADC_SAMPLE_PERIOD_US);
-HT_TASK::Task IOExpander_read_task(HT_TASK::DUMMY_FUNCTION, read_ioexpander, VCRConstants::IOEXPANDER_PRIORITY, VCRConstants::IOEXPANDER_SAMPLE_PERIOD_US);
 HT_TASK::Task flowmeter_sample_task(
     HT_TASK::DUMMY_FUNCTION,
     run_sample_flowmeter_task,
@@ -109,7 +108,6 @@ void setup()
     scheduler.schedule(update_brakelight_task);
     scheduler.schedule(flowmeter_sample_task);
     scheduler.schedule(enqueue_flowmeter_CAN_task);
-    scheduler.schedule(IOExpander_read_task);
     scheduler.schedule(run_enable_motor_cooling);
     scheduler.schedule(run_enable_inverter_cooling);
 }

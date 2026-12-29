@@ -17,7 +17,6 @@
 #include "DrivebrainInterface.hpp"
 #include "FirmwareVersionCAN.hpp"
 #include "FlowmeterInterface.hpp"
-#include "MCP23017Interface.hpp"
 #include "SystemTimeInterface.h"
 #include "TTPMSInterface.hpp"
 #include "VCRCANInterfaceImpl.hpp"
@@ -54,11 +53,6 @@ void initialize_all_interfaces();
  * This task will fetch the watchdog state from WatchdogSystem and write it to the watchdog pin.
  */
 ::HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
-/**
- * Uses the I2C IOExpander to sense the shutdown line.
- */
-::HT_TASK::TaskResponse read_ioexpander(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * This task reads the received pedals data and determines whether to turn on the brake light or not.

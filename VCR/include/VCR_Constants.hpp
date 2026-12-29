@@ -102,20 +102,6 @@ namespace VCRInterfaces
     constexpr float TEST_TEMP_OFFSET = 386;
 
 
-    /* ---------- IOExpander Interface ---------- */
-    constexpr uint8_t IOEXPANDER_I2C_ADDRESS = 0x20;
-
-    // Port A modes
-    constexpr uint8_t PORTA_DIRECTIONS = 0b11111111; // All inputs
-    constexpr uint8_t PORTA_PULLUPS = 0b11111111;    // All pullups
-    constexpr uint8_t PORTA_INVERTED = 0b00000000;   // None inverted
-
-    // Port B modes
-    constexpr uint8_t PORTB_DIRECTIONS = 0b11111111; // All inputs
-    constexpr uint8_t PORTB_PULLUPS = 0b11111111;    // All pullups
-    constexpr uint8_t PORTB_INVERTED = 0b00000000;   // None inverted
-
-
     /* ---------- Watchdog Interface ---------- */
     constexpr int WATCHDOG_PIN = 26;
     constexpr int SOFTWARE_OK_PIN = 27; // Watchdog's !RESET pin
@@ -183,9 +169,6 @@ namespace VCRConstants
 
     constexpr uint8_t TEENSY_ADC_PRIORITY = 15;
     constexpr time_us TEENSY_ADC_SAMPLE_PERIOD_US = 10000; // 10 000 us = 100 Hz
-
-    constexpr uint8_t IOEXPANDER_PRIORITY = 16;
-    constexpr time_us IOEXPANDER_SAMPLE_PERIOD_US = 5000; // 5 000 us = 200 Hz
 
     constexpr uint8_t FW_VERSION_CAN_PRIORITY = 18;
     constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz

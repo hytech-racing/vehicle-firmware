@@ -17,7 +17,6 @@
 /* Local Interface Includes */
 #include "ADCInterface.hpp"
 #include "InverterInterface.hpp"
-#include "MCP23017Interface.hpp"
 #include "VCFInterface.hpp"
 
 /* Local System Includes */

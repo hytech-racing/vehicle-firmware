@@ -113,15 +113,6 @@ void initialize_all_interfaces()
         EthernetIPDefsInstance::instance().VCRData_port,
         VCREthernetInterfaceInstance::instance().get_vcr_data_send_socket());
 
-    /* ---------- IO Expander Interface ---------- */
-    Wire.begin();
-    IOExpanderInterfaceInstance::create(
-        Wire,
-        IOExpanderParams_s{
-            VCRInterfaces::IOEXPANDER_I2C_ADDRESS,
-            IOExpanderPortMode_s{VCRInterfaces::PORTA_DIRECTIONS, VCRInterfaces::PORTA_PULLUPS, VCRInterfaces::PORTA_INVERTED},
-            IOExpanderPortMode_s{VCRInterfaces::PORTB_DIRECTIONS, VCRInterfaces::PORTB_PULLUPS, VCRInterfaces::PORTB_INVERTED}});
-
     /* ---------- VCF Interface ---------- */
     VCFInterfaceInstance::create(sys_time::hal_millis(), VCRInterfaces::VCF_PEDALS_MAX_HEARTBEAT_MS);
 
@@ -178,15 +169,6 @@ HT_TASK::TaskResponse update_acu_heartbeat(const unsigned long& sysMicros, const
 HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     WatchdogInterfaceInstance::instance().update_watchdog_state(sys_time::hal_millis());
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse
-read_ioexpander(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo) // TODO: make all of this in a separate IO Expander Interface
-{
-    // Shutdown sense and ethernet link bits are read from the expander where they are used (see VCREthernetInterface)
-    IOExpanderInterfaceInstance::instance().read();
-
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -438,39 +420,6 @@ HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK:
 
     // Serial.print("torque mode cycle button pressed: ");
     // Serial.println(vcf_data.dash_input_state.);
-
-    // Serial.println("IOExpander testing");
-    // auto& s = vcr_data.interface_data.shutdown_sensing_data;
-    // char buf[128]; //NOLINT is debug
-    // snprintf(buf, sizeof(buf),
-    //     "%-10s %-14s %-13s %-10s %-8s %-6s",
-    //     "BSPD OK", "BSPD MISSING", "BSPD FAULTED", "VCR SW OK", "BMS OK", "IMD OK"
-    // );
-    // Serial.println(buf);
-
-    // snprintf(buf, sizeof(buf),
-    //     "%-10d %-14d %-13d %-10d %-8d %-6d",
-    //     s.bspd_is_ok, s.bs, s.bspd_fault,
-    //     s.watchdog_is_ok, s.bms_is_ok, s.imd_is_ok
-    // );
-    // Serial.println(buf);
-    // Serial.println();
-
-    // auto& e = vcr_data.interface_data.ethernet_is_linked;
-
-    // snprintf(buf, sizeof(buf),
-    //     "%-14s %-10s %-10s %-14s %-12s %-6s",
-    //     "ACU LINK", "DB LINK", "VCF LINK", "TEENSY LINK", "DEBUG LINK", "UBIQUITI LINK"
-    // );
-    // Serial.println(buf);
-
-    // snprintf(buf, sizeof(buf),
-    //     "%-14d %-10d %-10d %-14d %-12d %-6d",
-    //     e.acu_link, e.drivebrain_link, e.vcf_link,
-    //     e.teensy_link, e.debug_link, e.ubiquiti_link
-    // );
-    // Serial.println(buf);
-    // Serial.println();
 
     Serial.print("Load Cell RR: ");
     Serial.println(ADCInterfaceInstance::instance().getFilteredRRLoadCell());

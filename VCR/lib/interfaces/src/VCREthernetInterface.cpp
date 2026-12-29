@@ -64,20 +64,19 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.vcr_shutdown_data.l_bms_relay = false;      // shared_state.interface_data.shutdown_sensing_data.l_bms_relay;
     out.vcr_shutdown_data.m_imd_relay = false;      // shared_state.interface_data.shutdown_sensing_data.m_imd_relay;
 
-    IOExpanderInterfaceInstance::instance().read();
-
-    out.vcr_shutdown_data.bspd_is_ok = IOExpanderInterfaceInstance::instance().getBitPortA(0);     // GPA0 = BSPD_OK_SENSE
-    out.vcr_shutdown_data.watchdog_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(3); // GPB3 = VCR_OK_SENSE
-    out.vcr_shutdown_data.bms_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(1);      // GPB1 = BMS_OK_SENSE
-    out.vcr_shutdown_data.imd_is_ok = IOExpanderInterfaceInstance::instance().getBitPortB(2);      // GPB2 = IMD_OK_SENSE
+    // TODO: These came from the IO expander, which this VCR revision does not have. Fill them in once their new source is known.
+    out.vcr_shutdown_data.bspd_is_ok = false;
+    out.vcr_shutdown_data.watchdog_is_ok = false;
+    out.vcr_shutdown_data.bms_is_ok = false;
+    out.vcr_shutdown_data.imd_is_ok = false;
 
     // VCREthernetLinkData_s
-    out.ethernet_is_linked.acu_link = IOExpanderInterfaceInstance::instance().getBitPortB(4); // GPB4 = ACU_LINK_SENSE
-    // out.ethernet_is_linked.debug_link = shared_state.interface_data.ethernet_is_linked.debug_link; // TODO: fix this still
-    out.ethernet_is_linked.drivebrain_link = IOExpanderInterfaceInstance::instance().getBitPortA(4); // GPA4 = DB_LINK_SENSE
-    out.ethernet_is_linked.teensy_link = IOExpanderInterfaceInstance::instance().getBitPortB(5);     // GPB5 = TEENSY_LINK_SENSE
-    out.ethernet_is_linked.ubiquiti_link = IOExpanderInterfaceInstance::instance().getBitPortA(5);   // GPA5 = Ubiquiti_LINK_SENSE
-    out.ethernet_is_linked.vcf_link = IOExpanderInterfaceInstance::instance().getBitPortB(6);        // GPB6 = VCF_LINK_SENSE
+    // TODO: Link sense pins were on the IO expander. vcf_link can come from a VCF Ethernet heartbeat once VCR receives VCF data.
+    out.ethernet_is_linked.acu_link = false;
+    out.ethernet_is_linked.drivebrain_link = false;
+    out.ethernet_is_linked.teensy_link = false;
+    out.ethernet_is_linked.ubiquiti_link = false;
+    out.ethernet_is_linked.vcf_link = false;
 
     // veh_vec<InverterData>
     copy_inverter_data(fl_inverter.get_all_inverter_data(), out.inverter_data.FL);
