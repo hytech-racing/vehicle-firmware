@@ -207,17 +207,15 @@ HT_TASK::TaskResponse updateNeopixelsTask(const unsigned long& sys_micros, const
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse init_buzzer_control_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse initBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     pinMode(VCFInterfaces::BUZZER_CONTROL_PIN, OUTPUT);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse run_buzzer_control_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse runBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-
-    bool buzzer_is_active = BuzzerControllerInstance::instance().isBuzzerActive(sys_time::hal_millis()); // NOLINT
-
-    digitalWrite(VCFInterfaces::BUZZER_CONTROL_PIN, buzzer_is_active);
+    const bool is_buzzer_active = BuzzerControllerInstance::instance().isBuzzerActive(sys_time::hal_millis());
+    digitalWrite(VCFInterfaces::BUZZER_CONTROL_PIN, is_buzzer_active);
     return HT_TASK::TaskResponse::YIELD;
 }

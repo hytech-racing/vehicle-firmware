@@ -65,12 +65,12 @@ void initializeAllSystems();
 /**
  * @brief Init function of the buzzer task. Sets the buzzer control pin as an output.
  */
-::HT_TASK::TaskResponse init_buzzer_control_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+::HT_TASK::TaskResponse initBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
- * @brief Drives the buzzer. The buzzer is on for a fixed period after VCR requests it (DASHBOARD_BUZZER_CONTROL's
- *        buzzer flag); this task writes the buzzer pin from BuzzerController::isBuzzerActive().
+ * @brief Drives the buzzer pin from BuzzerController::isBuzzerActive(), which is true for a fixed period after VCR
+ *        requests the buzzer.
  */
-::HT_TASK::TaskResponse run_buzzer_control_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+::HT_TASK::TaskResponse runBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 #endif

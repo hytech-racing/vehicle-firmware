@@ -60,7 +60,7 @@ HT_TASK::TaskResponse run_dash_GPIOs_task(const unsigned long& sys_micros, const
 /**
  * @brief Packs VCF_DATA (CAN FD, 64 bytes) and puts it in the TELEM TX buffer.
  */
-HT_TASK::TaskResponse enqueueVCFDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+HT_TASK::TaskResponse enqueueVCFDataCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * @brief Sends everything in the TELEM and FRONT_AUX TX buffers. Enqueue tasks only fill the buffers, so this task

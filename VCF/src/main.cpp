@@ -21,7 +21,7 @@ HT_TASK::Task CAN_send(HT_TASK::DUMMY_FUNCTION, &clearCANBuffersTask, VCFConstan
 HT_TASK::Task read_dash_GPIOs_task(HT_TASK::DUMMY_FUNCTION, &run_dash_GPIOs_task, VCFConstants::DASH_SAMPLE_PRIORITY, VCFConstants::DASH_SAMPLE_PERIOD_US);
 HT_TASK::Task ethernet_send_task(HT_TASK::DUMMY_FUNCTION, &sendEthernetDataTask, VCFConstants::ETHERNET_SEND_PRIORITY, VCFConstants::ETHERNET_SEND_PERIOD_US);
 HT_TASK::Task ethernet_receive_task(HT_TASK::DUMMY_FUNCTION, &receiveEthernetDataTask, VCFConstants::ETHERNET_RECEIVE_PRIORITY, VCFConstants::ETHERNET_RECEIVE_PERIOD_US);
-HT_TASK::Task buzzer_control_task(&init_buzzer_control_task, &run_buzzer_control_task, VCFConstants::BUZZER_PRIORITY, VCFConstants::BUZZER_WRITE_PERIOD_US);
+HT_TASK::Task buzzer_control_task(&initBuzzerControlTask, &runBuzzerControlTask, VCFConstants::BUZZER_PRIORITY, VCFConstants::BUZZER_WRITE_PERIOD_US);
 HT_TASK::Task neopixels_task(HT_TASK::DUMMY_FUNCTION, &updateNeopixelsTask, VCFConstants::NEOPIXEL_UPDATE_PRIORITY, VCFConstants::NEOPIXEL_UPDATE_PERIOD_US);
 HT_TASK::Task pedals_calibration_task(
     HT_TASK::DUMMY_FUNCTION,

@@ -220,7 +220,7 @@ HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_
 //     return HT_TASK::TaskResponse::YIELD;
 // }
 
-HT_TASK::TaskResponse enqueueVCFDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse enqueueVCFDataCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     VCF_DATA_t msg_out = {};
     ADCInterface& adc = ADCInterfaceInstance::instance();
