@@ -98,7 +98,7 @@ namespace TeensyEEPROMInterface
         uint32_t stored_magic = 0;
         if (!read(address, stored_magic) || stored_magic != magic_number || !read(address + MAGIC_SIZE_BYTES, output))
         {
-            out = default_value;
+            output = default_value;
             writeWithMagic(address, magic_number, default_value);
             return false;
         }

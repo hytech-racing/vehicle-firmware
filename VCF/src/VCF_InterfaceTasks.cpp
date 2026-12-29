@@ -9,7 +9,7 @@ void initializeAllInterfaces()
     Wire2.begin();
 
     /* Watchdog Interface */
-    WatchdogInterfaceInstance::create(WatchdogPinout_s{VCFInterfaces::WATCHDOG_KICK_PIN, VCFInterfaces::SOFTWARE_OK_PIN});
+    WatchdogInterfaceInstance::create(WatchdogPinout_s{VCFInterfaces::WATCHDOG_IN_PIN, VCFInterfaces::SOFTWARE_OK_PIN});
     WatchdogInterfaceInstance::instance().init();
 
     /* ACU Interface */

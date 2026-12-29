@@ -110,6 +110,7 @@ namespace VCFInterfaces
     /* Dashboard GPIO */
     // erm this might not be complete
     constexpr int DB_MC_RESET_BUTTON_PIN = 3;
+    constexpr int BUZZER_CONTROL_PIN = 4;
     constexpr int BRIGHTNESS_CONTROL_PIN = 24;
     constexpr int BUTTON_1_PIN = 34;
     constexpr int BUTTON_2_PIN = 35;
