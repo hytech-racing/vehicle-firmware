@@ -2,85 +2,69 @@
 
 #include "VCRCANInterfaceImpl.hpp"
 
-void VCFInterface::receive_pedals_message(const CAN_message_t& msg, unsigned long curr_millis)
+void VCFInterface::receiveVCFDataCANMsg(const CANFD_message_t& msg, unsigned long curr_millis)
 {
-    PEDALS_SYSTEM_DATA_t pedals_msg;
-    Unpack_PEDALS_SYSTEM_DATA_ht_can(&pedals_msg, &msg.buf[0], msg.len);
-    _curr_data.stamped_pedals.pedals_data.implausibility_has_exceeded_max_duration = pedals_msg.implaus_exceeded_max_duration;
+    VCF_DATA_t vcf_msg;
+    Unpack_VCF_DATA_ht_can(&vcf_msg, &msg.buf[0], msg.len);
 
-    _curr_data.stamped_pedals.pedals_data.brake_and_accel_pressed_implausibility_high = pedals_msg.brake_accel_implausibility;
+    /* PedalsSystemData_s */
+    PedalsSystemData_s& pedals = _curr_data.stamped_pedals.pedals_data;
+    pedals.is_accel_pedal_implausible = vcf_msg.accel_implausible;
+    pedals.brake_is_implausible = vcf_msg.brake_implausible;
+    pedals.brake_and_accel_pressed_implausibility_high = vcf_msg.brake_accel_implausibility;
+    pedals.is_accel_pressed = vcf_msg.accel_pedal_active;
+    pedals.is_brake_pressed = vcf_msg.brake_pedal_active;
+    pedals.is_mech_brake_active = vcf_msg.mechanical_brake_active;
+    pedals.implausibility_has_exceeded_max_duration = vcf_msg.implaus_exceeded_max_duration;
+    pedals.accel_percent = HT_CAN_accel_pedal_ro_fromS(static_cast<float>(vcf_msg.accel_pedal_ro));
+    pedals.brake_percent = HT_CAN_brake_pedal_ro_fromS(static_cast<float>(vcf_msg.brake_pedal_ro));
 
-    _curr_data.stamped_pedals.pedals_data.is_accel_pedal_implausible = pedals_msg.accel_implausible;
-    _curr_data.stamped_pedals.pedals_data.brake_is_implausible = pedals_msg.brake_implausible;
+    /* SteeringSystemData_s */
+    SteeringSystemData_s& steering = _curr_data.stamped_steering.steering_data;
+    steering.analog_oor_implausibility = vcf_msg.steering_analog_oor;
+    steering.both_sensors_fail = vcf_msg.steering_both_sensors_fail;
+    steering.digital_oor_implausibility = vcf_msg.steering_digital_oor;
+    steering.dtheta_exceeded_analog = vcf_msg.steering_dtheta_exceeded_analog;
+    steering.dtheta_exceeded_digital = vcf_msg.steering_dtheta_exceeded_digital;
+    steering.interface_sensor_error = vcf_msg.steering_interface_sensor_error;
+    steering.sensor_disagreement_implausibility = vcf_msg.steering_sensor_disagreement;
+    steering.output_steering_angle = HT_CAN_steering_output_steering_angle_ro_fromS(vcf_msg.steering_output_steering_angle_ro);
+    steering.analog_raw = vcf_msg.steering_analog_raw;
+    steering.digital_raw = vcf_msg.steering_digital_raw;
 
-    _curr_data.stamped_pedals.pedals_data.is_mech_brake_active = pedals_msg.mechanical_brake_active;
-    _curr_data.stamped_pedals.pedals_data.is_brake_pressed = pedals_msg.brake_pedal_active;
-    _curr_data.stamped_pedals.pedals_data.is_accel_pressed = pedals_msg.accel_pedal_active;
+    /* DashInputState_s */
+    DashInputState_s& dash = _curr_data.dash_input_state;
+    dash.btn_dim_read_is_pressed = vcf_msg.dim_button;
+    dash.brightness_ctrl_btn_is_pressed = vcf_msg.led_dimmer_button;
+    dash.preset_btn_is_pressed = vcf_msg.preset_button; // pedal recalibration button
+    dash.mc_reset_btn_is_pressed = vcf_msg.motor_controller_cycle_button;
+    dash.start_btn_is_pressed = vcf_msg.start_button;
+    dash.data_btn_is_pressed = vcf_msg.data_button_is_pressed;
+    dash.BUTTON_2 = vcf_msg.right_shifter_button;
+    dash.dial_state = static_cast<ControllerMode_e>(vcf_msg.dash_dial_mode);
 
-    _curr_data.stamped_pedals.pedals_data.accel_percent = HT_CAN_accel_pedal_ro_fromS(static_cast<float>(pedals_msg.accel_pedal_ro));
-    _curr_data.stamped_pedals.pedals_data.brake_percent = HT_CAN_brake_pedal_ro_fromS(static_cast<float>(pedals_msg.brake_pedal_ro));
-    _curr_data.stamped_pedals.last_recv_millis = curr_millis;
+    /* FrontLoadCellData_s + FrontSusPotData_s */
+    _curr_data.front_loadcell_data.FL_loadcell_analog = vcf_msg.fl_load_cell;
+    _curr_data.front_loadcell_data.FR_loadcell_analog = vcf_msg.fr_load_cell;
+    _curr_data.front_loadcell_data.valid_FL_sample = true; // only sent over CAN if valid from VCF
+    _curr_data.front_loadcell_data.valid_FR_sample = true;
+    _curr_data.front_suspot_data.FL_sus_pot_analog = HT_CAN_fl_shock_pot_ro_fromS(vcf_msg.fl_shock_pot_ro);
+    _curr_data.front_suspot_data.FR_sus_pot_analog = HT_CAN_fr_shock_pot_ro_fromS(vcf_msg.fr_shock_pot_ro);
 
-    // As long as we're using millis() function, loop overrun not a concern
+    /* EBSData_s + BrakeFluidPressureData_s (forwarded to RDC) */
+    _curr_data.ebs_data.pressure_1 = vcf_msg.ebs_air_pressure_1;
+    _curr_data.ebs_data.pressure_2 = vcf_msg.ebs_air_pressure_2;
+    _curr_data.ebs_data.pressure_last_recv_millis = curr_millis;
+    _curr_data.brake_pressure_data.brake_fluid_pressure_data_front = vcf_msg.fl_brake_pressure;
+    _curr_data.brake_pressure_data.brake_fluid_pressure_data_rear = vcf_msg.fr_brake_pressure;
 
+    /* Heartbeats: pedals and steering now arrive in the same message */
     if (_curr_data.stamped_pedals.last_recv_millis == 0)
     {
         _first_received_message_heartbeat_init = true;
     }
-
     _curr_data.stamped_pedals.last_recv_millis = curr_millis;
-}
-
-void VCFInterface::receive_steering_message(const CAN_message_t& msg, unsigned long curr_millis)
-{
-    STEERING_DATA_t steering_msg;
-
-    Unpack_STEERING_DATA_ht_can(&steering_msg, &msg.buf[0], msg.len);
-    _curr_data.stamped_steering.steering_data.analog_oor_implausibility = steering_msg.steering_analog_oor;
-    _curr_data.stamped_steering.steering_data.both_sensors_fail = steering_msg.steering_both_sensors_fail;
-    _curr_data.stamped_steering.steering_data.digital_oor_implausibility = steering_msg.steering_digital_oor;
-    _curr_data.stamped_steering.steering_data.dtheta_exceeded_analog = steering_msg.steering_dtheta_exceeded_analog;
-    _curr_data.stamped_steering.steering_data.dtheta_exceeded_digital = steering_msg.steering_dtheta_exceeded_digital;
-    _curr_data.stamped_steering.steering_data.interface_sensor_error = steering_msg.steering_interface_sensor_error;
-    _curr_data.stamped_steering.steering_data.output_steering_angle =
-        HT_CAN_steering_output_steering_angle_ro_fromS(steering_msg.steering_output_steering_angle_ro);
-    _curr_data.stamped_steering.steering_data.analog_raw = steering_msg.steering_analog_raw;
-    _curr_data.stamped_steering.steering_data.digital_raw = steering_msg.steering_digital_raw;
-
-    if (_curr_data.stamped_steering.last_recv_millis == 0)
-    {
-        _first_received_message_heartbeat_init = true; // TODO: can this be the same as pedals?
-    }
-
     _curr_data.stamped_steering.last_recv_millis = curr_millis;
-}
-
-void VCFInterface::receive_dashboard_message(const CAN_message_t& msg, unsigned long curr_millis)
-{
-    DASH_INPUT_t dash_msg;
-    Unpack_DASH_INPUT_ht_can(&dash_msg, &msg.buf[0], msg.len);
-    _curr_data.dash_input_state.btn_dim_read_is_pressed = dash_msg.dim_button;
-    _curr_data.dash_input_state.preset_btn_is_pressed = dash_msg.preset_button; // pedal recalibration button
-    _curr_data.dash_input_state.mc_reset_btn_is_pressed = dash_msg.motor_controller_cycle_button;
-    _curr_data.dash_input_state.start_btn_is_pressed = dash_msg.start_button;
-    _curr_data.dash_input_state.data_btn_is_pressed = dash_msg.data_button_is_pressed;
-    // _curr_data.dash_input_state.left_paddle_is_pressed = dash_msg.left_shifter_button;
-    // _curr_data.dash_input_state.right_paddle_is_pressed = dash_msg.right_shifter_button;
-    // _curr_data.dash_input_state.mode_btn_is_pressed = dash_msg.mode_button; // change torque limit
-    _curr_data.dash_input_state.dial_state = static_cast<ControllerMode_e>(dash_msg.dash_dial_mode);
-}
-
-void VCFInterface::receive_front_suspension_message(const CAN_message_t& msg, unsigned long curr_millis)
-{
-    FRONT_SUSPENSION_t front_suspension_msg;
-    Unpack_FRONT_SUSPENSION_ht_can(&front_suspension_msg, &msg.buf[0], msg.len);
-    _curr_data.front_loadcell_data.FL_loadcell_analog = front_suspension_msg.fl_load_cell;
-    _curr_data.front_suspot_data.FL_sus_pot_analog = HT_CAN_fl_shock_pot_ro_fromS(front_suspension_msg.fl_shock_pot_ro);
-    _curr_data.front_loadcell_data.FR_loadcell_analog = front_suspension_msg.fr_load_cell;
-    _curr_data.front_suspot_data.FR_sus_pot_analog = HT_CAN_fr_shock_pot_ro_fromS(front_suspension_msg.fr_shock_pot_ro);
-
-    _curr_data.front_loadcell_data.valid_FL_sample = true; // only sent over CAN if valid from VCF
-    _curr_data.front_loadcell_data.valid_FR_sample = true; // or send validities over CAN
 }
 
 void VCFInterface::reset_pedals_heartbeat()
@@ -160,5 +144,4 @@ void VCFInterface::enqueue_vehicle_state_message(VehicleState_e vehicle_state, D
     state.drivetrain_state = static_cast<uint8_t>(drivetrain_state);
     state.drivebrain_in_control = db_is_in_ctrl;
     CAN_util::enqueue_msg(&state, &Pack_CAR_STATES_ht_can, VCRCANInterfaceInstance::instance().telem_can_tx_buffer);
-    CAN_util::enqueue_msg(&state, &Pack_CAR_STATES_ht_can, VCRCANInterfaceInstance::instance().rear_aux_can_tx_buffer); // RDC is on REAR_AUX
 }

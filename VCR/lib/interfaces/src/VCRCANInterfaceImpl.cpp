@@ -15,37 +15,17 @@ void VCRCANInterfaceImpl::onInverterCANReceive(const CAN_message_t& msg)
     VCRCANInterfaceInstance::instance().inverter_can_rx_buffer.push_back(buf.data(), sizeof(CAN_message_t));
 }
 
-void VCRCANInterfaceImpl::onTelemCANReceive(const CAN_message_t& msg)
+void VCRCANInterfaceImpl::onTelemCANReceive(const CANFD_message_t& msg)
 {
-    std::array<uint8_t, CAN_MSG_SIZE> buf;
-    memmove(buf.data(), &msg, sizeof(msg));
-    VCRCANInterfaceInstance::instance().telem_can_rx_buffer.push_back(buf.data(), sizeof(CAN_message_t));
+    std::array<uint8_t, CANFD_MSG_SIZE> buf;
+    memmove(buf.data(), &msg, CANFD_MSG_SIZE);
+    VCRCANInterfaceInstance::instance().telem_can_rx_buffer.push_back(buf.data(), CANFD_MSG_SIZE);
 }
 
 void VCRCANInterfaceImpl::recvSwitch(CANInterfaces_s& interfaces, const CAN_message_t& msg, unsigned long millis, CANInterfaceType_e interface_type)
 {
     switch (msg.id)
     {
-    case PEDALS_SYSTEM_DATA_CANID:
-    {
-        interfaces.vcf_interface.receive_pedals_message(msg, millis);
-        break;
-    }
-    case STEERING_DATA_CANID:
-    {
-        interfaces.vcf_interface.receive_steering_message(msg, millis);
-        break;
-    }
-    case FRONT_SUSPENSION_CANID:
-    {
-        interfaces.vcf_interface.receive_front_suspension_message(msg, millis);
-        break;
-    }
-    case DASH_INPUT_CANID:
-    {
-        interfaces.vcf_interface.receive_dashboard_message(msg, millis);
-        break;
-    }
     case ACU_OK_CANID:
     {
         interfaces.acu_interface.receive_acu_ok_message(msg, millis);
@@ -198,19 +178,6 @@ void VCRCANInterfaceImpl::recvSwitch(CANInterfaces_s& interfaces, const CAN_mess
         }
         }
 
-    // EBS data (from FDC, forwarded by VCF) and brake pressure (from VCF) arrive on TELEM. Forward them unchanged onto REAR_AUX for RDC.
-    case EBS_DATA_CANID:
-    case BRAKE_PRESSURE_CANID:
-    {
-        if (interface_type == CANInterfaceType_e::TELEM)
-        {
-            std::array<uint8_t, CAN_MSG_SIZE> buf;
-            memmove(buf.data(), &msg, CAN_MSG_SIZE);
-            VCRCANInterfaceInstance::instance().rear_aux_can_tx_buffer.push_back(buf.data(), CAN_MSG_SIZE);
-        }
-        break;
-    }
-
     case RSS_STATUS_CANID:
     {
         interfaces.rss_interface.receiveRSSStatusCANMsg(msg, millis);
@@ -283,6 +250,37 @@ void VCRCANInterfaceImpl::sendAllCANMsgs(CANTXBuffer_t& buffer, FlexCAN_T4_Base*
         std::array<uint8_t, CAN_MSG_SIZE> buf;
         buffer.pop_front(buf.data(), CAN_MSG_SIZE);
         memmove(&msg, buf.data(), CAN_MSG_SIZE);
+        can_interface->write(msg);
+    }
+}
+
+void VCRCANInterfaceImpl::recvTelemSwitch(CANInterfaces_s& interfaces, const CANFD_message_t& msg, unsigned long millis, CANInterfaceType_e interface_type)
+{
+    if (msg.id == VCF_DATA_CANID)
+    {
+        interfaces.vcf_interface.receiveVCFDataCANMsg(msg, millis);
+
+        // Forward the EBS and brake pressures to RDC as soon as they arrive, so RDC's own heartbeat still sees VCF going stale.
+        interfaces.rdc_interface.enqueueEBSDataCANMsg(interfaces.vcf_interface.getEBSData());
+        interfaces.rdc_interface.enqueueBrakePressureCANMsg(interfaces.vcf_interface.getBrakePressureData());
+        return;
+    }
+
+    CAN_message_t classic_msg;
+    if (CAN_util::to_classic_msg(msg, classic_msg))
+    {
+        recvSwitch(interfaces, classic_msg, millis, interface_type);
+    }
+}
+
+void VCRCANInterfaceImpl::sendAllCANFDMsgs(CANFDTXBuffer_t& buffer, FlexCAN_T4_Base* can_interface)
+{
+    CANFD_message_t msg;
+    while (buffer.available())
+    {
+        std::array<uint8_t, CANFD_MSG_SIZE> buf;
+        buffer.pop_front(buf.data(), CANFD_MSG_SIZE);
+        memmove(&msg, buf.data(), CANFD_MSG_SIZE);
         can_interface->write(msg);
     }
 }

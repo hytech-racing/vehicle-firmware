@@ -117,6 +117,9 @@ void initialize_all_interfaces()
     /* ---------- TTPMS Interface ---------- */
     TTPMSInterfaceInstance::create();
 
+    /* ---------- RDC Interface ---------- */
+    RDCInterfaceInstance::create();
+
     /* ---------- IR Temp Interface (rear brake rotors) ---------- */
     VCRIRTempInterfaceInstance::create();
 
@@ -131,13 +134,25 @@ void initialize_all_interfaces()
         VCFInterfaceInstance::instance(),
         RSSInterfaceInstance::instance(),
         TTPMSInterfaceInstance::instance(),
-        VCRIRTempInterfaceInstance::instance());
+        VCRIRTempInterfaceInstance::instance(),
+        RDCInterfaceInstance::instance());
 
     VCRCANInterfaceInstance::create(
         etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<VCRCANInterfaceImpl::recvSwitch>());
 
+    // TELEM (CAN FD) MUST be set up first: setBaudRate(CANFD_timings_t) sets the CAN clock for every FlexCAN controller.
+    CANFD_timings_t telem_timings;
+    telem_timings.clock = CLK_80MHz;
+    telem_timings.baudrate = VCRConstants::TELEM_CAN_BAUDRATE;
+    telem_timings.baudrateFD = VCRConstants::TELEM_CAN_FD_DATA_BAUDRATE;
+    telem_timings.propdelay = VCRConstants::TELEM_CAN_FD_PROPDELAY_NS;
+    telem_timings.bus_length = VCRConstants::TELEM_CAN_FD_BUS_LENGTH_M;
+    telem_timings.sample = VCRConstants::TELEM_CAN_FD_SAMPLE_POINT_PERCENT;
+    if (!handle_CANFD_setup(VCRCANInterfaceInstance::instance().TELEM_CAN, telem_timings, &VCRCANInterfaceImpl::onTelemCANReceive))
+    {
+        Serial.println("TELEM CAN FD setup failed: no valid bit timing for the selected clock");
+    }
     handle_CAN_setup(VCRCANInterfaceInstance::instance().INVERTER_CAN, VCRConstants::INVERTER_CAN_BAUDRATE, &VCRCANInterfaceImpl::onInverterCANReceive);
-    handle_CAN_setup(VCRCANInterfaceInstance::instance().TELEM_CAN, VCRConstants::TELEM_CAN_BAUDRATE, &VCRCANInterfaceImpl::onTelemCANReceive);
     handle_CAN_setup(VCRCANInterfaceInstance::instance().REAR_AUX_CAN, VCRConstants::RAUX_CAN_BAUDRATE, &VCRCANInterfaceImpl::onRearAuxCANReceive);
 }
 
@@ -238,13 +253,17 @@ HT_TASK::TaskResponse enqueue_dashboard_CAN_data(const unsigned long& sysMicros,
         VehicleStateMachineInstance::instance().get_state(),
         DrivetrainInstance::instance().get_state(),
         VCRControlsInstance::instance().drivebrain_is_in_control());
+    RDCInterfaceInstance::instance().enqueueCarStatesCANMsg(
+        VehicleStateMachineInstance::instance().get_state(),
+        DrivetrainInstance::instance().get_state(),
+        VCRControlsInstance::instance().drivebrain_is_in_control());
     return HT_TASK::TaskResponse::YIELD;
 }
 
 HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().inverter_can_tx_buffer, &VCRCANInterfaceInstance::instance().INVERTER_CAN);
-    VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().telem_can_tx_buffer, &VCRCANInterfaceInstance::instance().TELEM_CAN);
+    VCRCANInterfaceImpl::sendAllCANFDMsgs(VCRCANInterfaceInstance::instance().telem_can_tx_buffer, &VCRCANInterfaceInstance::instance().TELEM_CAN);
     VCRCANInterfaceImpl::sendAllCANMsgs(VCRCANInterfaceInstance::instance().rear_aux_can_tx_buffer, &VCRCANInterfaceInstance::instance().REAR_AUX_CAN);
     return HT_TASK::TaskResponse::YIELD;
 }
@@ -280,11 +299,11 @@ HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TAS
         sys_time::hal_millis(),
         VCRCANInterfaceInstance::instance().can_recv_switch,
         CANInterfaceType_e::INVERTER);
-    process_ring_buffer(
+    process_ring_buffer_FD(
         VCRCANInterfaceInstance::instance().telem_can_rx_buffer,
         CANInterfacesInstance::instance(),
         sys_time::hal_millis(),
-        VCRCANInterfaceInstance::instance().can_recv_switch,
+        etl::delegate<void(CANInterfaces_s&, const CANFD_message_t&, unsigned long, CANInterfaceType_e)>::create<VCRCANInterfaceImpl::recvTelemSwitch>(),
         CANInterfaceType_e::TELEM);
     process_ring_buffer(
         VCRCANInterfaceInstance::instance().rear_aux_can_rx_buffer,

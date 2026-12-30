@@ -141,6 +141,22 @@ void process_ring_buffer_FD(
 
 namespace CAN_util
 {
+    /**
+     * @brief Wraps a classic CAN frame in a CANFD_message_t so it can go in an FD TX buffer. EDL and BRS are cleared, so it
+     *        is still sent as a classic CAN frame.
+     */
+    inline CANFD_message_t to_fd_msg(const CAN_message_t& msg)
+    {
+        CANFD_message_t fd_msg;
+        fd_msg.id = msg.id;
+        fd_msg.flags.extended = msg.flags.extended;
+        fd_msg.edl = 0;
+        fd_msg.brs = 0;
+        fd_msg.len = msg.len;
+        memcpy(fd_msg.buf, msg.buf, msg.len);
+        return fd_msg;
+    }
+
     template <typename can_struct, typename queue_type>
     void enqueue_msg(can_struct* structure, uint32_t (*pack_function)(can_struct*, uint8_t*, uint8_t*, uint8_t*), queue_type& CAN_msg_out_queue)
     {
@@ -162,6 +178,37 @@ namespace CAN_util
         CAN_msg_out_queue.push_back(buf, sizeof(CAN_message_t));
     }
 
+    /**
+     * @brief Same as enqueue_msg(), but for a TX buffer on a CAN FD bus (one whose entries are CANFD_message_t). The frame is
+     *        still sent as a classic CAN frame. Picked automatically by overload resolution, so callers don't change.
+     */
+    template <typename can_struct, uint16_t BUFFER_LENGTH>
+    void enqueue_msg(can_struct* structure, uint32_t (*pack_function)(can_struct*, uint8_t*, uint8_t*, uint8_t*),
+                     Circular_Buffer<uint8_t, BUFFER_LENGTH, sizeof(CANFD_message_t)>& CAN_msg_out_queue)
+    {
+        CAN_message_t can_msg;
+        can_msg.id = pack_function(structure, can_msg.buf, &can_msg.len, (uint8_t*)&can_msg.flags.extended);
+        const CANFD_message_t fd_msg = to_fd_msg(can_msg);
+        uint8_t buf[sizeof(CANFD_message_t)] = {};
+        memmove(buf, &fd_msg, sizeof(CANFD_message_t));
+        CAN_msg_out_queue.push_back(buf, sizeof(CANFD_message_t));
+    }
+
+    /**
+     * @brief Same as enqueue_msg() with an explicit id, but for a TX buffer on a CAN FD bus. Sent as a classic CAN frame.
+     */
+    template <typename can_struct, uint16_t BUFFER_LENGTH>
+    void enqueue_msg(can_struct* structure, uint32_t (*pack_function)(can_struct*, uint8_t*, uint8_t*, uint8_t*),
+                     Circular_Buffer<uint8_t, BUFFER_LENGTH, sizeof(CANFD_message_t)>& CAN_msg_out_queue, uint32_t id)
+    {
+        CAN_message_t can_msg;
+        pack_function(structure, can_msg.buf, &can_msg.len, (uint8_t*)&can_msg.flags.extended);
+        can_msg.id = id;
+        const CANFD_message_t fd_msg = to_fd_msg(can_msg);
+        uint8_t buf[sizeof(CANFD_message_t)] = {};
+        memmove(buf, &fd_msg, sizeof(CANFD_message_t));
+        CAN_msg_out_queue.push_back(buf, sizeof(CANFD_message_t));
+    }
 
     /**
      * @brief Packs a CAN FD message and pushes it onto an FD TX buffer. Sets EDL (FD frame) and BRS (data phase at the FD data bitrate).
@@ -178,21 +225,6 @@ namespace CAN_util
         CAN_msg_out_queue.push_back(buf, sizeof(CANFD_message_t));
     }
 
-    /**
-     * @brief Wraps a classic CAN frame in a CANFD_message_t so it can go in an FD TX buffer. EDL and BRS are cleared, so it
-     *        is still sent as a classic CAN frame.
-     */
-    inline CANFD_message_t to_fd_msg(const CAN_message_t& msg)
-    {
-        CANFD_message_t fd_msg;
-        fd_msg.id = msg.id;
-        fd_msg.flags.extended = msg.flags.extended;
-        fd_msg.edl = 0;
-        fd_msg.brs = 0;
-        fd_msg.len = msg.len;
-        memcpy(fd_msg.buf, msg.buf, msg.len);
-        return fd_msg;
-    }
 
     /**
      * @brief Converts a frame received on an FD bus back to a classic CAN_message_t, so the existing classic receive

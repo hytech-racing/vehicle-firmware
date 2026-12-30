@@ -187,7 +187,11 @@ namespace VCRConstants
 
 
     /* --------- CAN Constants ---------- */
-    constexpr uint32_t TELEM_CAN_BAUDRATE = 1000000;
+    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;          // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
+    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000;  // 5 000 000 = 5 Mbit/s data-phase bitrate, must match VCF
+    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;         // transceiver + bus propagation delay, same as VCF
+    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;           // TODO: set to the real TELEM bus length (same as VCF)
+    constexpr uint32_t TELEM_CAN_FD_SAMPLE_POINT_PERCENT = 75;
     constexpr uint32_t RAUX_CAN_BAUDRATE = 1000000; // CTRE Kraken runs CAN 2.0B at 1 Mbit/s
     constexpr uint32_t INVERTER_CAN_BAUDRATE = 500000;
 } // namespace VCRConstants

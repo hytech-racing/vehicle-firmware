@@ -21,6 +21,8 @@ struct VCFCANInterfaceData_s
     DashInputState_s dash_input_state;
     FrontLoadCellData_s front_loadcell_data;
     FrontSusPotData_s front_suspot_data;
+    EBSData_s ebs_data;                           // only the air pressures + last receive time are filled in (VCF has no EBS status)
+    BrakeFluidPressureData_s brake_pressure_data; // front = FL, rear = FR (raw counts, RDC converts to psi)
 };
 
 class VCFInterface
@@ -55,15 +57,24 @@ class VCFInterface
 
     void reset_steering_heartbeat();
 
-    void receive_pedals_message(const CAN_message_t& msg, unsigned long curr_millis);
-
-    void receive_steering_message(const CAN_message_t& msg, unsigned long curr_millis);
-
-    void receive_dashboard_message(const CAN_message_t& msg, unsigned long curr_millis);
-
-    void receive_front_suspension_message(const CAN_message_t& msg, unsigned long curr_millis);
+    /**
+     * @brief Decodes the VCF_DATA CAN FD message from TELEM. It holds PedalsSystemData_s, SteeringSystemData_s, DashInputState_s,
+     *        FrontLoadCellData_s, FrontSusPotData_s, EBSData_s (air pressures) and BrakeFluidPressureData_s. Also updates the
+     *        pedals and steering heartbeats.
+     */
+    void receiveVCFDataCANMsg(const CANFD_message_t& msg, unsigned long curr_millis);
 
     VCFCANInterfaceData_s get_latest_data() const;
+
+    /**
+     * @brief Latest EBS air pressures from VCF. Unlike get_latest_data(), does not re-evaluate the heartbeats.
+     */
+    const EBSData_s& getEBSData() const { return _curr_data.ebs_data; }
+
+    /**
+     * @brief Latest hydraulic brake pressures from VCF. Unlike get_latest_data(), does not re-evaluate the heartbeats.
+     */
+    const BrakeFluidPressureData_s& getBrakePressureData() const { return _curr_data.brake_pressure_data; }
 
     void send_buzzer_start_message();
 
