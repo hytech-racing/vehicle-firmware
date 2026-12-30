@@ -1,5 +1,6 @@
 #include "RDC_Constants.hpp"
-#include "RDC_Tasks.hpp"
+#include "RDC_InterfaceTasks.hpp"
+#include "RDC_SystemTasks.hpp"
 #include "SharedFirmwareTypes.h"
 
 #include <Arduino.h>
@@ -46,7 +47,7 @@ HT_TASK::Task debug_print_task(HT_TASK::DUMMY_FUNCTION, &debugPrint, RDCConstant
 void setup()
 {
     initializeAllInterfaces();
-    initializeDriverless();
+    initializeAllSystems();
 
     scheduler.setTimingFunction(micros);
 

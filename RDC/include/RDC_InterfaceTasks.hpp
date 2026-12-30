@@ -1,25 +1,27 @@
-#ifndef RDC_INTERFACETASKS_H
-#define RDC_INTERFACETASKS_H
+#ifndef RDC_INTERFACE_TASKS_HPP
+#define RDC_INTERFACE_TASKS_HPP
 
 #include "RDC_Constants.hpp"
 
 /* External Includes */
 #include "ht_sched.hpp"
+#include "ht_task.hpp"
 
 /* Local Interface Includes */
 #include "ADCInterface.hpp"
 #include "CoreRDCCANInterface.hpp"
+#include "DrivebrainInterface.hpp"
+#include "FDCInterface.hpp"
 #include "RSSInterface.hpp"
 #include "SystemTimeInterface.h"
-#include "ht_task.hpp"
 
-/* System Includes */
+/* System Includes (only read by the CAN enqueue tasks) */
 #include "DriverlessStateMachine.hpp"
-#include "DriverlessSystem.hpp"
-#include "WatchdogSystem.hpp"
 
+/**
+ * @brief Creates every interface singleton (Drivebrain, FDC, RSS, CAN, ADC) and starts Serial. Must run before initializeAllSystems().
+ */
 void initializeAllInterfaces();
-void initializeDriverless();
 
 /* CAN Tasks */
 HT_TASK::TaskResponse handleSendAllCanData(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
@@ -32,14 +34,9 @@ HT_TASK::TaskResponse enqueueStrainGaugeData(const unsigned long& sys_micros, co
  */
 HT_TASK::TaskResponse enqueueFirmwareVersion(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
-/* State Machine Tasks */
-HT_TASK::TaskResponse initTickStateMachine(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse runTickStateMachine(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-
 /* Background Tasks */
 HT_TASK::TaskResponse handleAsyncMain(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse initWatchdog(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-#endif
+
+#endif // RDC_INTERFACE_TASKS_HPP
