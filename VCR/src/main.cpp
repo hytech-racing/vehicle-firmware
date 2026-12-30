@@ -49,13 +49,6 @@ HT_TASK::Task enqueue_dashboard_CAN_task(
     enqueue_dashboard_CAN_data,
     VCRConstants::DASHBOARD_SEND_PRIORITY,
     VCRConstants::DASHBOARD_SEND_PERIOD_US);
-HT_TASK::Task
-    run_enable_motor_cooling(HT_TASK::DUMMY_FUNCTION, enable_motor_cooling, VCRConstants::DASHBOARD_SEND_PRIORITY, VCRConstants::DASHBOARD_SEND_PERIOD_US);
-HT_TASK::Task run_enable_inverter_cooling(
-    HT_TASK::DUMMY_FUNCTION,
-    enable_inverter_cooling,
-    VCRConstants::DASHBOARD_SEND_PRIORITY,
-    VCRConstants::DASHBOARD_SEND_PERIOD_US);
 HT_TASK::Task update_brakelight_task(
     HT_TASK::DUMMY_FUNCTION,
     run_update_brakelight_task,
@@ -80,8 +73,6 @@ void setup()
     initialize_all_systems();
 
     // Configure pins
-    pinMode(VCRInterfaces::MOTOR_COOLING_CONTROL_PIN, OUTPUT);
-    pinMode(VCRInterfaces::INVERTER_COOLING_CONTROL_PIN, OUTPUT);
     pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
 
 
@@ -108,8 +99,6 @@ void setup()
     scheduler.schedule(update_brakelight_task);
     scheduler.schedule(flowmeter_sample_task);
     scheduler.schedule(enqueue_flowmeter_CAN_task);
-    scheduler.schedule(run_enable_motor_cooling);
-    scheduler.schedule(run_enable_inverter_cooling);
 }
 
 void loop()

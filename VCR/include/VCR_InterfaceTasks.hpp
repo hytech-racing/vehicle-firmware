@@ -60,10 +60,6 @@ void initialize_all_interfaces();
 ::HT_TASK::TaskResponse run_update_brakelight_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 
-::HT_TASK::TaskResponse enable_motor_cooling(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
-::HT_TASK::TaskResponse enable_inverter_cooling(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
-
 /**
  * Handles sending of suspension CAN message data (load cell and shock pot data)
  */

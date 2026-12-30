@@ -8,8 +8,6 @@ void initialize_all_interfaces()
 
     /* ---------- Pin Setup ----------*/
     // Should these be in a specific interface?
-    pinMode(VCRInterfaces::MOTOR_COOLING_CONTROL_PIN, OUTPUT);
-    pinMode(VCRInterfaces::INVERTER_COOLING_CONTROL_PIN, OUTPUT);
     pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
     pinMode(VCRInterfaces::BRAKELIGHT_CONTROL_PIN, OUTPUT);
 
@@ -172,29 +170,6 @@ HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT
 HT_TASK::TaskResponse run_update_brakelight_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     digitalWrite(VCRInterfaces::BRAKELIGHT_CONTROL_PIN, VCFInterfaceInstance::instance().is_brake_pressed());
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse enable_motor_cooling(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    VehicleState_e vehicle_state = VehicleStateMachineInstance::instance().get_state(); // NOLINT will alway be populated so its ok
-    bool enable_state = vehicle_state == VehicleState_e::READY_TO_DRIVE
-                        || VCFInterfaceInstance::instance().get_latest_data().dash_input_state.dial_state == ControllerMode_e::MODE_2
-                        || VCFInterfaceInstance::instance().get_latest_data().dash_input_state.dial_state == ControllerMode_e::MODE_3;
-    digitalWrite(VCRInterfaces::MOTOR_COOLING_CONTROL_PIN, enable_state ? HIGH : LOW);
-    return HT_TASK::TaskResponse::YIELD;
-}
-
-HT_TASK::TaskResponse enable_inverter_cooling(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
-{
-    VehicleState_e vehicle_state = VehicleStateMachineInstance::instance().get_state(); // NOLINT will alway be populated so its ok
-    bool enable_state = vehicle_state == VehicleState_e::TRACTIVE_SYSTEM_ACTIVE
-                        || vehicle_state == VehicleState_e::WANTING_READY_TO_DRIVE
-                        || vehicle_state == VehicleState_e::READY_TO_DRIVE
-                        || VCFInterfaceInstance::instance().get_latest_data().dash_input_state.dial_state == ControllerMode_e::MODE_2
-                        || VCFInterfaceInstance::instance().get_latest_data().dash_input_state.dial_state == ControllerMode_e::MODE_5;
-    digitalWrite(VCRInterfaces::INVERTER_COOLING_CONTROL_PIN, enable_state ? HIGH : LOW);
-
     return HT_TASK::TaskResponse::YIELD;
 }
 
