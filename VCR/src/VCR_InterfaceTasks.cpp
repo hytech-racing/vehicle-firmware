@@ -105,13 +105,10 @@ void initialize_all_interfaces()
 
     /* ---------- Ethernet Interface ---------- */
     VCREthernetInterfaceInstance::create();
-    VCREthernetInterfaceInstance::instance().init_ethernet_device();
+    VCREthernetInterfaceInstance::instance().init();
 
     /* ---------- Drivebrain Interface ---------- */
-    DrivebrainInterfaceInstance::create(
-        EthernetIPDefsInstance::instance().drivebrain_ip,
-        EthernetIPDefsInstance::instance().VCRData_port,
-        VCREthernetInterfaceInstance::instance().get_vcr_data_send_socket());
+    DrivebrainInterfaceInstance::create();
 
     /* ---------- VCF Interface ---------- */
     VCFInterfaceInstance::create(sys_time::hal_millis(), VCRInterfaces::VCF_PEDALS_MAX_HEARTBEAT_MS);
@@ -277,20 +274,26 @@ HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const 
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse handle_send_VCR_ethernet_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse sendVCRDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    DrivebrainInterfaceInstance::instance().handle_send_ethernet_data(
-        VCREthernetInterfaceInstance::instance().make_vcr_data_msg(
-            ADCInterfaceInstance::instance(),
-            VCRControlsInstance::instance().getControllerInputs().drivetrain_data,
-            VCFInterfaceInstance::instance(),
-            VehicleStateMachineInstance::instance(),
-            DrivetrainInstance::instance(),
-            fl_inverter_interface,
-            fr_inverter_interface,
-            rl_inverter_interface,
-            rr_inverter_interface,
-            VCRControlsInstance::instance()));
+    const hytech_msgs_VCRData_s msg = VCREthernetInterfaceInstance::instance().makeVCRDataMsg(
+        ADCInterfaceInstance::instance(),
+        VCRControlsInstance::instance().getControllerInputs().drivetrain_data,
+        VCFInterfaceInstance::instance(),
+        VehicleStateMachineInstance::instance(),
+        DrivetrainInstance::instance(),
+        fl_inverter_interface,
+        fr_inverter_interface,
+        rl_inverter_interface,
+        rr_inverter_interface,
+        VCRControlsInstance::instance());
+    VCREthernetInterfaceInstance::instance().sendVCRDataMsg(msg);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+HT_TASK::TaskResponse receiveVCFDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+{
+    VCREthernetInterfaceInstance::instance().receiveVCFDataMsg(sys_time::hal_millis());
     return HT_TASK::TaskResponse::YIELD;
 }
 

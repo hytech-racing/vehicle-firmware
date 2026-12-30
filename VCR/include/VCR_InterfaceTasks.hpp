@@ -117,9 +117,14 @@ void initialize_all_interfaces();
 ::HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized CAN)
 
 /**
- * Task for sending all ethernet data
+ * @brief Sends VCR's data over Ethernet. Builds the hytech_msgs_VCRData_s protobuf message and sends it to drivebrain and VCF.
  */
-::HT_TASK::TaskResponse handle_send_VCR_ethernet_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo); // NOLINT (capitalized VCR)
+::HT_TASK::TaskResponse sendVCRDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+
+/**
+ * @brief Receives VCF's data over Ethernet. Reads one hytech_msgs_VCFData_s packet per run, used for the VCF link status.
+ */
+::HT_TASK::TaskResponse receiveVCFDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 ::HT_TASK::TaskResponse debug_print(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 

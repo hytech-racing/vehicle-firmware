@@ -149,7 +149,7 @@ namespace VCRConstants
     constexpr uint8_t INVERTER_SEND_PRIORITY = 8;
     constexpr time_us INVERTER_SEND_PERIOD_US = 5000; // 5 000 us = 200 Hz
 
-    constexpr time_us ETHERNET_SEND_PRIORITY = 9;
+    constexpr uint8_t ETHERNET_SEND_PRIORITY = 9;
     constexpr time_us ETHERNET_SEND_PERIOD_US = 100000; // 100 000 us = 10 Hz
 
     constexpr time_us ADC_PRIORITY = 10;
@@ -169,6 +169,9 @@ namespace VCRConstants
 
     constexpr uint8_t TEENSY_ADC_PRIORITY = 15;
     constexpr time_us TEENSY_ADC_SAMPLE_PERIOD_US = 10000; // 10 000 us = 100 Hz
+
+    constexpr uint8_t ETHERNET_RECEIVE_PRIORITY = 16;
+    constexpr time_us ETHERNET_RECEIVE_PERIOD_US = 10000; // 10 000 us = 100 Hz, faster than VCF sends so packets do not queue up
 
     constexpr uint8_t FW_VERSION_CAN_PRIORITY = 18;
     constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz

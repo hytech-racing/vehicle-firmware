@@ -7,8 +7,6 @@
 #include "ht_task.hpp"
 
 /* Systems */
-namespace qn = qindesign::network; // setup of qn namespace
-qn::EthernetUDP udp;               // setup of qn namespace
 
 /* Scheduler Setup */
 HT_SCHED::Scheduler& scheduler = HT_SCHED::Scheduler::getInstance();
@@ -30,8 +28,9 @@ HT_TASK::Task enqueue_suspension_CAN_task(
     VCRConstants::SUSPENSION_CAN_PERIOD_US);
 HT_TASK::Task
     enqueue_inverter_CAN_task(HT_TASK::DUMMY_FUNCTION, enqueue_inverter_CAN_data, VCRConstants::INVERTER_SEND_PRIORITY, VCRConstants::INVERTER_SEND_PERIOD_US);
+HT_TASK::Task send_VCR_data_ETH_task(HT_TASK::DUMMY_FUNCTION, sendVCRDataETHTask, VCRConstants::ETHERNET_SEND_PRIORITY, VCRConstants::ETHERNET_SEND_PERIOD_US);
 HT_TASK::Task
-    vcr_data_ethernet_send(HT_TASK::DUMMY_FUNCTION, handle_send_VCR_ethernet_data, VCRConstants::ETHERNET_SEND_PRIORITY, VCRConstants::ETHERNET_SEND_PERIOD_US);
+    receive_VCF_data_ETH_task(HT_TASK::DUMMY_FUNCTION, receiveVCFDataETHTask, VCRConstants::ETHERNET_RECEIVE_PRIORITY, VCRConstants::ETHERNET_RECEIVE_PERIOD_US);
 HT_TASK::Task adc_sample_task(HT_TASK::DUMMY_FUNCTION, run_read_adc_task, VCRConstants::ADC_PRIORITY, VCRConstants::ADC_SAMPLE_PERIOD_US);
 HT_TASK::Task
     enqueue_controls_CAN_task(HT_TASK::DUMMY_FUNCTION, enqueue_controls_CAN_data, VCRConstants::CONTROLS_PRIORITY, VCRConstants::CONTROLS_CAN_PERIOD_US);
@@ -97,7 +96,8 @@ void setup()
     scheduler.schedule(enqueue_suspension_CAN_task);
     scheduler.schedule(enqueue_dashboard_CAN_task);
     scheduler.schedule(send_CAN_task);
-    scheduler.schedule(vcr_data_ethernet_send);
+    scheduler.schedule(send_VCR_data_ETH_task);
+    scheduler.schedule(receive_VCF_data_ETH_task);
     scheduler.schedule(enqueue_inverter_CAN_task);
     scheduler.schedule(enqueue_coolant_temp_CAN_task);
     scheduler.schedule(enqueue_FW_version_CAN_task);

@@ -31,17 +31,17 @@ class VCREthernetInterface
   public:
     VCREthernetInterface() = default;
 
-    void init_ethernet_device();
+    /**
+     * @brief Starts Ethernet on the VCR IP and opens the VCR data send socket and the VCF data receive socket.
+     */
+    void init();
 
     /**
-     * Function to transform our struct from shared_data_types into the protoc struct hytech_msgs_VCRData_s.
-     *
-     * @param
-     * @return A populated instance of the outgoing protoc struct.
+     * @brief Builds the hytech_msgs_VCRData_s protobuf message from the VCR interfaces and systems. Only converts, does not send.
      */
-    hytech_msgs_VCRData_s make_vcr_data_msg(
+    hytech_msgs_VCRData_s makeVCRDataMsg(
         const ADCInterface& adc_interface,
-        const DrivetrainDynamicReport_s& DrivetrainData,
+        const DrivetrainDynamicReport_s& drivetrain_data,
         const VCFInterface& vcf_interface,
         const VehicleStateMachine& vehicle_state_machine,
         const DrivetrainSystem& drivetrain_system,
@@ -52,22 +52,39 @@ class VCREthernetInterface
         const VCRControls& vcr_controls);
 
     /**
-     * Helper function to copy an instance of InverterData_s to the protoc struct hytech_msgs_InverterData_s.
-     * @param original A populated instance of the InverterData_s defined in shared firmware types.
-     * @param destination The destination protoc struct.
-     * @post The destination struct will be populated with the data from original.
+     * @brief Sends a hytech_msgs_VCRData_s message on the VCR data port to drivebrain and to VCF.
      */
-    void copy_inverter_data(const InverterFeedbackData_s& original, hytech_msgs_InverterData_s& destination);
+    void sendVCRDataMsg(const hytech_msgs_VCRData_s& msg);
 
     /**
-     * Helper function to copy veh_vec data.
-     *
-     * @param original A populated instance of a veh_vec.
-     * @param destination A reference to an unpopulated instance of veh_vec.
-     * @post The destination veh_vec will be populated with the data from the original.
+     * @brief Reads one hytech_msgs_VCFData_s packet from the VCF data socket, if one arrived, and stores it with its receive time.
+     * @param curr_millis current time in milliseconds
+     */
+    void receiveVCFDataMsg(unsigned long curr_millis);
+
+    /**
+     * @brief True if a VCF data packet was received within VCF_LINK_TIMEOUT_MS.
+     */
+    bool isVCFLinked(unsigned long curr_millis) const;
+
+    /**
+     * @brief Last VCF data message received. Only valid if isVCFLinked().
+     */
+    const hytech_msgs_VCFData_s& getLatestVCFData() const { return _latest_vcf_data; }
+
+  private:
+    static constexpr unsigned long VCF_LINK_TIMEOUT_MS = 500; // 5 VCF send periods (VCF sends at 10 Hz)
+
+    /**
+     * @brief Copies an InverterFeedbackData_s into the protoc struct hytech_msgs_InverterData_s.
+     */
+    void _copyInverterData(const InverterFeedbackData_s& original, hytech_msgs_InverterData_s& destination);
+
+    /**
+     * @brief Copies the FL / FR / RL / RR members of one veh_vec-like struct into another.
      */
     template <typename from_T, typename to_T>
-    void copy_veh_vec_members(const from_T& from, to_T& to)
+    void _copyVehVecMembers(const from_T& from, to_T& to)
     {
         to.FL = from.FL;
         to.FR = from.FR;
@@ -75,14 +92,15 @@ class VCREthernetInterface
         to.RR = from.RR;
     };
 
-    EthernetUDP* get_vcr_data_send_socket() { return &vcr_data_send_socket; }
-
-  private:
     /* Ethernet Sockets */
-    EthernetUDP vcr_data_send_socket;
-    EthernetUDP vcf_data_recv_socket;
+    EthernetUDP _vcr_data_send_socket;
+    EthernetUDP _vcf_data_recv_socket;
+
+    hytech_msgs_VCFData_s _latest_vcf_data = {};
+    unsigned long _last_vcf_data_recv_millis = 0;
+    bool _has_received_vcf_data = false;
 };
 
 using VCREthernetInterfaceInstance = etl::singleton<VCREthernetInterface>;
 
-#endif /* VCR_ETHERNET_INTERFACE_H */
+#endif /* VCR_ETHERNET_INTERFACE_HPP */

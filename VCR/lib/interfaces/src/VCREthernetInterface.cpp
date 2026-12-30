@@ -3,20 +3,20 @@
 #include "hytech_msgs_version.h"
 
 
-void VCREthernetInterface::init_ethernet_device()
+void VCREthernetInterface::init()
 {
     EthernetIPDefsInstance::create();
     Ethernet.begin(
         EthernetIPDefsInstance::instance().vcr_ip,
         EthernetIPDefsInstance::instance().car_subnet,
         EthernetIPDefsInstance::instance().default_gateway);
-    vcr_data_send_socket.begin(EthernetIPDefsInstance::instance().VCRData_port);
-    vcf_data_recv_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
+    _vcr_data_send_socket.begin(EthernetIPDefsInstance::instance().VCRData_port);
+    _vcf_data_recv_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
 }
 
-hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
+hytech_msgs_VCRData_s VCREthernetInterface::makeVCRDataMsg(
     const ADCInterface& adc_interface,
-    const DrivetrainDynamicReport_s& DrivetrainData,
+    const DrivetrainDynamicReport_s& drivetrain_data,
     const VCFInterface& vcf_interface,
     const VehicleStateMachine& vehicle_state_machine,
     const DrivetrainSystem& drivetrain_system,
@@ -27,7 +27,7 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     const VCRControls& vcr_controls)
 {
     auto fw_version_hash = convert_version_to_char_arr(device_status_t::firmware_version);
-    hytech_msgs_VCRData_s out;
+    hytech_msgs_VCRData_s out = {};
 
     // has_data
     out.has_current_sensor_data = true;
@@ -71,21 +71,21 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     out.vcr_shutdown_data.imd_is_ok = false;
 
     // VCREthernetLinkData_s
-    // TODO: Link sense pins were on the IO expander. vcf_link can come from a VCF Ethernet heartbeat once VCR receives VCF data.
+    // TODO: Link sense pins were on the IO expander. vcf_link comes from the VCF Ethernet heartbeat, the rest still need a source.
     out.ethernet_is_linked.acu_link = false;
     out.ethernet_is_linked.drivebrain_link = false;
     out.ethernet_is_linked.teensy_link = false;
     out.ethernet_is_linked.ubiquiti_link = false;
-    out.ethernet_is_linked.vcf_link = false;
+    out.ethernet_is_linked.vcf_link = isVCFLinked(sys_time::hal_millis());
 
     // veh_vec<InverterData>
-    copy_inverter_data(fl_inverter.get_all_inverter_data(), out.inverter_data.FL);
+    _copyInverterData(fl_inverter.get_all_inverter_data(), out.inverter_data.FL);
     out.inverter_data.has_FL = true;
-    copy_inverter_data(fr_inverter.get_all_inverter_data(), out.inverter_data.FR);
+    _copyInverterData(fr_inverter.get_all_inverter_data(), out.inverter_data.FR);
     out.inverter_data.has_FR = true;
-    copy_inverter_data(rl_inverter.get_all_inverter_data(), out.inverter_data.RL);
+    _copyInverterData(rl_inverter.get_all_inverter_data(), out.inverter_data.RL);
     out.inverter_data.has_RL = true;
-    copy_inverter_data(rr_inverter.get_all_inverter_data(), out.inverter_data.RR);
+    _copyInverterData(rr_inverter.get_all_inverter_data(), out.inverter_data.RR);
     out.inverter_data.has_RR = true;
 
     // CurrentSensorData_s
@@ -100,12 +100,12 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
 
 
     // DrivetrainDynamicReport_s
-    out.drivetrain_data.measuredInverterFLPackVoltage = DrivetrainData.measuredInverterFLPackVoltage;
+    out.drivetrain_data.measuredInverterFLPackVoltage = drivetrain_data.measuredInverterFLPackVoltage;
 
-    copy_veh_vec_members(DrivetrainData.measuredSpeeds, out.drivetrain_data.measuredSpeeds);
-    copy_veh_vec_members(DrivetrainData.measuredTorques, out.drivetrain_data.measuredTorques);
-    copy_veh_vec_members(DrivetrainData.measuredTorqueCurrents, out.drivetrain_data.measuredTorqueCurrents);
-    copy_veh_vec_members(DrivetrainData.measuredMagnetizingCurrents, out.drivetrain_data.measuredMagnetizingCurrents);
+    _copyVehVecMembers(drivetrain_data.measuredSpeeds, out.drivetrain_data.measuredSpeeds);
+    _copyVehVecMembers(drivetrain_data.measuredTorques, out.drivetrain_data.measuredTorques);
+    _copyVehVecMembers(drivetrain_data.measuredTorqueCurrents, out.drivetrain_data.measuredTorqueCurrents);
+    _copyVehVecMembers(drivetrain_data.measuredMagnetizingCurrents, out.drivetrain_data.measuredMagnetizingCurrents);
 
     // TorqueControllerMuxStatus
     out.tcmux_status.active_error = (hytech_msgs_TorqueControllerMuxError_e)vcr_controls.get_tc_mux_status().active_error;
@@ -144,7 +144,7 @@ hytech_msgs_VCRData_s VCREthernetInterface::make_vcr_data_msg(
     return out;
 }
 
-void VCREthernetInterface::copy_inverter_data(const InverterFeedbackData_s& original, hytech_msgs_InverterData_s& destination)
+void VCREthernetInterface::_copyInverterData(const InverterFeedbackData_s& original, hytech_msgs_InverterData_s& destination)
 {
     // Status
     destination.system_ready = original.status.system_ready;
@@ -173,4 +173,39 @@ void VCREthernetInterface::copy_inverter_data(const InverterFeedbackData_s& orig
     // Control Feedback
     destination.commanded_torque = 0; // TODO: figure out if this is actually used / updated
     destination.feedback_torque = 0;  // TODO: figure out if this is actually used / updated
+}
+
+void VCREthernetInterface::sendVCRDataMsg(const hytech_msgs_VCRData_s& msg)
+{
+    handle_ethernet_socket_send_pb<hytech_msgs_VCRData_s_size>(
+        EthernetIPDefsInstance::instance().drivebrain_ip,
+        EthernetIPDefsInstance::instance().VCRData_port,
+        &_vcr_data_send_socket,
+        msg,
+        hytech_msgs_VCRData_s_fields);
+
+    handle_ethernet_socket_send_pb<hytech_msgs_VCRData_s_size>(
+        EthernetIPDefsInstance::instance().vcf_ip,
+        EthernetIPDefsInstance::instance().VCRData_port,
+        &_vcr_data_send_socket,
+        msg,
+        hytech_msgs_VCRData_s_fields);
+}
+
+void VCREthernetInterface::receiveVCFDataMsg(unsigned long curr_millis)
+{
+    const etl::optional<hytech_msgs_VCFData_s> msg =
+        handle_ethernet_socket_receive<hytech_msgs_VCFData_s_size, hytech_msgs_VCFData_s>(&_vcf_data_recv_socket, hytech_msgs_VCFData_s_fields);
+
+    if (msg)
+    {
+        _latest_vcf_data = *msg;
+        _last_vcf_data_recv_millis = curr_millis;
+        _has_received_vcf_data = true;
+    }
+}
+
+bool VCREthernetInterface::isVCFLinked(unsigned long curr_millis) const
+{
+    return _has_received_vcf_data && (curr_millis - _last_vcf_data_recv_millis) <= VCF_LINK_TIMEOUT_MS;
 }
