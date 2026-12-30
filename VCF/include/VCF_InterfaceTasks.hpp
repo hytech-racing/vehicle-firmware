@@ -43,14 +43,14 @@ void initializeAllInterfaces();
 ::HT_TASK::TaskResponse kickWatchdogTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
- * @brief Sends VCF's data to VCR over Ethernet. Builds the hytech_msgs_VCFData_s protobuf message and sends it to the VCF data port.
+ * @brief Sends VCF's data over Ethernet. Builds the hytech_msgs_VCFData_s protobuf message and sends it to VCR and drivebrain.
  */
-HT_TASK::TaskResponse sendEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+HT_TASK::TaskResponse sendVCFDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * @brief Receives VCR's data over Ethernet. Reads one hytech_msgs_VCRData_s packet per run, used for the VCR link status.
  */
-HT_TASK::TaskResponse receiveEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
+HT_TASK::TaskResponse receiveVCRDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo);
 
 /**
  * @brief TODO

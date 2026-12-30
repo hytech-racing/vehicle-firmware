@@ -40,7 +40,7 @@ class VCFEthernetInterface
                                          SteeringSystem& steering_sys, VCFIRTempInterface& ir_temp_int);
 
     /**
-     * @brief Sends a hytech_msgs_VCFData_s message to VCR on the VCF data port.
+     * @brief Sends a hytech_msgs_VCFData_s message on the VCF data port to VCR and to drivebrain.
      */
     void sendVCFDataETHMsg(const hytech_msgs_VCFData_s& msg);
 

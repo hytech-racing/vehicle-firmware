@@ -132,6 +132,13 @@ void VCFEthernetInterface::sendVCFDataETHMsg(const hytech_msgs_VCFData_s& msg)
         &_vcf_data_send_socket,
         msg,
         hytech_msgs_VCFData_s_fields);
+
+    handleEthernetSocketSend<hytech_msgs_VCFData_s_size>(
+        EthernetIPDefsInstance::instance().drivebrain_ip,
+        EthernetIPDefsInstance::instance().VCFData_port,
+        &_vcf_data_send_socket,
+        msg,
+        hytech_msgs_VCFData_s_fields);
 }
 
 void VCFEthernetInterface::receiveVCRDataETHMsg(unsigned long curr_millis)

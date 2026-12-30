@@ -340,7 +340,7 @@ HT_TASK::TaskResponse sampleCANTask(const unsigned long& sysMicros, const HT_TAS
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse sendEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse sendVCFDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     const hytech_msgs_VCFData_s msg = VCFEthernetInterfaceInstance::instance().makeVCFDataETHMsg(
         ADCInterfaceInstance::instance(),
@@ -352,7 +352,7 @@ HT_TASK::TaskResponse sendEthernetDataTask(const unsigned long& sysMicros, const
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse receiveEthernetDataTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
+HT_TASK::TaskResponse receiveVCRDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     VCFEthernetInterfaceInstance::instance().receiveVCRDataETHMsg(sys_time::hal_millis());
     return HT_TASK::TaskResponse::YIELD;
