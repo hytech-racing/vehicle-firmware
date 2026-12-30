@@ -6,14 +6,10 @@
 
 /* External Includes */
 #include "CANInterface.h"
-#include "ProtobufMsgInterface.h"
 #include "SharedFirmwareTypes.h"
 #include "ht_can.h"
-#include "hytech_msgs.pb.h"
 
 #include <FlexCAN_T4.h>
-#include <IPAddress.h>
-#include <QNEthernet.h>
 #include <cstdint>
 
 /* Local Interface Includes */

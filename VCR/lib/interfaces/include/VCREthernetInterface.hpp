@@ -5,7 +5,7 @@
 
 /* External Includes */
 #include "EthernetAddressDefs.hpp"
-#include "ProtobufMsgInterface.h"
+#include "ProtobufMsgInterface.hpp"
 #include "SharedFirmwareTypes.h"
 #include "device_fw_version.h"
 #include "ht_can_version.h"
@@ -39,7 +39,7 @@ class VCREthernetInterface
     /**
      * @brief Builds the hytech_msgs_VCRData_s protobuf message from the VCR interfaces and systems. Only converts, does not send.
      */
-    hytech_msgs_VCRData_s makeVCRDataMsg(
+    hytech_msgs_VCRData_s makeVCRDataETHMsg(
         const ADCInterface& adc_interface,
         const DrivetrainDynamicReport_s& drivetrain_data,
         const VCFInterface& vcf_interface,
@@ -54,13 +54,13 @@ class VCREthernetInterface
     /**
      * @brief Sends a hytech_msgs_VCRData_s message on the VCR data port to drivebrain and to VCF.
      */
-    void sendVCRDataMsg(const hytech_msgs_VCRData_s& msg);
+    void sendVCRDataETHMsg(const hytech_msgs_VCRData_s& msg);
 
     /**
      * @brief Reads one hytech_msgs_VCFData_s packet from the VCF data socket, if one arrived, and stores it with its receive time.
      * @param curr_millis current time in milliseconds
      */
-    void receiveVCFDataMsg(unsigned long curr_millis);
+    void receiveVCFDataETHMsg(unsigned long curr_millis);
 
     /**
      * @brief True if a VCF data packet was received within VCF_LINK_TIMEOUT_MS.

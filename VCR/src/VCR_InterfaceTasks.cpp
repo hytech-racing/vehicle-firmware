@@ -251,7 +251,7 @@ HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sysMicros, const 
 
 HT_TASK::TaskResponse sendVCRDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    const hytech_msgs_VCRData_s msg = VCREthernetInterfaceInstance::instance().makeVCRDataMsg(
+    const hytech_msgs_VCRData_s msg = VCREthernetInterfaceInstance::instance().makeVCRDataETHMsg(
         ADCInterfaceInstance::instance(),
         VCRControlsInstance::instance().getControllerInputs().drivetrain_data,
         VCFInterfaceInstance::instance(),
@@ -262,13 +262,13 @@ HT_TASK::TaskResponse sendVCRDataETHTask(const unsigned long& sysMicros, const H
         rl_inverter_interface,
         rr_inverter_interface,
         VCRControlsInstance::instance());
-    VCREthernetInterfaceInstance::instance().sendVCRDataMsg(msg);
+    VCREthernetInterfaceInstance::instance().sendVCRDataETHMsg(msg);
     return HT_TASK::TaskResponse::YIELD;
 }
 
 HT_TASK::TaskResponse receiveVCFDataETHTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    VCREthernetInterfaceInstance::instance().receiveVCFDataMsg(sys_time::hal_millis());
+    VCREthernetInterfaceInstance::instance().receiveVCFDataETHMsg(sys_time::hal_millis());
     return HT_TASK::TaskResponse::YIELD;
 }
 

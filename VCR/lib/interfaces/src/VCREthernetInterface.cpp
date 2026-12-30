@@ -14,7 +14,7 @@ void VCREthernetInterface::init()
     _vcf_data_recv_socket.begin(EthernetIPDefsInstance::instance().VCFData_port);
 }
 
-hytech_msgs_VCRData_s VCREthernetInterface::makeVCRDataMsg(
+hytech_msgs_VCRData_s VCREthernetInterface::makeVCRDataETHMsg(
     const ADCInterface& adc_interface,
     const DrivetrainDynamicReport_s& drivetrain_data,
     const VCFInterface& vcf_interface,
@@ -175,16 +175,16 @@ void VCREthernetInterface::_copyInverterData(const InverterFeedbackData_s& origi
     destination.feedback_torque = 0;  // TODO: figure out if this is actually used / updated
 }
 
-void VCREthernetInterface::sendVCRDataMsg(const hytech_msgs_VCRData_s& msg)
+void VCREthernetInterface::sendVCRDataETHMsg(const hytech_msgs_VCRData_s& msg)
 {
-    handle_ethernet_socket_send_pb<hytech_msgs_VCRData_s_size>(
+    handleEthernetSocketSend<hytech_msgs_VCRData_s_size>(
         EthernetIPDefsInstance::instance().drivebrain_ip,
         EthernetIPDefsInstance::instance().VCRData_port,
         &_vcr_data_send_socket,
         msg,
         hytech_msgs_VCRData_s_fields);
 
-    handle_ethernet_socket_send_pb<hytech_msgs_VCRData_s_size>(
+    handleEthernetSocketSend<hytech_msgs_VCRData_s_size>(
         EthernetIPDefsInstance::instance().vcf_ip,
         EthernetIPDefsInstance::instance().VCRData_port,
         &_vcr_data_send_socket,
@@ -192,10 +192,10 @@ void VCREthernetInterface::sendVCRDataMsg(const hytech_msgs_VCRData_s& msg)
         hytech_msgs_VCRData_s_fields);
 }
 
-void VCREthernetInterface::receiveVCFDataMsg(unsigned long curr_millis)
+void VCREthernetInterface::receiveVCFDataETHMsg(unsigned long curr_millis)
 {
     const etl::optional<hytech_msgs_VCFData_s> msg =
-        handle_ethernet_socket_receive<hytech_msgs_VCFData_s_size, hytech_msgs_VCFData_s>(&_vcf_data_recv_socket, hytech_msgs_VCFData_s_fields);
+        handleEthernetSocketReceive<hytech_msgs_VCFData_s_size, hytech_msgs_VCFData_s>(&_vcf_data_recv_socket, hytech_msgs_VCFData_s_fields);
 
     if (msg)
     {
