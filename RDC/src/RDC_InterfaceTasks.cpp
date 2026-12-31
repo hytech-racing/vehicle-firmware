@@ -33,21 +33,21 @@ void initializeAllInterfaces()
     // ADC Setup
     ADCInterfaceParams_s adc_params = {
         .pinouts =
-            {.ebs_ctrl_ext_pin = 0,
-             .ebs_supply_rss_ext_pin = 1,
-             .ebs_supply_out_pin = 2,
-             .shdn_l_pin = 3,
-             .shdn_n_pin = 4,
-             .ds_shdn_m_pin = 5,
-             .dsms_active_ext_pin = 6,
-             .shdn_ds_ok_pin = 7,
-             .shdn_m_pin = 10,
+            {.ebs_ctrl_ext_pin = PinAssignments::EBS_CTRL_EXT_PIN,
+             .ebs_supply_rss_ext_pin = PinAssignments::EBS_SUPPLY_RSS_EXT_PIN,
+             .ebs_supply_out_pin = PinAssignments::EBS_SUPPLY_OUT_PIN,
+             .shdn_l_pin = PinAssignments::SHDN_L_PIN,
+             .shdn_n_pin = PinAssignments::SHDN_N_PIN,
+             .ds_shdn_m_pin = PinAssignments::DS_SHDN_M_PIN,
+             .dsms_active_ext_pin = PinAssignments::DSMS_ACTIVE_EXT_PIN,
+             .shdn_ds_ok_pin = PinAssignments::SHDN_DS_OK_PIN,
+             .shdn_m_pin = PinAssignments::SHDN_M_PIN,
 
-             .strain_gauge_1_pin = A4,
-             .strain_gauge_2_pin = A3,
-             .strain_gauge_3_pin = A2,
-             .strain_gauge_4_pin = A1,
-             .strain_gauge_5_pin = A0},
+             .strain_gauge_1_pin = PinAssignments::STRAIN_GAUGE_1_PIN,
+             .strain_gauge_2_pin = PinAssignments::STRAIN_GAUGE_2_PIN,
+             .strain_gauge_3_pin = PinAssignments::STRAIN_GAUGE_3_PIN,
+             .strain_gauge_4_pin = PinAssignments::STRAIN_GAUGE_4_PIN,
+             .strain_gauge_5_pin = PinAssignments::STRAIN_GAUGE_5_PIN},
 
         .channels =
             {.ebs_ctrl_ext_channel = 0,

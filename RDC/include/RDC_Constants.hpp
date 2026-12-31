@@ -7,13 +7,35 @@
 using pin = uint8_t;
 using time_us = uint32_t;
 
+namespace PinAssignments
+{
+    constexpr pin MCU_ID_PIN = 21;
+
+    /* ---------- Watchdog ---------- */
+    constexpr pin WATCHDOG_IN_PIN = 15;
+    constexpr pin DS_SENSORS_OK_PIN = 14; // watchdog !MR pin
+
+    /* ---------- DSSI --------- */
+    constexpr pin TEENSY_DSSI_YELLOW = 3;
+    constexpr pin TEENSY_DSSI_BLUE = 4;
+
+    /* ---------- ADC ---------- */
+    constexpr pin SHDN_DS_OK_PIN = 16;
+    constexpr pin DS_SHDN_M_PIN = 17;
+    constexpr pin SHDN_M_PIN = 18;
+    constexpr pin SHDN_N_PIN = 19;
+    constexpr pin SHDN_L_PIN = 20;
+
+    constexpr pin STRAIN_GAUGE_1_PIN = 18;
+    constexpr pin STRAIN_GAUGE_2_PIN = 17;
+    constexpr pin STRAIN_GAUGE_3_PIN = 16;
+    constexpr pin STRAIN_GAUGE_4_PIN = 15;
+    constexpr pin STRAIN_GAUGE_5_PIN = 14;
+} // namespace PinAssignments
+
 namespace RDCInterfaces
 {
     constexpr int SERIAL_BAUDRATE = 115200;
-
-    /* ---------- Watchdog Interface ---------- */
-    constexpr pin WATCHDOG_PIN = 20;
-    constexpr pin DS_SENSORS_OK_PIN = 12;
 
     /* ---------- ADC Interface ---------- */
     // (3.3 / 4095) * (1000 / 0.0127) = 63.4536067
