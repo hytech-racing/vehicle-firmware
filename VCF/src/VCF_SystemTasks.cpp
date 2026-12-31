@@ -209,13 +209,13 @@ HT_TASK::TaskResponse updateNeopixelsTask(const unsigned long& sys_micros, const
 
 HT_TASK::TaskResponse initBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    pinMode(VCFInterfaces::BUZZER_CONTROL_PIN, OUTPUT);
+    pinMode(PinAssignments::BUZZER_CONTROL_PIN, OUTPUT);
     return HT_TASK::TaskResponse::YIELD;
 }
 
 HT_TASK::TaskResponse runBuzzerControlTask(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     const bool is_buzzer_active = BuzzerControllerInstance::instance().isBuzzerActive(sys_time::hal_millis());
-    digitalWrite(VCFInterfaces::BUZZER_CONTROL_PIN, is_buzzer_active);
+    digitalWrite(PinAssignments::BUZZER_CONTROL_PIN, is_buzzer_active);
     return HT_TASK::TaskResponse::YIELD;
 }

@@ -10,6 +10,50 @@ using degree = float;
 using time_us = uint32_t;
 
 
+namespace PinAssignments
+{
+    /* ---------- ADC (ADS7953 on Connector Board) ---------- */
+    constexpr pin ADC_CS = 10;
+    constexpr pin ADC_MOSI = 11;
+    constexpr pin ADC_MISO = 12;
+    constexpr pin ADC_SCK = 13;
+
+    /* ---------- Teensy analog reads ---------- */
+    constexpr pin TEENSY_EBS_PRESSURE_1_PIN = 14;
+    constexpr pin TEENSY_EBS_PRESSURE_2_PIN = 15;
+    constexpr pin TEENSY_ANALOG_STEERING_1_PIN = 20;
+    constexpr pin TEENSY_ANALOG_STEERING_2_PIN = 21;
+    constexpr pin TEENSY_ACCEL_1_PIN = 22;
+    constexpr pin TEENSY_ACCEL_2_PIN = 23;
+    constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
+    constexpr pin TEENSY_BRAKE_LOAD_CELL_PIN = 27;
+    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32;
+    constexpr pin TEENSY_FL_SUSPOT_PIN = 38;
+    constexpr pin TEENSY_FR_SUSPOT_PIN = 39;
+    constexpr pin TEENSY_FL_BRAKE_PRESSURE_PIN = 40;
+    constexpr pin TEENSY_FR_BRAKE_PRESSURE_PIN = 41;
+
+    /* ---------- Dashboard GPIO ---------- */
+    // erm this might not be complete
+    constexpr pin DB_MC_RESET_BUTTON_PIN = 3;
+    constexpr pin BRIGHTNESS_CONTROL_PIN = 24;
+    constexpr pin BUTTON_1_PIN = 34;
+    constexpr pin BUTTON_2_PIN = 35;
+    constexpr pin RTD_BUTTON_PIN = 36;
+    constexpr pin DATA_MARK_BUTTON_PIN = 37;
+
+    /* ---------- Buzzer ---------- */
+    constexpr pin BUZZER_CONTROL_PIN = 4;
+
+    /* ---------- Watchdog ---------- */
+    constexpr pin WATCHDOG_IN_PIN = 9;
+    constexpr pin SOFTWARE_OK_PIN = 8; // Watchdog's !MR pin
+
+    /* ---------- Neopixels ---------- */
+    constexpr pin NEOPIXEL_CONTROL_PIN = 2;
+
+} // namespace PinAssignments
+
 namespace VCFInterfaces
 {
     /* Serial */
@@ -19,10 +63,6 @@ namespace VCFInterfaces
     constexpr float LOADCELL_IIR_FILTER_ALPHA = 0.01f;
 
     /* ADC - external on Connector Board */
-    constexpr pin ADC_CS = 10;
-    constexpr pin ADC_MOSI = 11;
-    constexpr pin ADC_MISO = 12;
-    constexpr pin ADC_SCK = 13;
     constexpr int ADC_SPI_SPEED = 4'000'000; // ADS7953 max is 20 MHz
 
     // ADC channels (0 - 15)
@@ -42,21 +82,6 @@ namespace VCFInterfaces
     constexpr uint8_t ADC_CHANNEL_SHDN_A = 13;
     constexpr uint8_t ADC_CHANNEL_SHDN_G = 14;
     constexpr uint8_t ADC_CHANNEL_SHDN_H = 15;
-
-    // Teensy read pins
-    constexpr pin TEENSY_EBS_PRESSURE_1_PIN = 14;
-    constexpr pin TEENSY_EBS_PRESSURE_2_PIN = 15;
-    constexpr pin TEENSY_ANALOG_STEERING_1_PIN = 20;
-    constexpr pin TEENSY_ANALOG_STEERING_2_PIN = 21;
-    constexpr pin TEENSY_ACCEL_1_PIN = 22;
-    constexpr pin TEENSY_ACCEL_2_PIN = 23;
-    constexpr pin TEENSY_SHDN_E_PIN = 25; // 2.6 V
-    constexpr pin TEENSY_BRAKE_LOAD_CELL_PIN = 27;
-    constexpr pin TEENSY_BRAKE_HIGH_PIN = 32;
-    constexpr pin TEENSY_FL_SUSPOT_PIN = 38;
-    constexpr pin TEENSY_FR_SUSPOT_PIN = 39;
-    constexpr pin TEENSY_FL_BRAKE_PRESSURE_PIN = 40;
-    constexpr pin TEENSY_FR_BRAKE_PRESSURE_PIN = 41;
 
     /* Teensy read scaling and offsets */
     /// TODO: calibrate
@@ -78,7 +103,7 @@ namespace VCFInterfaces
     constexpr float TEENSY_FL_BRAKE_PRESSURE_OFFSET = 0.0f;
     constexpr float TEENSY_FR_BRAKE_PRESSURE_SCALE = 1.0f;
     constexpr float TEENSY_FR_BRAKE_PRESSURE_OFFSET = 0.0f;
-    constexpr float EBS_PRESSURE_MIN_PSI = 0.0f;   // EBS_DATA ebs_air_pressure_* is 8-bit psi, so clamp to 0-255
+    constexpr float EBS_PRESSURE_MIN_PSI = 0.0f; // EBS_DATA ebs_air_pressure_* is 8-bit psi, so clamp to 0-255
     constexpr float EBS_PRESSURE_MAX_PSI = 255.0f;
     constexpr float TEENSY_ANALOG_STEERING_1_SCALE = 1.0f;
     constexpr float TEENSY_ANALOG_STEERING_1_OFFSET = 0.0f;
@@ -106,23 +131,6 @@ namespace VCFInterfaces
     constexpr float TRACK_DIST_OFFSET = 0.0f;
     constexpr float TRACK_TEMP_SCALE = 1.0f; // TODO: calibrate
     constexpr float TRACK_TEMP_OFFSET = 0.0f;
-
-    /* Dashboard GPIO */
-    // erm this might not be complete
-    constexpr int DB_MC_RESET_BUTTON_PIN = 3;
-    constexpr int BUZZER_CONTROL_PIN = 4;
-    constexpr int BRIGHTNESS_CONTROL_PIN = 24;
-    constexpr int BUTTON_1_PIN = 34;
-    constexpr int BUTTON_2_PIN = 35;
-    constexpr int RTD_BUTTON_PIN = 36;
-    constexpr int DATA_MARK_BUTTON_PIN = 37;
-
-    /* Watchdog Interface */
-    constexpr pin WATCHDOG_IN_PIN = 9;
-    constexpr pin SOFTWARE_OK_PIN = 8; // Watchdog's !MR pin
-
-    /* Neopixel Interface */
-    constexpr int NEOPIXEL_CONTROL_PIN = 2;
 
 } // namespace VCFInterfaces
 namespace VCFSystems
@@ -168,10 +176,10 @@ namespace VCFSystems
     constexpr SteeringCalibrationEEPROM_s DEFAULT_STEERING_CALIBRATION = {};
 
     /* Steering System */
-    constexpr float ANALOG_TOLERANCE = 0.05F;                   // +/- 5% sensor tolerance
-    constexpr float DIGITAL_TOLERANCE = 0.05F;                  // +/- 0.2 degree error
-    constexpr degree ERROR_BETWEEN_SENSORS_TOLERANCE = 5.0F;    // degrees
-    constexpr degree MAX_DTHETA_THRESHOLD = 50.0F;              // max angle change per sample (degrees)
+    constexpr float ANALOG_TOLERANCE = 0.05F;                // +/- 5% sensor tolerance
+    constexpr float DIGITAL_TOLERANCE = 0.05F;               // +/- 0.2 degree error
+    constexpr degree ERROR_BETWEEN_SENSORS_TOLERANCE = 5.0F; // degrees
+    constexpr degree MAX_DTHETA_THRESHOLD = 50.0F;           // max angle change per sample (degrees)
     constexpr degree DEG_PER_COUNT_DIGITAL = 360.0F / 16384.0F;
     constexpr degree DEG_PER_COUNT_ANALOG = 360.0F / 3686.4F;
 
@@ -235,12 +243,12 @@ namespace VCFConstants
     constexpr time_us DEBUG_PERIOD_US = 10000; // 10 000 us = 2 Hz
 
     /* CAN Constants */
-    constexpr uint32_t FAUX_CAN_BAUDRATE = 1'000'000;           // 1 000 000 = 1 Mbit/s
+    constexpr uint32_t FAUX_CAN_BAUDRATE = 1'000'000; // 1 000 000 = 1 Mbit/s
     // TELEM is CAN FD (Teensy CAN3). Every node on TELEM must use the same nominal + data bitrates.
-    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;          // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
-    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000;  // 5 000 000 = 5 Mbit/s data-phase bitrate
-    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;         // hmm maybe remove: transceiver + bus propagation delay
-    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;           // hmm maybe remove: TODO: set to the real TELEM bus length
+    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;         // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
+    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000; // 5 000 000 = 5 Mbit/s data-phase bitrate
+    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;        // hmm maybe remove: transceiver + bus propagation delay
+    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;          // hmm maybe remove: TODO: set to the real TELEM bus length
     constexpr uint32_t TELEM_CAN_FD_SAMPLE_POINT_PERCENT = 75;
 } // namespace VCFConstants
 

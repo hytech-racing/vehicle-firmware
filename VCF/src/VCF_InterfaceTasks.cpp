@@ -9,7 +9,7 @@ void initializeAllInterfaces()
     Wire2.begin();
 
     /* Watchdog Interface */
-    WatchdogInterfaceInstance::create(WatchdogPinout_s{VCFInterfaces::WATCHDOG_IN_PIN, VCFInterfaces::SOFTWARE_OK_PIN});
+    WatchdogInterfaceInstance::create(WatchdogPinout_s{PinAssignments::WATCHDOG_IN_PIN, PinAssignments::SOFTWARE_OK_PIN});
     WatchdogInterfaceInstance::instance().init();
 
     /* ACU Interface */
@@ -18,25 +18,25 @@ void initializeAllInterfaces()
     /* ADC Interface */
     ADCInterfaceInstance::create(
         ADCPinout_s{
-            .spi_cs_pin = VCFInterfaces::ADC_CS,
-            .spi_miso_pin = VCFInterfaces::ADC_MISO,
-            .spi_mosi_pin = VCFInterfaces::ADC_MOSI,
-            .spi_sck_pin = VCFInterfaces::ADC_SCK,
+            .spi_cs_pin = PinAssignments::ADC_CS,
+            .spi_miso_pin = PinAssignments::ADC_MISO,
+            .spi_mosi_pin = PinAssignments::ADC_MOSI,
+            .spi_sck_pin = PinAssignments::ADC_SCK,
             .spi_speed = VCFInterfaces::ADC_SPI_SPEED},
         ADCChannels_s{
-            .shdn_E_channel = VCFInterfaces::TEENSY_SHDN_E_PIN,
-            .fl_suspot_channel = VCFInterfaces::TEENSY_FL_SUSPOT_PIN,
-            .fr_suspot_channel = VCFInterfaces::TEENSY_FR_SUSPOT_PIN,
-            .ebs_pressure_1_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_1_PIN,
-            .ebs_pressure_2_channel = VCFInterfaces::TEENSY_EBS_PRESSURE_2_PIN,
-            .fl_brake_pressure_channel = VCFInterfaces::TEENSY_FL_BRAKE_PRESSURE_PIN,
-            .fr_brake_pressure_channel = VCFInterfaces::TEENSY_FR_BRAKE_PRESSURE_PIN,
-            .analog_steering_1_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_1_PIN,
-            .analog_steering_2_channel = VCFInterfaces::TEENSY_ANALOG_STEERING_2_PIN,
-            .accel_1_channel = VCFInterfaces::TEENSY_ACCEL_1_PIN,
-            .accel_2_channel = VCFInterfaces::TEENSY_ACCEL_2_PIN,
-            .brake_load_cell_channel = VCFInterfaces::TEENSY_BRAKE_LOAD_CELL_PIN,
-            .brake_high_channel = VCFInterfaces::TEENSY_BRAKE_HIGH_PIN,
+            .shdn_E_channel = PinAssignments::TEENSY_SHDN_E_PIN,
+            .fl_suspot_channel = PinAssignments::TEENSY_FL_SUSPOT_PIN,
+            .fr_suspot_channel = PinAssignments::TEENSY_FR_SUSPOT_PIN,
+            .ebs_pressure_1_channel = PinAssignments::TEENSY_EBS_PRESSURE_1_PIN,
+            .ebs_pressure_2_channel = PinAssignments::TEENSY_EBS_PRESSURE_2_PIN,
+            .fl_brake_pressure_channel = PinAssignments::TEENSY_FL_BRAKE_PRESSURE_PIN,
+            .fr_brake_pressure_channel = PinAssignments::TEENSY_FR_BRAKE_PRESSURE_PIN,
+            .analog_steering_1_channel = PinAssignments::TEENSY_ANALOG_STEERING_1_PIN,
+            .analog_steering_2_channel = PinAssignments::TEENSY_ANALOG_STEERING_2_PIN,
+            .accel_1_channel = PinAssignments::TEENSY_ACCEL_1_PIN,
+            .accel_2_channel = PinAssignments::TEENSY_ACCEL_2_PIN,
+            .brake_load_cell_channel = PinAssignments::TEENSY_BRAKE_LOAD_CELL_PIN,
+            .brake_high_channel = PinAssignments::TEENSY_BRAKE_HIGH_PIN,
             .shdn_A_channel = VCFInterfaces::ADC_CHANNEL_SHDN_A,
             .shdn_B_channel = VCFInterfaces::ADC_CHANNEL_SHDN_B,
             .shdn_D_channel = VCFInterfaces::ADC_CHANNEL_SHDN_D,
@@ -119,7 +119,7 @@ void initializeAllInterfaces()
 
     /* Dashboard Interface */
     DashboardGPIOs_s dashboard_gpios = {
-        .BRIGHTNESS_CONTROL_PIN = VCFInterfaces::BRIGHTNESS_CONTROL_PIN,
+        .BRIGHTNESS_CONTROL_PIN = PinAssignments::BRIGHTNESS_CONTROL_PIN,
         .PRESET_BUTTON = VCFInterfaces::BTN_PRESET_READ,
         .MC_CYCLE_BUTTON = VCFInterfaces::BTN_MC_CYCLE_READ,
         .START_BUTTON = VCFInterfaces::BTN_START_READ,
@@ -129,7 +129,7 @@ void initializeAllInterfaces()
     DashboardInterfaceInstance::instance().init();
 
     /* Neopixel Interface */
-    NeopixelInterfaceInstance::create(VCFSystems::NEOPIXEL_COUNT, VCFInterfaces::NEOPIXEL_CONTROL_PIN);
+    NeopixelInterfaceInstance::create(VCFSystems::NEOPIXEL_COUNT, PinAssignments::NEOPIXEL_CONTROL_PIN);
     NeopixelInterfaceInstance::instance().init();
 
     /* Orbis Interface */
