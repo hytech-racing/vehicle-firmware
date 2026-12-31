@@ -25,12 +25,6 @@ HT_TASK::Task enqueue_rss_operating_mode_CAN_task(
     RDCConstants::ENQUEUE_RSS_OPERATING_MODE_PRIORITY,
     RDCConstants::ENQUEUE_RSS_OPERATING_MODE_PERIOD_US);
 
-HT_TASK::Task enqueue_strain_gauge_data_CAN_task(
-    HT_TASK::DUMMY_FUNCTION,
-    &enqueueStrainGaugeDataCANTask,
-    RDCConstants::ENQUEUE_STRAIN_GAUGE_DATA_PRIORITY,
-    RDCConstants::ENQUEUE_STRAIN_GAUGE_DATA_PERIOD_US);
-
 HT_TASK::Task enqueue_fw_version_CAN_task(
     HT_TASK::DUMMY_FUNCTION,
     &enqueueFirmwareVersionCANTask,
@@ -58,7 +52,6 @@ void setup()
     scheduler.schedule(send_CAN_task);
     scheduler.schedule(enqueue_driverless_status_CAN_task);
     scheduler.schedule(enqueue_rss_operating_mode_CAN_task);
-    scheduler.schedule(enqueue_strain_gauge_data_CAN_task);
     scheduler.schedule(enqueue_fw_version_CAN_task);
 
     scheduler.schedule(kick_watchdog_task);

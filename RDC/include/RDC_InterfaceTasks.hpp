@@ -47,11 +47,6 @@ HT_TASK::TaskResponse enqueueDriverlessStatusCANTask(const unsigned long& sys_mi
 HT_TASK::TaskResponse enqueueRSSOperatingModeCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 /**
- * @brief Enqueues STRAIN_GAUGES_REAR (raw rear strain gauge counts) on TELEM.
- */
-HT_TASK::TaskResponse enqueueStrainGaugeDataCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-
-/**
  * @brief Enqueues RDC_FW_VERSION (git hash + main/master flag) on TELEM.
  */
 HT_TASK::TaskResponse enqueueFirmwareVersionCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
@@ -59,7 +54,7 @@ HT_TASK::TaskResponse enqueueFirmwareVersionCANTask(const unsigned long& sys_mic
 /* ADC Tasks */
 
 /**
- * @brief Samples the ADC channels (EBS / shutdown senses and strain gauges).
+ * @brief Samples the ADC channels (EBS and shutdown senses).
  */
 HT_TASK::TaskResponse readADCTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 

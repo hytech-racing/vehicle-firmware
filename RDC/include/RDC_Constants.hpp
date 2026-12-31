@@ -26,37 +26,20 @@ namespace PinAssignments
     constexpr pin SHDN_N_PIN = 19;
     constexpr pin SHDN_L_PIN = 20;
 
-    constexpr pin STRAIN_GAUGE_1_PIN = 18;
-    constexpr pin STRAIN_GAUGE_2_PIN = 17;
-    constexpr pin STRAIN_GAUGE_3_PIN = 16;
-    constexpr pin STRAIN_GAUGE_4_PIN = 15;
-    constexpr pin STRAIN_GAUGE_5_PIN = 14;
+    /* ---------- EBS ---------- */
+    constexpr pin EBS_DISENGAGE_1_PIN = 28;
+    constexpr pin EBS_DISENGAGE_2_PIN = 29;
+    constexpr pin EBS_SUPPLY_B_PIN = 38;
+    constexpr pin EBS_SUPPLY_D_PIN = 39;
+    constexpr pin EBS_SUPPLY_C_PIN = 40;
+    constexpr pin SHDN_V_PIN = 41;
+
 } // namespace PinAssignments
 
 namespace RDCInterfaces
 {
     constexpr int SERIAL_BAUDRATE = 115200;
 
-    /* ---------- ADC Interface ---------- */
-    // (3.3 / 4095) * (1000 / 0.0127) = 63.4536067
-    // based on 12.7mV change in value per 1kN of compression -- for lower A arm
-    // (3.3 / 4095) * (1000 / 0.016) = 50.3663003
-    // based on 16mV change in value per 1kN of compression -- for upper A arm and toe rod
-    constexpr float STRAIN_GAUGE_1_SCALE = 63.4536067;
-    constexpr float STRAIN_GAUGE_2_SCALE = 63.4536067;
-    constexpr float STRAIN_GAUGE_3_SCALE = 50.3663003;
-    constexpr float STRAIN_GAUGE_4_SCALE = 50.3663003;
-    constexpr float STRAIN_GAUGE_5_SCALE = 50.3663003;
-
-    // 0 - (2.62 * 1000 / 0.0127) = -206299.213
-    // based on 2.62V = zero load, and calculated newtons / V slope -- for lower A arm
-    // 0 - (2.62 * 1000 / 0.016) = -163750.0
-    // based on 2.62V = zero load, and calculated newtons / V slope -- for upper A arm and toe
-    constexpr float STRAIN_GAUGE_1_OFFSET = -206299.213;
-    constexpr float STRAIN_GAUGE_2_OFFSET = -206299.213;
-    constexpr float STRAIN_GAUGE_3_OFFSET = -163750.0;
-    constexpr float STRAIN_GAUGE_4_OFFSET = -163750.0;
-    constexpr float STRAIN_GAUGE_5_OFFSET = -163750.0;
 
     /* ---------- FDC Interface ---------- */
     constexpr uint16_t EBS_HEARTBEAT_TIMEOUT_MS = 1000; // 1000 ms = 1 second
@@ -103,10 +86,7 @@ namespace RDCConstants
     constexpr uint8_t ENQUEUE_RSS_OPERATING_MODE_PRIORITY = 7;
     constexpr time_us ENQUEUE_RSS_OPERATING_MODE_PERIOD_US = 50000; // 50 000 us = 20 Hz
 
-    constexpr uint8_t ENQUEUE_STRAIN_GAUGE_DATA_PRIORITY = 8;
-    constexpr time_us ENQUEUE_STRAIN_GAUGE_DATA_PERIOD_US = 10000; // 10 000 us = 100 Hz
-
-    constexpr uint8_t FW_VERSION_CAN_PRIORITY = 9;
+    constexpr uint8_t FW_VERSION_CAN_PRIORITY = 8;
     constexpr time_us FW_VERSION_CAN_PERIOD_US = 1000000; // 1 000 000 us = 1 Hz
 
     constexpr uint8_t DEBUG_PRINT_PRIORITY = 50;

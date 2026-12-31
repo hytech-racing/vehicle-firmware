@@ -45,31 +45,6 @@ bool ADCInterface::getShdnM() const
     return (bool)_converted_values.at(_adc_parameters.channels.shdn_m_channel).raw;
 }
 
-const AnalogConversion_s& ADCInterface::getStrainGauge1() const
-{
-    return _converted_values.at(_adc_parameters.channels.strain_gauge_1_channel);
-}
-
-const AnalogConversion_s& ADCInterface::getStrainGauge2() const
-{
-    return _converted_values.at(_adc_parameters.channels.strain_gauge_2_channel);
-}
-
-const AnalogConversion_s& ADCInterface::getStrainGauge3() const
-{
-    return _converted_values.at(_adc_parameters.channels.strain_gauge_3_channel);
-}
-
-const AnalogConversion_s& ADCInterface::getStrainGauge4() const
-{
-    return _converted_values.at(_adc_parameters.channels.strain_gauge_4_channel);
-}
-
-const AnalogConversion_s& ADCInterface::getStrainGauge5() const
-{
-    return _converted_values.at(_adc_parameters.channels.strain_gauge_5_channel);
-}
-
 void ADCInterface::tick()
 {
     // Create refs for readability
@@ -89,11 +64,6 @@ void ADCInterface::tick()
     _converted_values.at(channels.shdn_ds_ok_channel).raw = digitalRead(pinouts.shdn_ds_ok_pin);
     _converted_values.at(channels.shdn_m_channel).raw = digitalRead(pinouts.shdn_m_pin);
 
-    _converted_values.at(channels.strain_gauge_1_channel).raw = analogRead(pinouts.strain_gauge_1_pin);
-    _converted_values.at(channels.strain_gauge_2_channel).raw = analogRead(pinouts.strain_gauge_2_pin);
-    _converted_values.at(channels.strain_gauge_3_channel).raw = analogRead(pinouts.strain_gauge_3_pin);
-    _converted_values.at(channels.strain_gauge_4_channel).raw = analogRead(pinouts.strain_gauge_4_pin);
-    _converted_values.at(channels.strain_gauge_5_channel).raw = analogRead(pinouts.strain_gauge_5_pin);
 
     // Do conversions
     _converted_values.at(channels.ebs_ctrl_ext_channel).conversion =
@@ -111,16 +81,6 @@ void ADCInterface::tick()
     _converted_values.at(channels.shdn_ds_ok_channel).conversion =
         _converted_values.at(channels.shdn_ds_ok_channel).raw * scales.shdn_ds_ok_scale + offsets.shdn_ds_ok_offset;
     _converted_values.at(channels.shdn_m_channel).conversion = _converted_values.at(channels.shdn_m_channel).raw * scales.shdn_m_scale + offsets.shdn_m_offset;
-    _converted_values.at(channels.strain_gauge_1_channel).conversion =
-        _converted_values.at(channels.strain_gauge_1_channel).raw * scales.strain_gauge_1_scale + offsets.strain_gauge_1_offset;
-    _converted_values.at(channels.strain_gauge_2_channel).conversion =
-        _converted_values.at(channels.strain_gauge_2_channel).raw * scales.strain_gauge_2_scale + offsets.strain_gauge_2_offset;
-    _converted_values.at(channels.strain_gauge_3_channel).conversion =
-        _converted_values.at(channels.strain_gauge_3_channel).raw * scales.strain_gauge_3_scale + offsets.strain_gauge_3_offset;
-    _converted_values.at(channels.strain_gauge_4_channel).conversion =
-        _converted_values.at(channels.strain_gauge_4_channel).raw * scales.strain_gauge_4_scale + offsets.strain_gauge_4_offset;
-    _converted_values.at(channels.strain_gauge_5_channel).conversion =
-        _converted_values.at(channels.strain_gauge_5_channel).raw * scales.strain_gauge_5_scale + offsets.strain_gauge_5_offset;
 
     // Ignoring the status part of AnalogConversion_t
 }

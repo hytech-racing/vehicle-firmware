@@ -41,13 +41,7 @@ void initializeAllInterfaces()
              .ds_shdn_m_pin = PinAssignments::DS_SHDN_M_PIN,
              .dsms_active_ext_pin = PinAssignments::DSMS_ACTIVE_EXT_PIN,
              .shdn_ds_ok_pin = PinAssignments::SHDN_DS_OK_PIN,
-             .shdn_m_pin = PinAssignments::SHDN_M_PIN,
-
-             .strain_gauge_1_pin = PinAssignments::STRAIN_GAUGE_1_PIN,
-             .strain_gauge_2_pin = PinAssignments::STRAIN_GAUGE_2_PIN,
-             .strain_gauge_3_pin = PinAssignments::STRAIN_GAUGE_3_PIN,
-             .strain_gauge_4_pin = PinAssignments::STRAIN_GAUGE_4_PIN,
-             .strain_gauge_5_pin = PinAssignments::STRAIN_GAUGE_5_PIN},
+             .shdn_m_pin = PinAssignments::SHDN_M_PIN},
 
         .channels =
             {.ebs_ctrl_ext_channel = 0,
@@ -58,13 +52,7 @@ void initializeAllInterfaces()
              .ds_shdn_m_channel = 5,
              .dsms_active_ext_channel = 6,
              .shdn_ds_ok_channel = 7,
-             .shdn_m_channel = 8,
-
-             .strain_gauge_1_channel = 9,
-             .strain_gauge_2_channel = 10,
-             .strain_gauge_3_channel = 11,
-             .strain_gauge_4_channel = 12,
-             .strain_gauge_5_channel = 13},
+             .shdn_m_channel = 8},
 
         .scales =
             {.ebs_ctrl_ext_scale = 1.0f,
@@ -75,13 +63,7 @@ void initializeAllInterfaces()
              .ds_shdn_m_scale = 1.0f,
              .dsms_active_ext_scale = 1.0f,
              .shdn_ds_ok_scale = 1.0f,
-             .shdn_m_scale = 1.0f,
-
-             .strain_gauge_1_scale = 1.0f,
-             .strain_gauge_2_scale = 1.0f,
-             .strain_gauge_3_scale = 1.0f,
-             .strain_gauge_4_scale = 1.0f,
-             .strain_gauge_5_scale = 1.0f},
+             .shdn_m_scale = 1.0f},
 
         .offsets = {
             .ebs_ctrl_ext_offset = 0.0f,
@@ -92,13 +74,7 @@ void initializeAllInterfaces()
             .ds_shdn_m_offset = 0.0f,
             .dsms_active_ext_offset = 0.0f,
             .shdn_ds_ok_offset = 0.0f,
-            .shdn_m_offset = 0.0f,
-
-            .strain_gauge_1_offset = 0.0,
-            .strain_gauge_2_offset = 0.0,
-            .strain_gauge_3_offset = 0.0,
-            .strain_gauge_4_offset = 0.0,
-            .strain_gauge_5_offset = 0.0}};
+            .shdn_m_offset = 0.0f}};
     ADCInterfaceInstance::create(adc_params);
 }
 
@@ -149,26 +125,6 @@ HT_TASK::TaskResponse enqueueRSSOperatingModeCANTask(const unsigned long& sys_mi
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueueStrainGaugeDataCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
-{
-    STRAIN_GAUGES_REAR_t msg;
-    // msg.F_LowerForeAA_R_ro = HT_CAN_F_LowerForeAA_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge1().conversion);
-    // msg.F_LowerAftAA_R_ro = HT_CAN_F_LowerAftAA_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge2().conversion);
-    // msg.F_UpperForeAA_R_ro = HT_CAN_F_UpperForeAA_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge3().conversion);
-    // msg.F_UpperAftAA_R_ro = HT_CAN_F_UpperAftAA_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge4().conversion);
-    // msg.F_ToeRod_R_ro = HT_CAN_F_ToeRod_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge5().conversion);
-
-    msg.F_LowerForeAA_R = ADCInterfaceInstance::instance().getStrainGauge1().raw;
-    msg.F_LowerAftAA_R = ADCInterfaceInstance::instance().getStrainGauge2().raw;
-    msg.F_UpperForeAA_R = ADCInterfaceInstance::instance().getStrainGauge3().raw;
-    msg.F_UpperAftAA_R = ADCInterfaceInstance::instance().getStrainGauge4().raw;
-    msg.F_ToeRod_R = ADCInterfaceInstance::instance().getStrainGauge5().raw;
-
-    CAN_util::enqueue_msg(&msg, &Pack_STRAIN_GAUGES_REAR_ht_can, RDCCANInterfaceInstance::instance().telem_can_tx_buffer);
-
-    return HT_TASK::TaskResponse::YIELD;
-}
-
 HT_TASK::TaskResponse enqueueFirmwareVersionCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     RDC_FW_VERSION_t fw_version_msg = FirmwareVersionCAN::makeFirmwareVersionMsg<RDC_FW_VERSION_t>();
@@ -202,11 +158,6 @@ HT_TASK::TaskResponse readADCTask(const unsigned long& sys_micros, const HT_TASK
 HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     // auto& adc = ADCInterfaceInstance::instance();
-    // const auto& sg1 = adc.getStrainGauge1();
-    // const auto& sg2 = adc.getStrainGauge2();
-    // const auto& sg3 = adc.getStrainGauge3();
-    // const auto& sg4 = adc.getStrainGauge4();
-    // const auto& sg5 = adc.getStrainGauge5();
     //
     // // Fixed widths. Tabs slip once a name is longer than one tab stop, so shdn_ds_ok and shdn_m had no number under them.
     // char line[160];
@@ -239,25 +190,6 @@ HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK:
     //     adc.getShdnDsOk(),
     //     adc.getShdnM());
     // Serial.println(line);
-    //
-    // std::snprintf(line, sizeof(line), "%-8s %-8s %-8s %-8s %-8s", "sg1", "sg2", "sg3", "sg4", "sg5");
-    // Serial.println(line);
-    // std::snprintf(line, sizeof(line), "%-8d %-8d %-8d %-8d %-8d", sg1.raw, sg2.raw, sg3.raw, sg4.raw, sg5.raw);
-    // Serial.println(line);
-    // std::snprintf(line, sizeof(line), "%-8.2f %-8.2f %-8.2f %-8.2f %-8.2f", sg1.conversion, sg2.conversion, sg3.conversion, sg4.conversion, sg5.conversion);
-    // Serial.println(line);
-
-    // Serial.println();
-    // Serial.print("Lower Fore AA: ");
-    // Serial.println(ADCInterfaceInstance::instance().getStrainGauge1().raw);
-    // Serial.print("Lower Aft AA: ");
-    // Serial.println(ADCInterfaceInstance::instance().getStrainGauge2().raw);
-    // Serial.print("Upper Fore AA: ");
-    // Serial.println(ADCInterfaceInstance::instance().getStrainGauge3().raw);
-    // Serial.print("Upper Aft AA: ");
-    // Serial.println(ADCInterfaceInstance::instance().getStrainGauge4().raw);
-    // Serial.print("Toe Rod: ");
-    // Serial.println(ADCInterfaceInstance::instance().getStrainGauge5().raw);
 
     return HT_TASK::TaskResponse::YIELD;
 }
