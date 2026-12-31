@@ -270,8 +270,6 @@ class ADCInterface
     std::array<float, vcf_adc_default_parameters::NUM_CHANNELS> _adcScales();
     std::array<float, vcf_adc_default_parameters::NUM_CHANNELS> _adcOffsets();
 
-    AnalogConversion_s _getChannel(uint8_t channel) const;
-
     /**
      * @return Helper method that calls analogRead() on the given Teensy pin; converts as well, raw * scale + offset.
      */

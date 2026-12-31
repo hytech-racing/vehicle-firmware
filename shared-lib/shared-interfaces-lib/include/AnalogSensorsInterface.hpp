@@ -62,9 +62,6 @@ template <int NUM_CHANNELS>
 class AnalogMultiSensor
 {
   public:
-    // DATA
-    AnalogConversionPacket_s<NUM_CHANNELS> data;
-
     // DESTRUCTOR
     virtual ~AnalogMultiSensor() = default;
 
@@ -126,6 +123,7 @@ class AnalogMultiSensor
 
   protected:
     // DATA
+    AnalogConversionPacket_s<NUM_CHANNELS> data;
     AnalogChannel _channels[NUM_CHANNELS];
 
     // FUNCTIONS

@@ -52,11 +52,6 @@ std::array<float, vcf_adc_default_parameters::NUM_CHANNELS> ADCInterface::_adcOf
     return offsets;
 }
 
-AnalogConversion_s ADCInterface::_getChannel(uint8_t channel) const
-{
-    return _adc.get().conversions[channel];
-}
-
 void ADCInterface::init()
 {
     const auto& channels = _adc_parameters.channels;
@@ -123,31 +118,31 @@ bool ADCInterface::isBrakeHigh() { return _teensy_reads.brake_high; }
 
 /* -------------------- Shutdown senses (ADC) -------------------- */
 
-AnalogConversion_s ADCInterface::getShdnA() { return _getChannel(_adc_parameters.channels.shdn_A_channel); }
-AnalogConversion_s ADCInterface::getShdnB() { return _getChannel(_adc_parameters.channels.shdn_B_channel); }
-AnalogConversion_s ADCInterface::getShdnD() { return _getChannel(_adc_parameters.channels.shdn_D_channel); }
-AnalogConversion_s ADCInterface::getShdnF() { return _getChannel(_adc_parameters.channels.shdn_F_channel); }
-AnalogConversion_s ADCInterface::getShdnG() { return _getChannel(_adc_parameters.channels.shdn_G_channel); }
-AnalogConversion_s ADCInterface::getShdnH() { return _getChannel(_adc_parameters.channels.shdn_H_channel); }
+AnalogConversion_s ADCInterface::getShdnA() { return _adc.get().conversions[_adc_parameters.channels.shdn_A_channel]; }
+AnalogConversion_s ADCInterface::getShdnB() { return _adc.get().conversions[_adc_parameters.channels.shdn_B_channel]; }
+AnalogConversion_s ADCInterface::getShdnD() { return _adc.get().conversions[_adc_parameters.channels.shdn_D_channel]; }
+AnalogConversion_s ADCInterface::getShdnF() { return _adc.get().conversions[_adc_parameters.channels.shdn_F_channel]; }
+AnalogConversion_s ADCInterface::getShdnG() { return _adc.get().conversions[_adc_parameters.channels.shdn_G_channel]; }
+AnalogConversion_s ADCInterface::getShdnH() { return _adc.get().conversions[_adc_parameters.channels.shdn_H_channel]; }
 
 /* -------------------- Strain gauges (ADC) -------------------- */
 
-AnalogConversion_s ADCInterface::getStrainGauge1() { return _getChannel(_adc_parameters.channels.strain_gauge_1_channel); }
-AnalogConversion_s ADCInterface::getStrainGauge2() { return _getChannel(_adc_parameters.channels.strain_gauge_2_channel); }
-AnalogConversion_s ADCInterface::getStrainGauge3() { return _getChannel(_adc_parameters.channels.strain_gauge_3_channel); }
-AnalogConversion_s ADCInterface::getStrainGauge4() { return _getChannel(_adc_parameters.channels.strain_gauge_4_channel); }
-AnalogConversion_s ADCInterface::getStrainGauge5() { return _getChannel(_adc_parameters.channels.strain_gauge_5_channel); }
+AnalogConversion_s ADCInterface::getStrainGauge1() { return _adc.get().conversions[_adc_parameters.channels.strain_gauge_1_channel]; }
+AnalogConversion_s ADCInterface::getStrainGauge2() { return _adc.get().conversions[_adc_parameters.channels.strain_gauge_2_channel]; }
+AnalogConversion_s ADCInterface::getStrainGauge3() { return _adc.get().conversions[_adc_parameters.channels.strain_gauge_3_channel]; }
+AnalogConversion_s ADCInterface::getStrainGauge4() { return _adc.get().conversions[_adc_parameters.channels.strain_gauge_4_channel]; }
+AnalogConversion_s ADCInterface::getStrainGauge5() { return _adc.get().conversions[_adc_parameters.channels.strain_gauge_5_channel]; }
 
 /* -------------------- Load cells (ADC) -------------------- */
 
-AnalogConversion_s ADCInterface::getFLLoadCell() { return _getChannel(_adc_parameters.channels.fl_load_cell_channel); }
-AnalogConversion_s ADCInterface::getFRLoadCell() { return _getChannel(_adc_parameters.channels.fr_load_cell_channel); }
+AnalogConversion_s ADCInterface::getFLLoadCell() { return _adc.get().conversions[_adc_parameters.channels.fl_load_cell_channel]; }
+AnalogConversion_s ADCInterface::getFRLoadCell() { return _adc.get().conversions[_adc_parameters.channels.fr_load_cell_channel]; }
 
 /* -------------------- Track sensors (ADC) -------------------- */
 
-AnalogConversion_s ADCInterface::getTrackDist1() { return _getChannel(_adc_parameters.channels.track_dist_1_channel); }
-AnalogConversion_s ADCInterface::getTrackDist2() { return _getChannel(_adc_parameters.channels.track_dist_2_channel); }
-AnalogConversion_s ADCInterface::getTrackTemp() { return _getChannel(_adc_parameters.channels.track_temp_channel); }
+AnalogConversion_s ADCInterface::getTrackDist1() { return _adc.get().conversions[_adc_parameters.channels.track_dist_1_channel]; }
+AnalogConversion_s ADCInterface::getTrackDist2() { return _adc.get().conversions[_adc_parameters.channels.track_dist_2_channel]; }
+AnalogConversion_s ADCInterface::getTrackTemp() { return _adc.get().conversions[_adc_parameters.channels.track_temp_channel]; }
 
 /* -------------------- Filtering -------------------- */
 
