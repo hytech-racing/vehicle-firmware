@@ -34,8 +34,11 @@ class FDCInterface
         _current_ebs_data.pressure_heartbeat_ok = false;
     };
 
-    void receiveEbsPressure(const CAN_message_t& msg, unsigned long curr_millis);
-    void receiveBrakeData(const CAN_message_t& msg, unsigned long curr_millis);
+    /**
+     * @brief Decodes the VCF_DATA CAN FD message from TELEM. RDC uses its EBS air pressures (EBSData_s) and FL / FR hydraulic
+     *        brake pressures (BrakeFluidPressureData_s, raw counts). Also updates the EBS pressure heartbeat.
+     */
+    void receiveVCFDataCANMsg(const CANFD_message_t& msg, unsigned long curr_millis);
     void receiveDVMission(const CAN_message_t& msg, unsigned long curr_millis);
 
     // @brief the output of RDC with both driverless state and whether or not FDC should activate ebs solenoids manually.
@@ -45,8 +48,8 @@ class FDCInterface
 
     bool getEbsPressureOk() const
     {
-        return _current_ebs_data.pressure_1 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI
-               && _current_ebs_data.pressure_2 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
+        return _current_ebs_data.pressure_1 > RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI
+               && _current_ebs_data.pressure_2 > RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI;
     }
 
     FDCControl_s getFDCControl() const { return _fdc_control; }

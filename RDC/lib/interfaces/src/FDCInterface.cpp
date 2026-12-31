@@ -1,34 +1,26 @@
-#include "CoreRDCCANInterface.hpp"
+#include "FDCInterface.hpp"
+
 #include "ht_can.h"
 
-void FDCInterface::receiveEbsPressure(const CAN_message_t& msg, unsigned long curr_millis)
+void FDCInterface::receiveVCFDataCANMsg(const CANFD_message_t& msg, unsigned long curr_millis)
 {
-    // TODO: Make the CAN message template add to ht can
-    // basically we copy the pedals msg receive from VCR here
+    VCF_DATA_t vcf_msg;
+    Unpack_VCF_DATA_ht_can(&vcf_msg, &msg.buf[0], msg.len);
 
-    EBS_DATA_t ebs_data;
-
-    Unpack_EBS_DATA_ht_can(&ebs_data, &msg.buf[0], msg.len);
-
-    _current_ebs_data.pressure_1 = ebs_data.ebs_air_pressure_1;
-    _current_ebs_data.pressure_2 = ebs_data.ebs_air_pressure_2;
-    _current_ebs_data.supervisor_ok = ebs_data.ebs_supervisor_ok;
+    /* EBSData_s */
+    _current_ebs_data.pressure_1 = vcf_msg.ebs_air_pressure_1;
+    _current_ebs_data.pressure_2 = vcf_msg.ebs_air_pressure_2;
+    // TODO: VCF_DATA has no EBS supervisor OK bit, so supervisor_ok is never updated (it used to come from EBS_DATA).
 
     if (!_pressure_heartbeat_init_ok)
     {
         _pressure_heartbeat_init_ok = true;
     }
     _current_ebs_data.pressure_last_recv_millis = curr_millis;
-}
 
-void FDCInterface::receiveBrakeData(const CAN_message_t& msg, unsigned long curr_millis)
-{
-    BRAKE_PRESSURE_t brake_data;
-
-    Unpack_BRAKE_PRESSURE_ht_can(&brake_data, &msg.buf[0], msg.len);
-
-    _current_brake_data.brake_fluid_pressure_data_front = brake_data.brake_pressure_1;
-    _current_brake_data.brake_fluid_pressure_data_rear = brake_data.brake_pressure_2;
+    /* BrakeFluidPressureData_s (front = FL, rear = FR) */
+    _current_brake_data.brake_fluid_pressure_data_front = vcf_msg.fl_brake_pressure;
+    _current_brake_data.brake_fluid_pressure_data_rear = vcf_msg.fr_brake_pressure;
 }
 
 void FDCInterface::receiveDVMission(const CAN_message_t& msg, unsigned long curr_millis)

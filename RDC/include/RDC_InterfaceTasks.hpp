@@ -9,9 +9,9 @@
 
 /* Local Interface Includes */
 #include "ADCInterface.hpp"
-#include "CoreRDCCANInterface.hpp"
 #include "DrivebrainInterface.hpp"
 #include "FDCInterface.hpp"
+#include "RDCCANInterfaceImpl.hpp"
 #include "RSSInterface.hpp"
 #include "SystemTimeInterface.h"
 
@@ -24,18 +24,44 @@
 void initializeAllInterfaces();
 
 /* CAN Tasks */
-HT_TASK::TaskResponse handleSendAllCanData(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse enqueueRSSOperatingMode(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
-HT_TASK::TaskResponse enqueueStrainGaugeData(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 /**
- * @brief Enqueues RDC_FW_VERSION (git hash + main/master flag) on the rear aux bus.
+ * @brief Sends everything queued in the TELEM (CAN FD) and DV CAN TX buffers.
  */
-HT_TASK::TaskResponse enqueueFirmwareVersion(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
-/* Background Tasks */
-HT_TASK::TaskResponse handleAsyncMain(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+/**
+ * @brief Decodes every frame received on TELEM and DV CAN since the last run and hands them to the interfaces
+ *        (recvTelemSwitch / recvSwitch).
+ */
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+/**
+ * @brief Enqueues DRIVERLESS_STATUS_AND_STARTUP (driverless state, EBS supervisor toggle, EBS solenoid commands) on TELEM.
+ */
+HT_TASK::TaskResponse enqueueDriverlessStatusCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+/**
+ * @brief Enqueues SET_OPERATING_MODE (requests the RSS go to operational mode) on DV CAN.
+ */
+HT_TASK::TaskResponse enqueueRSSOperatingModeCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+/**
+ * @brief Enqueues STRAIN_GAUGES_REAR (raw rear strain gauge counts) on TELEM.
+ */
+HT_TASK::TaskResponse enqueueStrainGaugeDataCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+/**
+ * @brief Enqueues RDC_FW_VERSION (git hash + main/master flag) on TELEM.
+ */
+HT_TASK::TaskResponse enqueueFirmwareVersionCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
+
+/* ADC Tasks */
+
+/**
+ * @brief Samples the ADC channels (EBS / shutdown senses and strain gauges).
+ */
+HT_TASK::TaskResponse readADCTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 
 HT_TASK::TaskResponse debugPrint(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info);
 

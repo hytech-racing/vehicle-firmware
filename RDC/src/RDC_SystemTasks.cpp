@@ -29,17 +29,17 @@ HT_TASK::TaskResponse runTickStateMachine(const unsigned long& sys_micros, const
 
 HT_TASK::TaskResponse initWatchdog(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
-    WatchdogInstance::create(RDCConstants::WATCHDOG_TIMEOUT_MS);
-    pinMode(PinAssignments::WATCHDOG_PIN, OUTPUT);
-    pinMode(PinAssignments::DS_SENSORS_OK_PIN, OUTPUT);
+    WatchdogInstance::create(RDCSystems::WATCHDOG_TIMEOUT_MS);
+    pinMode(RDCInterfaces::WATCHDOG_PIN, OUTPUT);
+    pinMode(RDCInterfaces::DS_SENSORS_OK_PIN, OUTPUT);
     return HT_TASK::TaskResponse::YIELD;
 }
 
 HT_TASK::TaskResponse runKickWatchdog(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
-    digitalWrite(PinAssignments::WATCHDOG_PIN, WatchdogInstance::instance().getRDCWatchdogState(sys_time::hal_millis()));
+    digitalWrite(RDCInterfaces::WATCHDOG_PIN, WatchdogInstance::instance().getRDCWatchdogState(sys_time::hal_millis()));
     digitalWrite(
-        PinAssignments::DS_SENSORS_OK_PIN,
+        RDCInterfaces::DS_SENSORS_OK_PIN,
         true); // TODO: implement a function instead of true that validates the ds sensors are ok and sets the ds_sensors_ok pin to that.
     return HT_TASK::TaskResponse::YIELD;
 }

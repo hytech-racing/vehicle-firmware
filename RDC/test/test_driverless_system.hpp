@@ -26,8 +26,8 @@ void reset_driverless_inputs()
 {
     mission = DriverlessMission_e::ACCELERATION;
     ebs_data = {};
-    ebs_data.pressure_1 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
-    ebs_data.pressure_2 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
+    ebs_data.pressure_1 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
+    ebs_data.pressure_2 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
     supervisor_ok = false;
     current_millis = 0;
     brake_data = {};
@@ -68,7 +68,7 @@ etl::delegate<VehicleState_e()> mock_eval_vehicle_state = etl::delegate<VehicleS
 
 etl::delegate<bool()> mock_eval_ebs_pressure_ok = etl::delegate<bool()>::create(
     []() -> bool
-    { return ebs_data.pressure_1 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI && ebs_data.pressure_2 > RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI; });
+    { return ebs_data.pressure_1 > RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI && ebs_data.pressure_2 > RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI; });
 
 DriverlessSystem make_driverless_system()
 {
@@ -93,18 +93,18 @@ TEST(DriverlessSystem, StartupNoTsRejectsUnselectedMissionAndLowAirPressure)
     ASSERT_TRUE(fdc_commands.empty());
 
     mission = DriverlessMission_e::ACCELERATION;
-    ebs_data.pressure_1 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI - 1;
+    ebs_data.pressure_1 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI - 1;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_TRUE(fdc_commands.empty());
 
-    ebs_data.pressure_1 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
-    ebs_data.pressure_2 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI - 1;
+    ebs_data.pressure_1 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI + 1;
+    ebs_data.pressure_2 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI - 1;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_TRUE(fdc_commands.empty());
 
     // Pressure equal to the threshold passes the air-pressure gate and reaches the watchdog check.
-    ebs_data.pressure_1 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
-    ebs_data.pressure_2 = RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI;
+    ebs_data.pressure_1 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI;
+    ebs_data.pressure_2 = RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_EQ(fdc_commands.size(), 1u);
     ASSERT_FDC(0, false, 0);
@@ -126,18 +126,18 @@ TEST(DriverlessSystem, StartupNoTsRequiresSupervisorToDropAfterDelay)
     ASSERT_FDC(0, false, 0);
 
     // While the supervisor is still ok the timer restarts, and the check keeps the watchdog stopped.
-    current_millis = 1000 + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS;
+    current_millis = 1000 + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_EQ(fdc_commands.size(), 2u);
     ASSERT_FDC(1, false, 0);
 
     supervisor_ok = false;
     const unsigned long supervisor_dropped_at = current_millis;
-    current_millis = supervisor_dropped_at + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS;
+    current_millis = supervisor_dropped_at + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_EQ(fdc_commands.size(), 2u);
 
-    current_millis = supervisor_dropped_at + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
+    current_millis = supervisor_dropped_at + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
     ASSERT_TRUE(system.startupCheckNoTS());
     ASSERT_EQ(fdc_commands.size(), 3u);
     ASSERT_FDC(2, true, 0);
@@ -161,7 +161,7 @@ TEST(DriverlessSystem, AirPressureWellAboveTheExpectedLevelStillPasses)
     ASSERT_FALSE(system.startupCheckNoTS());
 
     supervisor_ok = false;
-    current_millis = 1000 + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
+    current_millis = 1000 + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
     ASSERT_TRUE(system.startupCheckNoTS());
 }
 
@@ -175,12 +175,12 @@ TEST(DriverlessSystem, ResetNoTsValuesRestartsWatchdogCheck)
     ASSERT_FALSE(system.startupCheckNoTS());
 
     supervisor_ok = false;
-    current_millis = 1000 + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
+    current_millis = 1000 + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
     ASSERT_TRUE(system.startupCheckNoTS());
 
     system.resetNoTSValues();
     fdc_commands.clear();
-    current_millis += RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
+    current_millis += RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS + 1;
     ASSERT_FALSE(system.startupCheckNoTS());
     ASSERT_TRUE(fdc_commands.empty());
 
@@ -189,7 +189,7 @@ TEST(DriverlessSystem, ResetNoTsValuesRestartsWatchdogCheck)
     ASSERT_FDC(0, false, 0);
 
     supervisor_ok = false;
-    current_millis += RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS;
+    current_millis += RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS;
     ASSERT_FALSE(system.startupCheckNoTS());
     current_millis += 1;
     ASSERT_TRUE(system.startupCheckNoTS());
@@ -200,8 +200,8 @@ TEST(DriverlessSystem, StartupTsActiveChecksEachSolenoidInItsOwnWindow)
 {
     reset_driverless_inputs();
     DriverlessSystem system = make_driverless_system();
-    const uint16_t at_threshold = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
+    const uint16_t at_threshold = RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
+    const uint16_t above = RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
 
     // Past the old boot-anchored window. The solenoid timer has to start on this call.
     current_millis = 20000;
@@ -241,14 +241,14 @@ TEST(DriverlessSystem, StartupTsActiveWindowsExpireUntilReset)
 {
     reset_driverless_inputs();
     DriverlessSystem system = make_driverless_system();
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
+    const uint16_t above = RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
 
     current_millis = 30000;
     set_brake_pressure(0, 0);
     ASSERT_FALSE(system.startupCheckTSActive());
     ASSERT_FDC(0, true, 1);
 
-    current_millis += RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
+    current_millis += RDCSystems::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
     fdc_commands.clear();
     ASSERT_FALSE(system.startupCheckTSActive());
     ASSERT_FDC(0, true, 1);
@@ -275,7 +275,7 @@ TEST(DriverlessSystem, StartupTsActiveWindowsExpireUntilReset)
     ASSERT_FDC(0, true, 1);
 
     set_brake_pressure(0, 0);
-    current_millis += RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
+    current_millis += RDCSystems::SINGLE_SOLENOID_VALIDATION_DELAY_MS;
     ASSERT_FALSE(second_solenoid.startupCheckTSActive());
     ASSERT_FDC(1, true, 2);
 
@@ -322,7 +322,7 @@ TEST(DriverlessEvaluation, StartupSequenceReachesDriving)
     ASSERT_FDC(0, false, 0);
 
     supervisor_ok = false;
-    current_millis = 1000 + RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS;
+    current_millis = 1000 + RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS;
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_NO_TS);
 
     current_millis += 1;
@@ -333,7 +333,7 @@ TEST(DriverlessEvaluation, StartupSequenceReachesDriving)
     current_millis += 50;
     ASSERT_EQ(state_machine.tickStateMachine(current_millis), DriverlessSystemState_e::STARTUP_TS_ACTIVE);
 
-    const uint16_t above = RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
+    const uint16_t above = RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI + 1;
     set_brake_pressure(above, above);
     fdc_commands.clear();
     current_millis += 100;

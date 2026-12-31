@@ -1,6 +1,6 @@
 #include "RSSInterface.hpp"
 
-#include "CoreRDCCANInterface.hpp"
+#include "RDCCANInterfaceImpl.hpp"
 
 void RSSInterface::receiveRSSBootCANmsg(const CAN_message_t& msg, unsigned long long millis)
 {

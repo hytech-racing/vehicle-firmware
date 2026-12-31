@@ -7,15 +7,28 @@
 
 void initializeAllInterfaces()
 {
-    Serial.begin(RDCConstants::SERIAL_BAUDRATE);
+    Serial.begin(RDCInterfaces::SERIAL_BAUDRATE);
     DrivebrainInterfaceInstance::create();
-    FDCInterfaceInstance::create(sys_time::hal_millis(), RDCConstants::EBS_HEARTBEAT_TIMEOUT_MS);
-    RSSInterfaceInstance::create(RDCConstants::RSS_NODE_ID);
+    FDCInterfaceInstance::create(sys_time::hal_millis(), RDCInterfaces::EBS_HEARTBEAT_TIMEOUT_MS);
+    RSSInterfaceInstance::create(RDCInterfaces::RSS_NODE_ID);
     CANInterfacesInstance::create(DrivebrainInterfaceInstance::instance(), FDCInterfaceInstance::instance(), RSSInterfaceInstance::instance());
 
-    CoreRDCCANInterfaceInstance::create(
-        etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<RDCCANInterfaceImpl::RDCRecvSwitch>(),
-        RDCConstants::DRIVERLESS_CAN_BAUDRATE);
+    RDCCANInterfaceInstance::create(
+        etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<RDCCANInterfaceImpl::recvSwitch>());
+
+    // TELEM (CAN FD) MUST be set up first: setBaudRate(CANFD_timings_t) sets the CAN clock for every FlexCAN controller.
+    CANFD_timings_t telem_timings;
+    telem_timings.clock = CLK_80MHz;
+    telem_timings.baudrate = RDCConstants::TELEM_CAN_BAUDRATE;
+    telem_timings.baudrateFD = RDCConstants::TELEM_CAN_FD_DATA_BAUDRATE;
+    telem_timings.propdelay = RDCConstants::TELEM_CAN_FD_PROPDELAY_NS;
+    telem_timings.bus_length = RDCConstants::TELEM_CAN_FD_BUS_LENGTH_M;
+    telem_timings.sample = RDCConstants::TELEM_CAN_FD_SAMPLE_POINT_PERCENT;
+    if (!handle_CANFD_setup(RDCCANInterfaceInstance::instance().TELEM_CAN, telem_timings, &RDCCANInterfaceImpl::onTelemCANReceive))
+    {
+        Serial.println("TELEM CAN FD setup failed: no valid bit timing for the selected clock");
+    }
+    handle_CAN_setup(RDCCANInterfaceInstance::instance().DV_CAN, RDCConstants::DV_CAN_BAUDRATE, &RDCCANInterfaceImpl::onDVCANReceive);
 
     // ADC Setup
     ADCInterfaceParams_s adc_params = {
@@ -89,13 +102,14 @@ void initializeAllInterfaces()
     ADCInterfaceInstance::create(adc_params);
 }
 
-HT_TASK::TaskResponse handleSendAllCanData(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse clearCANBuffersTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
-    CoreRDCCANInterfaceInstance::instance().sendAllCanMsgs();
+    RDCCANInterfaceImpl::sendAllCANFDMsgs(RDCCANInterfaceInstance::instance().telem_can_tx_buffer, &RDCCANInterfaceInstance::instance().TELEM_CAN);
+    RDCCANInterfaceImpl::sendAllCANMsgs(RDCCANInterfaceInstance::instance().dv_can_tx_buffer, &RDCCANInterfaceInstance::instance().DV_CAN);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse enqueueDriverlessStatusCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     DRIVERLESS_STATUS_AND_STARTUP_t dv_status;
     dv_status.continue_toggle_supervisor = FDCInterfaceInstance::instance().getFDCControl().toggle_watchdog;
@@ -119,11 +133,11 @@ HT_TASK::TaskResponse enqueueFDCControlDVState(const unsigned long& sys_micros, 
         break;
     }
     dv_status.driverless_state = static_cast<uint8_t>(DriverlessStateMachineInstance::instance().getState());
-    CoreRDCCANInterfaceInstance::instance().enqueueMsg(&dv_status, &Pack_DRIVERLESS_STATUS_AND_STARTUP_ht_can);
+    CAN_util::enqueue_msg(&dv_status, &Pack_DRIVERLESS_STATUS_AND_STARTUP_ht_can, RDCCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueueRSSOperatingMode(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse enqueueRSSOperatingModeCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     // create blank msg
     SET_OPERATING_MODE_t set_operating_mode_msg;
@@ -131,11 +145,11 @@ HT_TASK::TaskResponse enqueueRSSOperatingMode(const unsigned long& sys_micros, c
     set_operating_mode_msg.target_node = RSSInterfaceInstance::instance().getNodeID();
 
     // pack and enqueue msg
-    CoreRDCCANInterfaceInstance::instance().enqueueMsg(&set_operating_mode_msg, &Pack_SET_OPERATING_MODE_ht_can);
+    CAN_util::enqueue_msg(&set_operating_mode_msg, &Pack_SET_OPERATING_MODE_ht_can, RDCCANInterfaceInstance::instance().dv_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueueStrainGaugeData(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse enqueueStrainGaugeDataCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     STRAIN_GAUGES_REAR_t msg;
     // msg.F_LowerForeAA_R_ro = HT_CAN_F_LowerForeAA_R_ro_toS(ADCInterfaceInstance::instance().getStrainGauge1().conversion);
@@ -150,27 +164,37 @@ HT_TASK::TaskResponse enqueueStrainGaugeData(const unsigned long& sys_micros, co
     msg.F_UpperAftAA_R = ADCInterfaceInstance::instance().getStrainGauge4().raw;
     msg.F_ToeRod_R = ADCInterfaceInstance::instance().getStrainGauge5().raw;
 
-    CoreRDCCANInterfaceInstance::instance().enqueueMsg(&msg, &Pack_STRAIN_GAUGES_REAR_ht_can);
+    CAN_util::enqueue_msg(&msg, &Pack_STRAIN_GAUGES_REAR_ht_can, RDCCANInterfaceInstance::instance().telem_can_tx_buffer);
 
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse enqueueFirmwareVersion(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse enqueueFirmwareVersionCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
     RDC_FW_VERSION_t fw_version_msg = FirmwareVersionCAN::makeFirmwareVersionMsg<RDC_FW_VERSION_t>();
-    CoreRDCCANInterfaceInstance::instance().enqueueMsg(&fw_version_msg, &Pack_RDC_FW_VERSION_ht_can);
+    CAN_util::enqueue_msg(&fw_version_msg, &Pack_RDC_FW_VERSION_ht_can, RDCCANInterfaceInstance::instance().telem_can_tx_buffer);
     return HT_TASK::TaskResponse::YIELD;
 }
 
-HT_TASK::TaskResponse handleAsyncMain(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+HT_TASK::TaskResponse sampleCANTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
 {
-    /* Process the CAN messages we have received */
-    CoreRDCCANInterfaceInstance::instance().processCANMessages(
+    process_ring_buffer_FD(
+        RDCCANInterfaceInstance::instance().telem_can_rx_buffer,
         CANInterfacesInstance::instance(),
         sys_time::hal_millis(),
-        CoreRDCCANInterfaceInstance::instance().recvSwitch,
-        CANInterfaceType_e::RAUX);
-    /* Collect data from ADC */
+        etl::delegate<void(CANInterfaces_s&, const CANFD_message_t&, unsigned long, CANInterfaceType_e)>::create<RDCCANInterfaceImpl::recvTelemSwitch>(),
+        CANInterfaceType_e::TELEM);
+    process_ring_buffer(
+        RDCCANInterfaceInstance::instance().dv_can_rx_buffer,
+        CANInterfacesInstance::instance(),
+        sys_time::hal_millis(),
+        RDCCANInterfaceInstance::instance().can_recv_switch,
+        CANInterfaceType_e::DV);
+    return HT_TASK::TaskResponse::YIELD;
+}
+
+HT_TASK::TaskResponse readADCTask(const unsigned long& sys_micros, const HT_TASK::TaskInfo& task_info)
+{
     ADCInterfaceInstance::instance().tick();
     return HT_TASK::TaskResponse::YIELD;
 }

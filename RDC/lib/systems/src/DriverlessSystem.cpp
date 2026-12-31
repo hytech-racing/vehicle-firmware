@@ -15,7 +15,7 @@ bool DriverlessSystem::startupCheckNoTS()
         return false;
     }
 
-    if (ebs_data.pressure_1 < RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI || ebs_data.pressure_2 < RDCConstants::EBS_AIR_PRESSURE_THRESHOLD_PSI)
+    if (ebs_data.pressure_1 < RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI || ebs_data.pressure_2 < RDCSystems::EBS_AIR_PRESSURE_THRESHOLD_PSI)
     {
         return false;
     }
@@ -28,7 +28,7 @@ bool DriverlessSystem::startupCheckNoTS()
         return false;
     }
 
-    if (_watchdog_been_ok && (_getCurrentMillisDelegate() - _startup_check_start_time_millis > RDCConstants::STARTUP_WATCHDOG_CHECK_DELAY_MS))
+    if (_watchdog_been_ok && (_getCurrentMillisDelegate() - _startup_check_start_time_millis > RDCSystems::STARTUP_WATCHDOG_CHECK_DELAY_MS))
     {
         _commandFDCDelegate(true, 0);
         _no_ts_startup_ok = true;
@@ -52,8 +52,8 @@ bool DriverlessSystem::startupCheckTSActive()
 
     const unsigned long now = _getCurrentMillisDelegate();
     const BrakeFluidPressureData_s brake_data = _getCurrentBrakeDataDelegate();
-    const bool brakes_pressurized = brake_data.brake_fluid_pressure_data_front > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI
-                                    && brake_data.brake_fluid_pressure_data_rear > RDCConstants::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
+    const bool brakes_pressurized = brake_data.brake_fluid_pressure_data_front > RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI
+                                    && brake_data.brake_fluid_pressure_data_rear > RDCSystems::BRAKE_FLUID_PRESSURE_THRESHOLD_PSI;
 
     if (!_ebs_line_2_ok)
     {
@@ -63,7 +63,7 @@ bool DriverlessSystem::startupCheckTSActive()
             _solenoid_1_timing = true;
         }
 
-        if ((now - _solenoid_1_start_time) <= RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS)
+        if ((now - _solenoid_1_start_time) <= RDCSystems::SINGLE_SOLENOID_VALIDATION_DELAY_MS)
         {
             _commandFDCDelegate(true, 1);
             if (brakes_pressurized)
@@ -75,7 +75,7 @@ bool DriverlessSystem::startupCheckTSActive()
         return false;
     }
 
-    if ((now - _solenoid_2_start_time) <= RDCConstants::SINGLE_SOLENOID_VALIDATION_DELAY_MS)
+    if ((now - _solenoid_2_start_time) <= RDCSystems::SINGLE_SOLENOID_VALIDATION_DELAY_MS)
     {
         _commandFDCDelegate(true, 2);
         if (brakes_pressurized)

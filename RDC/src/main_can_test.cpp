@@ -4,10 +4,11 @@
 
 /**
  * RDC buses:
- *   CAN1 = DRIVERLESS  (RDCConstants::DRIVERLESS_CAN_BAUDRATE)
+ *   CAN1 = DV     (RDCConstants::DV_CAN_BAUDRATE)
+ *   CAN3 = TELEM  (RDCConstants::TELEM_CAN_BAUDRATE, CAN FD)
  */
 // using TestHarness = CANTestHarness<CAN1>;
-// const uint32_t CAN_BAUDRATE = RDCConstants::DRIVERLESS_CAN_BAUDRATE;
+// const uint32_t CAN_BAUDRATE = RDCConstants::DV_CAN_BAUDRATE;
 // const uint32_t MSG_ID = 0x15;
 
 unsigned long long last_millis = 0;
