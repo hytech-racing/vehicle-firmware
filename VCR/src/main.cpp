@@ -73,7 +73,7 @@ void setup()
     initialize_all_systems();
 
     // Configure pins
-    pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
+    pinMode(PinAssignments::INVERTER_ENABLE_PIN, OUTPUT);
 
 
     // Scheduler timing function

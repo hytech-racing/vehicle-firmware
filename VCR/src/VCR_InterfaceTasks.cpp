@@ -8,11 +8,11 @@ void initialize_all_interfaces()
 
     /* ---------- Pin Setup ----------*/
     // Should these be in a specific interface?
-    pinMode(VCRInterfaces::INVERTER_ENABLE_PIN, OUTPUT);
-    pinMode(VCRInterfaces::BRAKELIGHT_CONTROL_PIN, OUTPUT);
+    pinMode(PinAssignments::INVERTER_ENABLE_PIN, OUTPUT);
+    pinMode(PinAssignments::BRAKELIGHT_CONTROL_PIN, OUTPUT);
 
     /* ---------- Watchdog Interface ---------- */
-    WatchdogInterfaceInstance::create(WatchdogPinout_s{VCRInterfaces::WATCHDOG_PIN, VCRInterfaces::SOFTWARE_OK_PIN});
+    WatchdogInterfaceInstance::create(WatchdogPinout_s{PinAssignments::WATCHDOG_PIN, PinAssignments::SOFTWARE_OK_PIN});
     WatchdogInterfaceInstance::instance().init();
 
     /* ---------- ACU Interface ---------- */
@@ -21,18 +21,18 @@ void initialize_all_interfaces()
     /* ---------- ADC Interface ---------- */
     ADCInterfaceInstance::create(
         ADCPinout_s{
-            .spi_cs_pin = VCRInterfaces::ADC_CS,
-            .spi_miso_pin = VCRInterfaces::ADC_MISO,
-            .spi_mosi_pin = VCRInterfaces::ADC_MOSI,
-            .spi_sck_pin = VCRInterfaces::ADC_SCK,
+            .spi_cs_pin = PinAssignments::ADC_CS,
+            .spi_miso_pin = PinAssignments::ADC_MISO,
+            .spi_mosi_pin = PinAssignments::ADC_MOSI,
+            .spi_sck_pin = PinAssignments::ADC_SCK,
             .spi_speed = VCRInterfaces::ADC_SPI_SPEED},
         ADCChannels_s{
-            .shdn_vcr_ok_channel = VCRInterfaces::TEENSY_SHDN_VCR_OK_SENSE_PIN,
-            .bms_ok_channel = VCRInterfaces::TEENSY_BMS_OK_SENSE_PIN,
-            .imd_ok_channel = VCRInterfaces::TEENSY_IMD_OK_SENSE_PIN,
-            .bspd_ok_channel = VCRInterfaces::TEENSY_BSPD_OK_SENSE_PIN,
-            .coolant_mass_flowrate_channel = VCRInterfaces::TEENSY_COOLANT_MASS_FLOWRATE_PIN,
-            .thermistor_3_channel = VCRInterfaces::TEENSY_THERMISTOR_3_PIN,
+            .shdn_vcr_ok_channel = PinAssignments::TEENSY_SHDN_VCR_OK_SENSE_PIN,
+            .bms_ok_channel = PinAssignments::TEENSY_BMS_OK_SENSE_PIN,
+            .imd_ok_channel = PinAssignments::TEENSY_IMD_OK_SENSE_PIN,
+            .bspd_ok_channel = PinAssignments::TEENSY_BSPD_OK_SENSE_PIN,
+            .coolant_mass_flowrate_channel = PinAssignments::TEENSY_COOLANT_MASS_FLOWRATE_PIN,
+            .thermistor_3_channel = PinAssignments::TEENSY_THERMISTOR_3_PIN,
             .inv_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_1,
             .inv_coolant_2_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_2,
             .motor_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_MOTOR_COOLANT_1,
@@ -98,7 +98,7 @@ void initialize_all_interfaces()
     ADCInterfaceInstance::instance().init();
 
     /* ---------- Flowmeter Interface ---------- */
-    FlowmeterInterfaceInstance::create(VCRInterfaces::TEENSY_COOLANT_MASS_FLOWRATE_PIN);
+    FlowmeterInterfaceInstance::create(PinAssignments::TEENSY_COOLANT_MASS_FLOWRATE_PIN);
     FlowmeterInterfaceInstance::instance().init();
 
     /* ---------- Ethernet Interface ---------- */
@@ -168,7 +168,7 @@ HT_TASK::TaskResponse run_read_teensy_adc_task(const unsigned long& sysMicros, c
 HT_TASK::TaskResponse update_acu_heartbeat(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     ACUCANInterfaceData_s data = ACUInterfaceInstance::instance().get_latest_data(sys_time::hal_millis());
-    digitalWrite(VCRInterfaces::SOFTWARE_OK_PIN, data.heartbeat_ok);
+    digitalWrite(PinAssignments::SOFTWARE_OK_PIN, data.heartbeat_ok);
     return HT_TASK::TaskResponse::YIELD;
 }
 
@@ -180,7 +180,7 @@ HT_TASK::TaskResponse run_kick_watchdog(const unsigned long& sysMicros, const HT
 
 HT_TASK::TaskResponse run_update_brakelight_task(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
-    digitalWrite(VCRInterfaces::BRAKELIGHT_CONTROL_PIN, VCFInterfaceInstance::instance().is_brake_pressed());
+    digitalWrite(PinAssignments::BRAKELIGHT_CONTROL_PIN, VCFInterfaceInstance::instance().is_brake_pressed());
     return HT_TASK::TaskResponse::YIELD;
 }
 

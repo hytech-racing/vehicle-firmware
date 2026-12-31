@@ -14,18 +14,18 @@ void setup()
     // Instantiate ADC interface (same configuration as initialize_all_interfaces())
     ADCInterfaceInstance::create(
         ADCPinout_s{
-            .spi_cs_pin = VCRInterfaces::ADC_CS,
-            .spi_miso_pin = VCRInterfaces::ADC_MISO,
-            .spi_mosi_pin = VCRInterfaces::ADC_MOSI,
-            .spi_sck_pin = VCRInterfaces::ADC_SCK,
+            .spi_cs_pin = PinAssignments::ADC_CS,
+            .spi_miso_pin = PinAssignments::ADC_MISO,
+            .spi_mosi_pin = PinAssignments::ADC_MOSI,
+            .spi_sck_pin = PinAssignments::ADC_SCK,
             .spi_speed = VCRInterfaces::ADC_SPI_SPEED},
         ADCChannels_s{
-            .shdn_vcr_ok_channel = VCRInterfaces::TEENSY_SHDN_VCR_OK_SENSE_PIN,
-            .bms_ok_channel = VCRInterfaces::TEENSY_BMS_OK_SENSE_PIN,
-            .imd_ok_channel = VCRInterfaces::TEENSY_IMD_OK_SENSE_PIN,
-            .bspd_ok_channel = VCRInterfaces::TEENSY_BSPD_OK_SENSE_PIN,
-            .coolant_mass_flowrate_channel = VCRInterfaces::TEENSY_COOLANT_MASS_FLOWRATE_PIN,
-            .thermistor_3_channel = VCRInterfaces::TEENSY_THERMISTOR_3_PIN,
+            .shdn_vcr_ok_channel = PinAssignments::TEENSY_SHDN_VCR_OK_SENSE_PIN,
+            .bms_ok_channel = PinAssignments::TEENSY_BMS_OK_SENSE_PIN,
+            .imd_ok_channel = PinAssignments::TEENSY_IMD_OK_SENSE_PIN,
+            .bspd_ok_channel = PinAssignments::TEENSY_BSPD_OK_SENSE_PIN,
+            .coolant_mass_flowrate_channel = PinAssignments::TEENSY_COOLANT_MASS_FLOWRATE_PIN,
+            .thermistor_3_channel = PinAssignments::TEENSY_THERMISTOR_3_PIN,
             .inv_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_1,
             .inv_coolant_2_channel = VCRInterfaces::ADC_CHANNEL_INV_COOLANT_2,
             .motor_coolant_1_channel = VCRInterfaces::ADC_CHANNEL_MOTOR_COOLANT_1,

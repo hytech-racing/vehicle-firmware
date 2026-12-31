@@ -10,22 +10,39 @@ using pin = uint8_t;
 using time_us = uint32_t;
 
 
-namespace VCRInterfaces
+namespace PinAssignments
 {
-    constexpr int ANALOG_RESOLUTION = 12;
+    /* ---------- Misc. ---------- */
+    constexpr pin BRAKELIGHT_CONTROL_PIN = 3;
+    constexpr pin DSMS_ENABLE_PIN = 19;
+    constexpr pin INVERTER_ENABLE_PIN = 28; // called INV_INPUT_MCU on schematic
 
-    /* Misc. Pin Definitions */
-    constexpr int BRAKELIGHT_CONTROL_PIN = 3;
-    constexpr int DSMS_ENABLE_PIN = 19;
-    constexpr int INVERTER_ENABLE_PIN = 28; // called INV_INPUT_MCU on schematic
-
-
-    /* ---------- ADC Interface ---------- */
-    // ADS7953 (SPI0)
+    /* ---------- ADC (ADS7953, SPI0) ---------- */
     constexpr pin ADC_CS = 27;
     constexpr pin ADC_MOSI = 11;
     constexpr pin ADC_MISO = 12;
     constexpr pin ADC_SCK = 13;
+
+    /* ---------- Teensy reads ---------- */
+    constexpr pin TEENSY_SHDN_VCR_OK_SENSE_PIN = 38;
+    constexpr pin TEENSY_BMS_OK_SENSE_PIN = 39;
+    constexpr pin TEENSY_IMD_OK_SENSE_PIN = 40;
+    constexpr pin TEENSY_BSPD_OK_SENSE_PIN = 41;
+    constexpr pin TEENSY_COOLANT_MASS_FLOWRATE_PIN = 2;
+    constexpr pin TEENSY_THERMISTOR_3_PIN = 20;         
+
+    /* ---------- Watchdog ---------- */
+    constexpr pin WATCHDOG_PIN = 26;
+    constexpr pin SOFTWARE_OK_PIN = 17; // Watchdog's !RESET pin
+
+} // namespace PinAssignments
+
+namespace VCRInterfaces
+{
+    constexpr int ANALOG_RESOLUTION = 12;
+
+    /* ---------- ADC Interface ---------- */
+    // ADS7953 (SPI0)
     constexpr int ADC_SPI_SPEED = 4'000'000; // ADS7953 max SCLK is 20 MHz
 
     // ADS7953 channels
@@ -45,14 +62,6 @@ namespace VCRInterfaces
     constexpr uint8_t ADC_CHANNEL_THERMISTOR_0 = 13;
     constexpr uint8_t ADC_CHANNEL_THERMISTOR_1 = 14;
     constexpr uint8_t ADC_CHANNEL_THERMISTOR_2 = 15;
-
-    // Teensy reads (analogRead pins)
-    constexpr pin TEENSY_SHDN_VCR_OK_SENSE_PIN = 38; // A14
-    constexpr pin TEENSY_BMS_OK_SENSE_PIN = 39;      // A15
-    constexpr pin TEENSY_IMD_OK_SENSE_PIN = 40;      // A16
-    constexpr pin TEENSY_BSPD_OK_SENSE_PIN = 41;     // A17
-    constexpr pin TEENSY_COOLANT_MASS_FLOWRATE_PIN = 2; // D2, digital pulse input (no analog on this pin)
-    constexpr pin TEENSY_THERMISTOR_3_PIN = 20;         // A6
 
     // TODO: calibrate Teensy reads (raw analogRead counts, 0 - 3.3 V)
     constexpr float TEENSY_SHDN_VCR_OK_SENSE_SCALE = 1.0f;
@@ -103,8 +112,6 @@ namespace VCRInterfaces
 
 
     /* ---------- Watchdog Interface ---------- */
-    constexpr int WATCHDOG_PIN = 26;
-    constexpr int SOFTWARE_OK_PIN = 27; // Watchdog's !RESET pin
     // NOTE: Consider moving hearbeat's into their respective interfaces
     constexpr unsigned long VCF_PEDALS_MAX_HEARTBEAT_MS = 50UL; // 20ms at 60mph is about 0.5 meters
     constexpr uint64_t ACU_ACU_OK_MAX_HEARTBEAT_MS = 500;
@@ -187,10 +194,10 @@ namespace VCRConstants
 
 
     /* --------- CAN Constants ---------- */
-    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;          // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
-    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000;  // 5 000 000 = 5 Mbit/s data-phase bitrate, must match VCF
-    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;         // transceiver + bus propagation delay, same as VCF
-    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;           // TODO: set to the real TELEM bus length (same as VCF)
+    constexpr uint32_t TELEM_CAN_BAUDRATE = 1'000'000;         // 1 000 000 = 1 Mbit/s nominal (arbitration) bitrate
+    constexpr uint32_t TELEM_CAN_FD_DATA_BAUDRATE = 5'000'000; // 5 000 000 = 5 Mbit/s data-phase bitrate, must match VCF
+    constexpr uint32_t TELEM_CAN_FD_PROPDELAY_NS = 190;        // transceiver + bus propagation delay, same as VCF
+    constexpr uint32_t TELEM_CAN_FD_BUS_LENGTH_M = 1;          // TODO: set to the real TELEM bus length (same as VCF)
     constexpr uint32_t TELEM_CAN_FD_SAMPLE_POINT_PERCENT = 75;
     constexpr uint32_t RAUX_CAN_BAUDRATE = 1000000; // CTRE Kraken runs CAN 2.0B at 1 Mbit/s
     constexpr uint32_t INVERTER_CAN_BAUDRATE = 500000;
