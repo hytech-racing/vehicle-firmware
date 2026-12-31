@@ -117,9 +117,6 @@ void initialize_all_interfaces()
     /* ---------- TTPMS Interface ---------- */
     TTPMSInterfaceInstance::create();
 
-    /* ---------- RDC Interface ---------- */
-    RDCInterfaceInstance::create();
-
     /* ---------- IR Temp Interface (rear brake rotors) ---------- */
     VCRIRTempInterfaceInstance::create();
 
@@ -134,8 +131,7 @@ void initialize_all_interfaces()
         VCFInterfaceInstance::instance(),
         RSSInterfaceInstance::instance(),
         TTPMSInterfaceInstance::instance(),
-        VCRIRTempInterfaceInstance::instance(),
-        RDCInterfaceInstance::instance());
+        VCRIRTempInterfaceInstance::instance());
 
     VCRCANInterfaceInstance::create(
         etl::delegate<void(CANInterfaces_s&, const CAN_message_t&, unsigned long, CANInterfaceType_e)>::create<VCRCANInterfaceImpl::recvSwitch>());
@@ -250,10 +246,6 @@ HT_TASK::TaskResponse enqueue_inverter_CAN_data(const unsigned long& sysMicros, 
 HT_TASK::TaskResponse enqueue_dashboard_CAN_data(const unsigned long& sysMicros, const HT_TASK::TaskInfo& taskInfo)
 {
     VCFInterfaceInstance::instance().enqueue_vehicle_state_message(
-        VehicleStateMachineInstance::instance().get_state(),
-        DrivetrainInstance::instance().get_state(),
-        VCRControlsInstance::instance().drivebrain_is_in_control());
-    RDCInterfaceInstance::instance().enqueueCarStatesCANMsg(
         VehicleStateMachineInstance::instance().get_state(),
         DrivetrainInstance::instance().get_state(),
         VCRControlsInstance::instance().drivebrain_is_in_control());

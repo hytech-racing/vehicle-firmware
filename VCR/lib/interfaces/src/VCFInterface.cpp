@@ -51,13 +51,6 @@ void VCFInterface::receiveVCFDataCANMsg(const CANFD_message_t& msg, unsigned lon
     _curr_data.front_suspot_data.FL_sus_pot_analog = HT_CAN_fl_shock_pot_ro_fromS(vcf_msg.fl_shock_pot_ro);
     _curr_data.front_suspot_data.FR_sus_pot_analog = HT_CAN_fr_shock_pot_ro_fromS(vcf_msg.fr_shock_pot_ro);
 
-    /* EBSData_s + BrakeFluidPressureData_s (forwarded to RDC) */
-    _curr_data.ebs_data.pressure_1 = vcf_msg.ebs_air_pressure_1;
-    _curr_data.ebs_data.pressure_2 = vcf_msg.ebs_air_pressure_2;
-    _curr_data.ebs_data.pressure_last_recv_millis = curr_millis;
-    _curr_data.brake_pressure_data.brake_fluid_pressure_data_front = vcf_msg.fl_brake_pressure;
-    _curr_data.brake_pressure_data.brake_fluid_pressure_data_rear = vcf_msg.fr_brake_pressure;
-
     /* Heartbeats: pedals and steering now arrive in the same message */
     if (_curr_data.stamped_pedals.last_recv_millis == 0)
     {

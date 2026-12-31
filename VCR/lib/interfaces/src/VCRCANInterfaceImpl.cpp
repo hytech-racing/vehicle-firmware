@@ -259,10 +259,6 @@ void VCRCANInterfaceImpl::recvTelemSwitch(CANInterfaces_s& interfaces, const CAN
     if (msg.id == VCF_DATA_CANID)
     {
         interfaces.vcf_interface.receiveVCFDataCANMsg(msg, millis);
-
-        // Forward the EBS and brake pressures to RDC as soon as they arrive, so RDC's own heartbeat still sees VCF going stale.
-        interfaces.rdc_interface.enqueueEBSDataCANMsg(interfaces.vcf_interface.getEBSData());
-        interfaces.rdc_interface.enqueueBrakePressureCANMsg(interfaces.vcf_interface.getBrakePressureData());
         return;
     }
 

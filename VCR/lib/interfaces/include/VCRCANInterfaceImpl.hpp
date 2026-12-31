@@ -15,7 +15,6 @@
 #include "ACUInterface.hpp"
 #include "DrivebrainInterface.hpp"
 #include "InverterInterface.hpp"
-#include "RDCInterface.hpp"
 #include "RSSInterface.hpp"
 #include "TTPMSInterface.hpp"
 #include "VCFInterface.hpp"
@@ -53,8 +52,7 @@ struct CANInterfaces_s
         VCFInterface& vcf_int,
         RSSInterface& rss_int,
         TTPMSInterface& ttpms_int,
-        VCRIRTempInterface& ir_temp_int,
-        RDCInterface& rdc_int)
+        VCRIRTempInterface& ir_temp_int)
         : acu_interface(acu_int),
           db_interface(db_int),
           fl_inverter_interface(fl_inv_int),
@@ -64,8 +62,7 @@ struct CANInterfaces_s
           vcf_interface(vcf_int),
           rss_interface(rss_int),
           ttpms_interface(ttpms_int),
-          ir_temp_interface(ir_temp_int),
-          rdc_interface(rdc_int) {};
+          ir_temp_interface(ir_temp_int) {};
 
     ACUInterface& acu_interface;
     DrivebrainInterface& db_interface;
@@ -77,7 +74,6 @@ struct CANInterfaces_s
     RSSInterface& rss_interface;
     TTPMSInterface& ttpms_interface;
     VCRIRTempInterface& ir_temp_interface;
-    RDCInterface& rdc_interface;
 };
 using CANInterfacesInstance = etl::singleton<CANInterfaces_s>;
 
